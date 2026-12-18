@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.34.0';
+const VERSION = '0.34.1';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -415,7 +415,8 @@ function drawNews() {
   const open = newsOpen(), un = open ? newsUnread() : [];
   $('news').hidden = !open;
   $('news').querySelector('.dot').hidden = !un.length;
-  const b = un.find(n => daysSince(n.date) < 14 || (n.ev && params.get('event') === n.ev)); // 帯は出た日から14日以内のものだけ（一覧には残す）
+  // 帯は出た日から14日以内のものだけ（一覧には残す）。イベントのボタンがタイトルに出ている間は帯を出さず🔔の●だけ（同じものが2つ並ぶのと、小さい画面であふれるのを防ぐ）
+  const b = !evNow() && un.find(n => daysSince(n.date) < 14 || (n.ev && params.get('event') === n.ev));
   $('nband').hidden = !b;
   if (b) { $('nband').dataset.id = b.id; $('nband').querySelector('span').textContent = b.band; $('nband').querySelector('b').textContent = b.go ? goLabel(b.go) : '見る'; }
 }
@@ -860,7 +861,7 @@ function paintIce() {
 // 子ペンギン（第6章）: タップされたら親を小さく光らせて教える。クリアしたら親のおうちへぴょんと入る。
 const MIX_TIP = '🌀 ごちゃまぜ！<wbr><span class="nw">海・ひびの氷・</span><wbr><span class="nw">さかなが全部出るよ</span>'; // 第7章のはじめ（語の途中で折り返さないように HTML で）
 const FISH_TIP = '🐟 さかなの上をすべると取れるよ。ぜんぶ取るとコンプリート！'; // 第5章のはじめの面（並び順で出す）
-const KID8_TIP = ['🐧 こどももひびの氷を進めるよ', '🕳 こどもが穴に落ちたら元の場所にもどるよ']; // P37 第8章の71・72面（企画係で確定）
+const KID8_TIP = ['🐧 こどももひびをふむよ。親子で通ると1回で穴に！', '🕳 こどもが穴に落ちたら元の場所にもどるよ']; // P37 第8章の71・72面（企画係で確定）
 const KID_TIP = 'こどもは親のうしろについてくるよ。ほかのペンギンにとって、こどもはカベになるよ。';
 function kidTap(k) {
   if (busy) return;
