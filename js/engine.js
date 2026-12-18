@@ -100,14 +100,32 @@ export function slide(s, id, dir) {
     if (tile.nest === p.c || ev === 'stop' || tile.stop) break;
   }
   if (!cells.length) return null;
+  const p0r = p.r, p0j = p.j;
   // 通りすぎたマス（出発マスと途中のマス）にひびを入れる
   for (const [cr, cj] of [[p.r, p.j], ...cells.slice(0, -1)]) { const nx = TILES[s.t[cr][cj]].crack; if (nx) s.t[cr][cj] = nx; }
   p.r = r; p.j = j;
   p.home = TILES[s.t[r][j]].nest === p.c;
-  // 子ペンギンは親が止まったマスの1つうしろへ
+  // 子ペンギン（P37 第8章ルール、データ係の案）: 子は親の通ったマスを通って、親の1つうしろに止まる。
+  //   子が通ったマス（子の出発マス・親の出発マス・親の通ったマス）もひびが進む（親と子で2回通ると2つ進む）。
+  //   子の道すじ（止まるマス含む）に穴があれば、子はそこで落ちて元の位置に戻る（出発マスは割れない）。親はそのまま。手数は1。
+  //   海の面で親が落ちたときは、上の return で子は動かない。
   let kid = null;
   const k = s.pens.find(q => q.kid === id);
-  if (k) { kid = { id: k.id, from: [k.r, k.j], to: [r - dr, j - dc] }; k.r = r - dr; k.j = j - dc; }
+  if (k) {
+    const route = [[p0r, p0j], ...cells].slice(0, cells.length); // 親の出発マス〜子の止まるマス（親の1つうしろ）
+    const from = [k.r, k.j];
+    let fallAt = -1;
+    for (let x = 0; x < route.length; x++) if (TILES[s.t[route[x][0]][route[x][1]]].hole) { fallAt = x; break; }
+    if (fallAt < 0) {
+      for (const [cr, cj] of [from, ...route.slice(0, -1)]) { const nx = TILES[s.t[cr][cj]].crack; if (nx) s.t[cr][cj] = nx; }
+      const [tr, tj] = route[route.length - 1];
+      k.r = tr; k.j = tj;
+      kid = { id: k.id, from, to: [tr, tj] };
+    } else {
+      for (const [cr, cj] of route.slice(0, fallAt)) { const nx = TILES[s.t[cr][cj]].crack; if (nx) s.t[cr][cj] = nx; }
+      kid = { id: k.id, from, to: from, fall: true, at: route[fallAt], path: route.slice(0, fallAt + 1) };
+    }
+  }
   s.moves++;
   return { id, cells, home: p.home, fish: grab(s, cells), kid };
 }

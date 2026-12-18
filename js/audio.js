@@ -88,6 +88,7 @@ const STYLES = {
   5: { bpm: 138, key: 5, lead: 'triangle', bell: true },         // さかなのうみ
   6: { bpm: 144, key: 7, lead: 'square', lv: 0.18 },             // こどもペンギン
   7: { bpm: 150, key: -2, lead: 'sawtooth', lv: 0.12, minor: true }, // ごちゃまぜ
+  8: { bpm: 136, key: 3, lead: 'triangle', lv: 0.22, bell: true, minor: true }, // おやこでつるつる（P37）
   endless: { bpm: 158, key: 0, lead: 'sawtooth', lv: 0.12, minor: true },
   daily: { bpm: 116, key: 4, lead: 'triangle' },
   xmas: { bpm: 128, key: 0, lead: 'sine', lv: 0.3, bell: true },
