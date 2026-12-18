@@ -377,3 +377,10 @@ button.hintb.ticket .hn{min-width:38px;font-size:13px;padding:0 4px}
 .banner[hidden]{display:none}
 .admock{position:absolute;inset:0;z-index:50;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;color:#fff;text-align:center}
 .admock div{display:flex;flex-direction:column;gap:6px}
+/* P7 着せかえの切り替え（ステージ選択の上） */
+.wearbar{display:flex;justify-content:center;margin-top:10px}
+.wearb{display:flex;align-items:center;gap:8px;background:#fff;color:#0b2d5c;box-shadow:0 5px 0 #8cc9ec;font-size:14px;min-height:40px;padding:4px 14px}
+.wearb .wi{width:40px;height:26px}
+.wearb.on{background:#d8fff7;box-shadow:0 5px 0 #16a58d}
+.wearb:disabled{opacity:1;background:#e6eef7;color:#6f8fb0;box-shadow:0 5px 0 #b9cde3}
+.wearb:disabled .wi{filter:grayscale(1);opacity:.5}

@@ -7,7 +7,7 @@ import * as D from './daily.js';
 import { OPERATOR } from './config.js';
 import * as M from './monetize.js';
 
-const VERSION = '0.9.0';
+const VERSION = '0.10.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -17,8 +17,8 @@ const DEV = params.has('dev');
 // ---------- data ----------
 let STAGES = [];
 const SAVE_KEY = 'penguin-slide-save-v1';
-let save = { stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 }, tickets: 0, chapAward: {}, first: '' };
-try { save = { stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 }, tickets: 0, chapAward: {}, first: '', ...JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') }; } catch (e) {}
+let save = { stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 }, tickets: 0, chapAward: {}, first: '', wear: null, lastCh: 1 };
+try { save = { stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 }, tickets: 0, chapAward: {}, first: '', wear: null, lastCh: 1, ...JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') }; } catch (e) {}
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
 const starsOf = st => save.stars[st.id] || 0;
 // クリア済みの面、または1つ前をクリアした面が遊べる（面の並び替えで古いセーブのクリア済み面が鍵にならないように）
@@ -50,11 +50,17 @@ function show(name) {
   Snd.duck(false);
   for (const s of ['title', 'select', 'game', 'about']) $(s).hidden = s !== name;
   $('over').hidden = true;
-  if (name === 'select') { drawSelect(); M.bannerSlot($('banner')); }
+  if (name === 'select') { drawSelect(); M.bannerSlot($('banner')); setCh(save.lastCh || 1); }
+  if (name === 'title' || name === 'about') setCh(save.lastCh || 1);
   if (name === 'title') drawTitle();
 }
 
-$('hero').innerHTML = ['r', 'b', 'y', 'g'].map(c => `<div>${A.penguin(c)}</div>`).join('');
+// 見ている章で背景を変える（ステージ選択のスクロール）
+$('stages').addEventListener('scroll', () => {
+  const top = $('stages').getBoundingClientRect().top + 60;
+  let c = 1; $('stages').querySelectorAll('.chap').forEach(h => { if (h.getBoundingClientRect().top <= top) c = +h.dataset.ch; });
+  setCh(c);
+}, { passive: true });
 // タイトル: 未クリアの面があれば「つづきから STAGE n」で1タップでゲームへ。はじめての人は「あそぶ」で1面へ。
 const nextStage = () => STAGES.findIndex((st, i) => !starsOf(st) && unlocked(i));
 function drawTitle() {
@@ -122,14 +128,40 @@ $('aboutBtn').onclick = () => {
 $('aboutBack').onclick = () => show('title');
 $('gBack').onclick = () => { if (!busy) show(STAGES.length === 1 || CUR?.daily ? 'title' : 'select'); };
 
+// ---------- 章（10面ごと）と着せかえ ----------
+const CHAPTERS = ['こおりのはら', 'ゆきやま', 'うみのきわ'];
+const chapOf = i => Math.min(CHAPTERS.length, Math.floor(i / 10) + 1);
+const setCh = n => { document.getElementById('app').dataset.ch = n; };
+const chapStars = c => STAGES.slice((c - 1) * 10, c * 10).reduce((a, st) => a + starsOf(st), 0);
+// 着せかえ: こおりのはらで★20こ集めるとマフラー
+const WEARS = [{ id: 'muffler', name: 'マフラー', need: () => chapStars(1) >= 20, how: 'こおりのはらで★20こ' }];
+function applyWear() {
+  const w = WEARS.find(x => x.id === save.wear);
+  A.WEAR.now = w && w.need() ? w.id : null;
+  $('hero').innerHTML = ['r', 'b', 'y', 'g'].map(c => `<div>${A.penguin(c)}</div>`).join('');
+}
+function drawWear() {
+  $('wearbar').innerHTML = WEARS.map(w => {
+    const ok = w.need(), on = A.WEAR.now === w.id;
+    return `<button type="button" class="wearb${on ? ' on' : ''}" data-w="${w.id}" ${ok ? '' : 'disabled'}>${A.wearIcon(w.id)}<span>${ok ? (on ? `${w.name}をはずす` : `${w.name}をつける`) : `${w.how}でもらえる`}</span></button>`;
+  }).join('');
+}
+$('wearbar').onclick = e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  save.wear = A.WEAR.now === b.dataset.w ? null : b.dataset.w; persist(); applyWear(); drawWear();
+};
+
 function drawSelect() {
   const total = STAGES.reduce((a, st) => a + starsOf(st), 0);
   $('starTotal').textContent = `${total}/${STAGES.length * 3}`;
   const cur = STAGES.findIndex((st, i) => !starsOf(st) && unlocked(i)); // 黄色は「次に遊ぶ面」1つだけ
+  drawWear();
   $('stages').innerHTML = STAGES.map((st, i) => {
     const n = starsOf(st), open = unlocked(i);
     const cls = !open ? 'lock' : n ? 'clear' : i === cur ? 'cur' : '';
-    return `<button type="button" class="${cls}" data-i="${i}" ${open ? '' : 'disabled'} aria-label="ステージ${i + 1}">
+    const c = chapOf(i), head = i % 10 === 0 && STAGES.length > 10
+      ? `<h3 class="chap${open ? '' : ' lock'}" data-ch="${c}"><b>${c}</b>${CHAPTERS[c - 1]}<span>★ ${chapStars(c)}/${Math.min(10, STAGES.length - i) * 3}</span></h3>` : '';
+    return head + `<button type="button" class="${cls}" data-i="${i}" ${open ? '' : 'disabled'} aria-label="ステージ${i + 1}">
       ${open ? i + 1 : '🔒'}<span>${open && n ? '★'.repeat(n) + `<i>${'★'.repeat(3 - n)}</i>` : ''}</span></button>`;
   }).join('');
 }
@@ -211,6 +243,8 @@ function pulseNests() {
 function start(i, stage) {
   const st = stage || STAGES[i];
   L = stage ? -1 : i; CUR = st; show('game');
+  if (L >= 0) { save.lastCh = chapOf(L); persist(); }
+  setCh(L >= 0 ? chapOf(L) : save.lastCh || 1);
   s = E.load(st);
   if (st.opt == null) st.opt = E.solve(st); // 開発中にoptを書いていないマップでも遊べるように
   s.opt = st.opt;
@@ -613,6 +647,7 @@ Line.initLine().then(line => { $('ver').textContent = verText(line); });
   $('play').disabled = false;
   Snd.bgm(true);
   if (!save.first) { save.first = D.jstDate(); persist(); }
+  applyWear(); setCh(save.lastCh || 1);
   drawTitle();
   if (params.has('map')) start(0);
   else if (D.isYmd(params.get('daily'))) { challenge = readChallenge(); startDaily(params.get('daily')); }
