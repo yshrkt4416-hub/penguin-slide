@@ -28,6 +28,8 @@ button.big{font:800 28px "M PLUS Rounded 1c",sans-serif;letter-spacing:4px;paddi
 @keyframes bob{50%{transform:translateY(-8px)}}
 .tag{font-weight:800;color:#0b3f7a;margin:0 0 22px}
 .ver{position:absolute;bottom:calc(var(--sb) + 8px);left:0;right:0;font-size:11px;color:#cfe6ff;margin:0}
+/* 小さい画面でイベントの入口があるときは、版表示が下のボタンにかぶるので出さない（テスト係の指摘） */
+@media (max-height:660px){#title:has(#xmas:not([hidden])) .ver,#title:has(#newyear:not([hidden])) .ver{display:none}}
 
 /* bars */
 .bar{display:flex;gap:8px;align-items:center}
