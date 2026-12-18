@@ -242,7 +242,7 @@ function endlessOver() {
   $('eBest').hidden = !$('eNew').hidden; $('eBest').textContent = `自己ベスト ${save.endless.best}面`;
   for (const id of ['getb', 'oTicket', 'oVs', 'oStreak', 'oBest']) $(id).hidden = true;
   $('oRank').textContent = '';
-  $('oNext').hidden = false; $('oNext').textContent = 'もう一回'; $('oNext').classList.remove('long');
+  $('oNext').hidden = false; $('oNext').textContent = 'もう一度'; $('oNext').classList.remove('long');
   $('oRetry').hidden = false; $('oRetry').textContent = 'もどる';
   $('oSel').hidden = true;
   $('oShare').hidden = false; $('oShare').textContent = Line.canShare() ? 'LINEで自慢する' : '結果をシェア';
@@ -352,7 +352,7 @@ const BADGES = [
   { id: 'day7', name: '7日つづけた', how: 'きょうの1問を🔥7日', icon: '🔥', tier: 'silver', coin: 40, ok: () => Math.max(save.streak.best || 0, streakNow()) >= 7 },
   { id: 'day30', name: '30日つづけた', how: 'きょうの1問を🔥30日', icon: '🔥', tier: 'gold', coin: 50, ok: () => Math.max(save.streak.best || 0, streakNow()) >= 30 },
   { id: 'endless10', name: 'どこまでも10', how: 'どこまでもペンギンで10面', icon: '♾️', tier: 'silver', coin: 30, ok: () => (save.endless.best || 0) >= 10 },
-  { id: 'wear3', name: 'おしゃれペンギン', how: '着せかえを3つ持つ', icon: '🧣', tier: 'bronze', coin: 20, ok: () => ownCount() >= 3 },
+  { id: 'wear3', name: 'おしゃれペンギン', how: 'きせかえを3つ持つ', icon: '🧣', tier: 'bronze', coin: 20, ok: () => ownCount() >= 3 },
 ];
 let toastQ = [], toasting = false;
 function checkBadges() {
