@@ -349,3 +349,9 @@ button.daily.wait b{animation:blink .8s ease-in-out infinite}
 .rstreak[hidden]{display:none}
 .rstreak b{font-size:18px;color:#ff5d5d}
 .rstreak small{font-size:12px;color:#3a6aa3}
+/* P6 挑戦状: クリア画面の勝ち負け */
+.rvs{display:flex;flex-direction:column;align-items:center;margin-top:6px!important}
+.rvs[hidden]{display:none}
+.rvs small{font-size:12px;color:#3a6aa3}
+.rvs b{font-size:17px;color:#3a6aa3}
+.rvs.win b{color:#14b85a}

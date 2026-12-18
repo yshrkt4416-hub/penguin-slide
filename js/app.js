@@ -5,9 +5,11 @@ import * as Snd from './audio.js';
 import * as Rank from './ranking.js';
 import * as D from './daily.js';
 
-const VERSION = '0.6.0';
+const VERSION = '0.7.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
+// LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
+try { const ls = params.get('liff.state'); if (ls) new URLSearchParams(ls.replace(/^[^?]*\?/, '')).forEach((v, k) => { if (!params.has(k)) params.set(k, v); }); } catch (e) {}
 const DEV = params.has('dev');
 
 // ---------- data ----------
@@ -64,6 +66,17 @@ function drawTitle() {
   $('daily').classList.toggle('done', done);
   $('daily').innerHTML = `${done ? '' : '<i class="dot" aria-label="未クリア"></i>'}<b>きょうの1問</b>${k ? `<span class="fire">🔥${k}日</span>` : ''}`;
 }
+// ---------- 友だちへの挑戦状（P6）----------
+// シェアURL: ?st=<面id> または ?daily=YYYYMMDD に、相手の手数 m とタイム t(ミリ秒) を付ける
+let challenge = null; // { m, t, id }
+function readChallenge() {
+  const m = +params.get('m'), t = +params.get('t');
+  const id = params.get('st') || (params.get('daily') ? 'd' + params.get('daily') : '');
+  return m > 0 && t > 0 ? { m, t, id } : null;
+}
+const challengeFor = st => challenge && challenge.id === st.id ? challenge : null;
+const shareQuery = (st, moves, ms) => (st.daily ? `?daily=${st.daily}` : `?st=${encodeURIComponent(st.id)}`) + `&m=${moves}&t=${Math.round(ms)}`;
+
 // ---------- デイリー「きょうの1問」 ----------
 // 連続日数: きょう解いたら、前回が「きのう」なら+1、それ以外は1から。1日空いたら表示は0。
 function bumpStreak(today) {
@@ -153,7 +166,8 @@ function showIntro(st) {
   $('bOpt').textContent = s.opt > 0 ? s.opt : '?';
   const b = save.best[st.id];
   $('bBest').hidden = !b; $('bBest').textContent = b ? `最速 ${Rank.fmt(b)}` : '';
-  const rule = L >= 0 && st.id !== 'custom' && TUTORIAL[L] || (s.sea ? EDGE_TIP.sea : '');
+  const ch = challengeFor(st);
+  const rule = ch ? `🏁 ともだちの記録 ${ch.m}手・${Rank.fmt(ch.t)} に挑戦！` : L >= 0 && st.id !== 'custom' && TUTORIAL[L] || (s.sea ? EDGE_TIP.sea : '');
   $('bRule').textContent = rule; $('bRule').classList.toggle('sea', s.sea && rule === EDGE_TIP.sea);
   const band = $('band'); band.classList.remove('in'); void band.offsetWidth; band.classList.add('in');
   Snd.play('ready');
@@ -519,7 +533,15 @@ async function end() {
   const rk = $('oRank');
   rk.className = 'rrank'; rk.textContent = '';
   let shareRank = '';
-  $('oShare').onclick = () => Line.shareResult(`🐧 PENGUIN SLIDE! ${daily ? `きょうの1問(${D.label(st.daily)})` : `ステージ${L + 1}`}を${s.moves}手・${Rank.fmt(ms)}でクリア ${'★'.repeat(n)}${shareRank}`);
+  const ch = challengeFor(st);
+  $('oVs').hidden = !ch;
+  if (ch) {
+    const win = s.moves < ch.m || (s.moves === ch.m && ms < ch.t);
+    $('oVs').innerHTML = `<small>ともだち ${ch.m}手・${Rank.fmt(ch.t)}</small><b>${win ? 'あなたの勝ち！🎉' : s.moves === ch.m && Math.round(ms) === ch.t ? 'ひきわけ！' : 'おしい！もう一度？'}</b>`;
+    $('oVs').classList.toggle('win', win);
+  }
+  const where = daily ? `きょうの1問(${D.label(st.daily)})` : `ステージ${L + 1}`;
+  $('oShare').onclick = () => Line.shareResult(`🐧 PENGUIN SLIDE! ${where}を${s.moves}手・${Rank.fmt(ms)}でクリア ${'★'.repeat(n)}${shareRank}\nこの記録に挑戦してね！`, custom ? '' : shareQuery(st, s.moves, ms));
   $('over').hidden = false;
   Snd.play('clear'); Snd.duck(true);
   if (isBest && prev) setTimeout(() => Snd.play('best'), 700);
@@ -553,6 +575,10 @@ Line.initLine().then(line => { $('ver').textContent = verText(line); });
   Snd.bgm(true);
   drawTitle();
   if (params.has('map')) start(0);
-  else if (D.isYmd(params.get('daily'))) startDaily(params.get('daily'));
+  else if (D.isYmd(params.get('daily'))) { challenge = readChallenge(); startDaily(params.get('daily')); }
+  else if (params.get('st')) {
+    const i = STAGES.findIndex(st => st.id === params.get('st'));
+    if (i >= 0) { challenge = readChallenge(); start(i); }
+  }
   window.PS = { E, STAGES, start, save, reset: () => { localStorage.removeItem(SAVE_KEY); location.reload(); } }; // コンソールからいじる用
 })();
