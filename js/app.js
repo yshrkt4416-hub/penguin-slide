@@ -1,8 +1,10 @@
 import * as E from './engine.js';
 import * as A from './art.js';
 import * as Line from './line.js';
+import * as Snd from './audio.js';
+import * as Rank from './ranking.js';
 
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const DEV = params.has('dev');
@@ -10,8 +12,8 @@ const DEV = params.has('dev');
 // ---------- data ----------
 let STAGES = [];
 const SAVE_KEY = 'penguin-slide-save-v1';
-let save = { stars: {} };
-try { save = { stars: {}, ...JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') }; } catch (e) {}
+let save = { stars: {}, best: {} };
+try { save = { stars: {}, best: {}, ...JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') }; } catch (e) {}
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
 const starsOf = st => save.stars[st.id] || 0;
 const unlocked = i => DEV || i === 0 || starsOf(STAGES[i - 1]) > 0;
@@ -19,7 +21,7 @@ const unlocked = i => DEV || i === 0 || starsOf(STAGES[i - 1]) > 0;
 async function loadStages() {
   const custom = params.get('map'); // ?map=.....|..R..|r....
   if (custom) {
-    const st = { id: 'custom', name: 'おためしマップ', map: custom.split('|') };
+    const st = { id: 'custom', name: 'おためしマップ', map: custom.split('|'), edge: params.get('edge') || undefined };
     const errs = E.check(st);
     if (errs.length) alert('マップエラー: ' + errs.join(' / '));
     else return [st];
@@ -29,7 +31,17 @@ async function loadStages() {
 }
 
 // ---------- screens ----------
+// 音: 最初に画面に触れたときに鳴らせるようになる
+addEventListener('pointerdown', () => Snd.unlock(), true);
+addEventListener('keydown', () => Snd.unlock(), true);
+document.addEventListener('click', e => { if (e.target.closest('button:not(.snd)')) Snd.play('tap'); }, true);
+function sndLabel() { $('tSnd').textContent = Snd.isOn() ? '🔊 音あり' : '🔇 音なし'; $('gSnd').textContent = Snd.isOn() ? '🔊' : '🔇'; }
+$('tSnd').onclick = $('gSnd').onclick = () => { Snd.unlock(); Snd.toggle(); sndLabel(); Snd.play('tap'); };
+sndLabel();
+
 function show(name) {
+  if (name !== 'game') { stopClock(); hideIntro(true); }
+  Snd.duck(false);
   for (const s of ['title', 'select', 'game']) $(s).hidden = s !== name;
   $('over').hidden = true;
   if (name === 'select') drawSelect();
@@ -58,6 +70,7 @@ $('stages').onclick = e => { const b = e.target.closest('button'); if (b && !b.d
 
 // ---------- game ----------
 const boardEl = $('board'), grid = $('grid');
+const PAD = 14; // 盤面のふち（雪のカベ／海）の太さ。css の #board の padding と合わせる
 let L = 0, s = null, hist = [], els = new Map(), sel = null, busy = false, cs = 56;
 
 const ARROW = { up: 0, right: 90, down: 180, left: 270 };
@@ -70,6 +83,58 @@ for (const d in ARROW) {
   boardEl.appendChild(a); arrows[d] = a;
 }
 
+// ---------- タイマー ----------
+// ステージ開始の表示が消えた瞬間（または最初の操作）からクリアまで。アプリを裏に回している間は止める。
+let clock = { on: false, t0: 0, acc: 0, raf: 0 };
+const elapsed = () => clock.acc + (clock.on ? performance.now() - clock.t0 : 0);
+function startClock() { if (clock.on) return; clock.on = true; clock.t0 = performance.now(); tick(); }
+function pauseClock() { if (!clock.on) return; clock.acc = elapsed(); clock.on = false; cancelAnimationFrame(clock.raf); }
+function stopClock() { pauseClock(); }
+function resetClock() { stopClock(); clock.acc = 0; $('tm').textContent = '0.0'; }
+function tick() { const v = elapsed() / 1000; $('tm').textContent = v < 60 ? v.toFixed(1) : `${Math.floor(v / 60)}:${(v % 60).toFixed(0).padStart(2, '0')}`; if (clock.on) clock.raf = requestAnimationFrame(tick); }
+let pausedByHide = false;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { pausedByHide = clock.on; pauseClock(); }
+  else if (pausedByHide) { pausedByHide = false; startClock(); }
+});
+
+// ---------- ステージ開始の表示 ----------
+let introTimer = 0;
+const EDGE_TIP = {
+  wall: 'まわりは雪のカベ。ペンギンはカベにぶつかって止まるよ',
+  sea: 'まわりは海！はしまで滑ると落ちちゃう（1手ムダに）',
+};
+function showIntro(st) {
+  $('iSt').textContent = st.id === 'custom' ? 'おためし' : `STAGE ${L + 1}`;
+  $('iName').textContent = st.name || '';
+  $('iOpt').textContent = s.opt > 0 ? s.opt : '?';
+  const b = save.best[st.id];
+  $('iBest').textContent = b ? `じぶんの最速 ${Rank.fmt(b)}` : '';
+  $('iEdge').textContent = s.sea ? '🌊 ' + EDGE_TIP.sea : '';
+  $('intro').hidden = false;
+  $('intro').classList.remove('out');
+  Snd.play('ready');
+  clearTimeout(introTimer);
+  introTimer = setTimeout(hideIntro, 2200);
+}
+function hideIntro(silent) {
+  clearTimeout(introTimer);
+  if ($('intro').hidden) return;
+  if (silent === true) { $('intro').hidden = true; return; }
+  $('intro').classList.add('out');
+  setTimeout(() => { $('intro').hidden = true; }, 220);
+  Snd.play('go');
+  startClock();
+  pulseNests();
+}
+$('intro').addEventListener('pointerdown', e => { e.preventDefault(); hideIntro(); });
+
+// スタート直後に、各ペンギンと同じ色のおうちを一緒にぴょこっと動かして対応を見せる
+function pulseNests() {
+  const all = [...grid.querySelectorAll('.cell[data-c]'), ...els.values()];
+  all.forEach(e => e.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 420, delay: 80, easing: 'ease-out' }));
+}
+
 function start(i) {
   L = i; show('game');
   const st = STAGES[i];
@@ -77,64 +142,84 @@ function start(i) {
   if (st.opt == null) st.opt = E.solve(st); // 開発中にoptを書いていないマップでも遊べるように
   s.opt = st.opt;
   hist = []; sel = null; busy = false;
+  resetClock();
+  $('over').hidden = true;
   $('lvn').textContent = st.id === 'custom' ? '?' : i + 1;
   $('sname').textContent = st.name || '';
-  grid.innerHTML = s.t.map(r => r.map(t =>
-    `<div class="cell${t === '#' ? ' rock' : ''}">${t === '#' ? '<i></i>' : E.TILES[t].nest ? A.home(t) : ''}</div>`).join('')).join('');
+  $('hint').textContent = (s.sea ? '🌊 ' + EDGE_TIP.sea : '🧱 ' + EDGE_TIP.wall);
+  boardEl.classList.toggle('sea', s.sea);
+  boardEl.classList.toggle('wall', !s.sea);
+  grid.innerHTML = s.t.map(r => r.map(t => {
+    const n = E.TILES[t].nest;
+    return `<div class="cell${t === '#' ? ' rock' : ''}"${n ? ` data-c="${n}"` : ''}>${t === '#' ? '<i></i>' : n ? A.home(t) : ''}</div>`;
+  }).join('')).join('');
   els.forEach(e => e.remove()); els.clear();
   for (const p of s.pens) {
     const e = document.createElement('div');
-    e.className = 'pg'; e.innerHTML = A.penguin(p.c);
-    e.setAttribute('role', 'button'); e.setAttribute('aria-label', 'ペンギン');
+    e.className = 'pg'; e.innerHTML = A.penguin(p.c); e.dataset.c = p.c;
+    e.setAttribute('role', 'button'); e.setAttribute('aria-label', A.NAME[p.c] + 'のペンギン');
     e.addEventListener('pointerdown', ev => down(ev, p.id));
     boardEl.appendChild(e); els.set(p.id, e);
   }
-  layout(); hud();
+  layout(); hud(); markHomes();
+  showIntro(st);
 }
 
 function layout() {
   if (!s) return;
   const area = $('area');
   const w = area.clientWidth, h = area.clientHeight;
-  cs = Math.max(28, Math.floor(Math.min((w - 12) / s.C, (h - 22) / s.R, 72)));
+  cs = Math.max(28, Math.floor(Math.min((w - PAD * 2) / s.C, (h - PAD * 2 - 16) / s.R, 72)));
   document.documentElement.style.setProperty('--cs', cs + 'px');
   grid.style.gridTemplateColumns = `repeat(${s.C}, ${cs}px)`;
   place(); showArrows();
 }
 new ResizeObserver(() => { if (!busy) layout(); }).observe($('area'));
 
-const pos = (r, j) => ({ x: 6 + cs * (j + .5), y: 6 + cs * (r + .5) });
+const pos = (r, j) => ({ x: PAD + cs * (j + .5), y: PAD + cs * (r + .5) });
 const put = (e, p) => { e.style.left = p.x + 'px'; e.style.top = p.y + 'px'; };
+const cellEl = (r, j) => grid.children[r * s.C + j];
 function place() {
   for (const p of s.pens) {
     const e = els.get(p.id); put(e, pos(p.r, p.j));
     e.classList.toggle('home', p.home); e.classList.toggle('sel', sel === p.id);
   }
 }
+// おうちに帰ったペンギンのマスを「うまった」見た目にする（戻すにも対応）
+function markHomes() {
+  grid.querySelectorAll('.cell.done').forEach(c => c.classList.remove('done'));
+  for (const p of s.pens) if (p.home) cellEl(p.r, p.j).classList.add('done');
+}
 function hud() {
   $('mv').textContent = s.moves;
-  $('op').textContent = s.opt > 0 ? s.opt + '手' : '-';
+  $('op').textContent = s.opt > 0 ? s.opt : '-';
+  $('mv').parentElement.classList.toggle('over', s.opt > 0 && s.moves > s.opt);
   $('ud').disabled = !hist.length;
 }
-$('rs').onclick = () => { if (!busy) start(L); };
-$('ud').onclick = () => { if (busy || !hist.length) return; s = hist.pop(); sel = null; place(); hud(); showArrows(); };
+$('rs').onclick = () => { if (busy) return; const keep = elapsed(); start(L); hideIntro(true); clock.acc = keep; startClock(); }; // 最初からでもタイムは続く
+$('ud').onclick = () => { if (busy || !hist.length) return; s = hist.pop(); sel = null; Snd.play('undo'); place(); markHomes(); hud(); showArrows(); };
 
 function showArrows() {
   const p = sel && s.pens.find(q => q.id === sel);
   for (const d in arrows) {
     const a = arrows[d];
-    if (!p || p.home || busy || !E.slide(E.clone(s), p.id, d)) { a.classList.remove('on'); continue; }
+    const t = p && !p.home && !busy && E.slide(E.clone(s), p.id, d);
+    if (!t) { a.classList.remove('on'); continue; }
     const [dr, dc] = E.DIRS[d], q = pos(p.r, p.j);
     put(a, { x: q.x + dc * cs * .78, y: q.y + dr * cs * .78 }); a.classList.add('on');
+    a.classList.toggle('danger', !!t.fall); // 海に落ちる方向は赤い矢印
   }
   els.forEach((e, id) => e.classList.toggle('sel', id === sel));
+  // 選んだペンギンと同じ色のおうちを光らせる
+  grid.querySelectorAll('.cell[data-c]').forEach(c => c.classList.toggle('want', !!p && !p.home && c.dataset.c === p.c && !c.classList.contains('done')));
 }
 
 // swipe / tap
 let drag = null;
 function down(ev, id) {
   if (busy) return;
-  const p = s.pens.find(q => q.id === id); if (p.home) return;
+  const p = s.pens.find(q => q.id === id);
+  if (p.home) { els.get(id).animate([{ transform: 'none' }, { transform: 'rotate(-8deg)' }, { transform: 'rotate(8deg)' }, { transform: 'none' }], { duration: 300 }); return; }
   ev.preventDefault(); ev.stopPropagation();
   drag = { id, x: ev.clientX, y: ev.clientY, done: false };
 }
@@ -148,7 +233,7 @@ addEventListener('pointermove', ev => {
 });
 addEventListener('pointerup', () => {
   if (!drag) return; const d = drag; drag = null;
-  if (!d.done) { sel = sel === d.id ? null : d.id; showArrows(); }
+  if (!d.done) { sel = sel === d.id ? null : d.id; if (sel) Snd.play('tap'); showArrows(); }
 });
 addEventListener('pointercancel', () => { drag = null; });
 boardEl.addEventListener('pointerdown', e => { if (!e.target.closest('.pg,.arw')) { sel = null; showArrows(); } });
@@ -158,30 +243,79 @@ addEventListener('keydown', e => {
 });
 
 const vib = ms => { try { navigator.vibrate?.(ms); } catch (e) {} };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+// 盤面の上にふわっと出る文字（「おかえり！」「ドボン！」）
+function pop(text, p, cls) {
+  const t = document.createElement('div');
+  t.className = 'pop ' + (cls || ''); t.textContent = text; put(t, p);
+  boardEl.appendChild(t);
+  t.animate([{ transform: 'translate(-50%,-30%) scale(.6)', opacity: 0 }, { transform: 'translate(-50%,-110%) scale(1.1)', opacity: 1, offset: .3 }, { transform: 'translate(-50%,-160%) scale(1)', opacity: 0 }],
+    { duration: 1100, easing: 'ease-out' }).finished.then(() => t.remove());
+}
+// 色マークがはじける演出（直線移動のみ）
+function burst(p, c) {
+  for (let k = 0; k < 10; k++) {
+    const d = document.createElement('div');
+    d.className = 'spark'; d.innerHTML = A.markSvg(c, k % 2 ? A.COL[c] : '#fff'); put(d, p);
+    boardEl.appendChild(d);
+    const a = k / 10 * Math.PI * 2, r = cs * (0.8 + (k % 3) * 0.2);
+    d.animate([{ transform: 'translate(-50%,-50%) scale(.4)', opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(a) * r}px),calc(-50% + ${Math.sin(a) * r}px)) scale(1)`, opacity: 0 }],
+      { duration: 600, easing: 'cubic-bezier(.2,.7,.4,1)' }).finished.then(() => d.remove());
+  }
+  const ring = document.createElement('div');
+  ring.className = 'ring'; ring.style.borderColor = A.COL[c]; put(ring, p); boardEl.appendChild(ring);
+  ring.animate([{ transform: 'translate(-50%,-50%) scale(.5)', opacity: 1 }, { transform: 'translate(-50%,-50%) scale(1.8)', opacity: 0 }], { duration: 550, easing: 'ease-out' }).finished.then(() => ring.remove());
+}
 
 async function go(id, dir) {
   if (busy) return;
+  if (!$('intro').hidden) hideIntro(); // 開始表示中に動かしたら、その場でスタート
+  if (!clock.on && !E.won(s)) startClock();
   const before = E.clone(s);
   const r = E.slide(s, id, dir);
   const e = els.get(id);
   const [dr, dc] = E.DIRS[dir];
   if (!r) {
+    Snd.play('nope');
     e.animate([{ transform: 'none' }, { transform: `translate(${dc * 6}px,${dr * 6}px)` }, { transform: 'none' }], { duration: 160 });
     return;
   }
   hist.push(before); busy = true; showArrows();
   const p0 = before.pens.find(q => q.id === id);
   const pts = [pos(p0.r, p0.j), ...r.cells.map(c => pos(...c))];
+  Snd.play('slide', r.cells.length + (r.fall ? 1 : 0));
+
+  if (r.fall) {
+    // 海に落ちる: はしの外まで滑って沈み、元の場所に泳いで戻る（1手はカウント）
+    const last = pts[pts.length - 1], off = { x: last.x + dc * cs * .9, y: last.y + dr * cs * .9 };
+    await e.animate([...pts, off].map(p => ({ left: p.x + 'px', top: p.y + 'px' })),
+      { duration: 70 * (r.cells.length + 1) + 90, easing: 'cubic-bezier(.3,.1,.5,1)' }).finished;
+    put(e, off);
+    Snd.play('fall'); vib([30, 30, 60]);
+    await e.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(30%) scale(.3)', opacity: 0 }], { duration: 320, easing: 'ease-in', fill: 'forwards' }).finished;
+    splash(off); pop('ドボン！', off, 'bad');
+    await wait(500);
+    put(e, pts[0]);
+    await e.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: 'ease-out' }).finished;
+    e.getAnimations().forEach(a => a.cancel());
+    busy = false; hud(); showArrows();
+    return;
+  }
+
   await e.animate(pts.map(p => ({ left: p.x + 'px', top: p.y + 'px' })),
     { duration: 70 * r.cells.length + 90, easing: 'cubic-bezier(.3,.1,.5,1)' }).finished;
   put(e, pts[pts.length - 1]);
   if (r.home) {
-    e.classList.add('home'); vib(30);
-    await e.animate([{ transform: 'translateY(0) scale(1)' }, { transform: 'translateY(-30%) scale(1.15)' }, { transform: 'none' }],
-      { duration: 380, easing: 'ease-out' }).finished;
+    const at = pts[pts.length - 1];
+    e.classList.add('home'); cellEl(...r.cells[r.cells.length - 1]).classList.add('done');
+    Snd.play('home'); vib(30);
+    burst(at, p0.c); pop('おかえり！', at);
+    await e.animate([{ transform: 'translateY(0) scale(1)' }, { transform: 'translateY(-28%) scale(1.15)' }, { transform: 'translateY(0) scale(.95,1.05)' }, { transform: 'none' }],
+      { duration: 420, easing: 'ease-out' }).finished;
     sel = null;
   } else {
-    vib(10);
+    Snd.play('bump'); vib(10);
     await e.animate([{ transform: 'none' }, { transform: `translate(${dc * 5}px,${dr * 5}px) scale(${dc ? .9 : 1.1},${dr ? .9 : 1.1})` }, { transform: 'none' }],
       { duration: 180 }).finished;
   }
@@ -189,18 +323,56 @@ async function go(id, dir) {
   if (E.won(s)) end();
 }
 
-function end() {
+function splash(p) {
+  for (let k = 0; k < 3; k++) {
+    const w = document.createElement('div');
+    w.className = 'ring water'; put(w, p); boardEl.appendChild(w);
+    w.animate([{ transform: 'translate(-50%,-50%) scale(.3)', opacity: .9 }, { transform: 'translate(-50%,-50%) scale(1.6)', opacity: 0 }],
+      { duration: 700, delay: k * 140, easing: 'ease-out', fill: 'backwards' }).finished.then(() => w.remove());
+  }
+}
+
+async function end() {
+  stopClock();
+  const ms = elapsed();
+  $('tm').textContent = (ms / 1000).toFixed(1);
   const st = STAGES[L];
   const n = s.opt > 0 ? E.stars(s.moves, s.opt) : 3;
+  await wait(250);
   $('ost').innerHTML = '<b>' + '★'.repeat(n) + '</b>' + '★'.repeat(3 - n);
   $('opp').textContent = s.moves <= s.opt ? `最短の ${s.moves}手でクリア！` : `${s.moves}手でクリア（最短は ${s.opt}手）`;
-  if (st.id !== 'custom' && n > starsOf(st)) { save.stars[st.id] = n; persist(); }
+  $('oTime').textContent = Rank.fmt(ms);
+  const custom = st.id === 'custom';
+  const prev = save.best[st.id];
+  const isBest = !custom && (!prev || ms < prev);
+  $('oBest').hidden = !isBest || !prev; // 初回は「自己ベスト！」を出さない
+  if (!custom) {
+    if (n > starsOf(st)) save.stars[st.id] = n;
+    if (isBest) save.best[st.id] = Math.round(ms);
+    persist();
+  }
   const next = L < STAGES.length - 1;
   $('oNext').hidden = !next;
   $('oShare').hidden = !Line.canShare();
-  $('oShare').onclick = () => Line.shareResult(`🐧 PENGUIN SLIDE! ステージ${L + 1}を${s.moves}手でクリア ${'★'.repeat(n)}`);
+  const rk = $('oRank');
+  rk.className = 'rrank'; rk.textContent = '';
+  let shareRank = '';
+  $('oShare').onclick = () => Line.shareResult(`🐧 PENGUIN SLIDE! ステージ${L + 1}を${s.moves}手・${Rank.fmt(ms)}でクリア ${'★'.repeat(n)}${shareRank}`);
   $('over').hidden = false;
+  Snd.play('clear'); Snd.duck(true);
+  if (isBest && prev) setTimeout(() => Snd.play('best'), 700);
   vib([20, 40, 20]);
+  if (!custom && Rank.enabled()) {
+    rk.textContent = 'みんなのタイムと比べています…'; rk.classList.add('wait');
+    const res = await Rank.submit({ stage: st.id, ms, moves: s.moves, opt: s.opt });
+    if ($('over').hidden) return;
+    rk.classList.remove('wait');
+    if (!res) { rk.textContent = ''; return; }
+    shareRank = `（上位${res.top}%）`;
+    rk.innerHTML = `<span class="top">上位 <b>${res.top}</b>% の速さ！</span>` +
+      `<small>${res.total}人中 ${res.rank}位${res.dev != null ? ` ・ 偏差値 ${res.dev}` : ''}</small>`;
+    rk.classList.add('in');
+  }
 }
 $('oRetry').onclick = () => start(L);
 $('oNext').onclick = () => start(L + 1);
@@ -208,6 +380,7 @@ $('oNext').onclick = () => start(L + 1);
 // ---------- boot ----------
 (async () => {
   const [line, stages] = await Promise.all([Line.initLine(), loadStages()]);
+  Snd.bgm(true);
   STAGES = stages;
   $('ver').textContent = `v${VERSION}${DEV ? ' / DEV' : ''}${line.ok ? (line.inClient ? ' / LINE' : ' / LIFF') : ''}`;
   if (params.has('map')) start(0);

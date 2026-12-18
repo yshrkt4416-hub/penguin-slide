@@ -22,6 +22,7 @@
     <div class="hero" id="hero"></div>
     <p class="tag">ペンギンをすべらせて、おうちに帰そう</p>
     <button type="button" class="big" id="play">あそぶ</button>
+    <button type="button" class="ghost sm snd" id="tSnd" aria-label="音のオンオフ">🔊 音あり</button>
     <p class="ver" id="ver"></p>
   </section>
 
@@ -39,21 +40,33 @@
   <section class="screen" id="game" hidden>
     <header class="bar">
       <button type="button" class="ghost sm" id="gBack" aria-label="ステージ選択へ">≡</button>
-      <div class="pill"><small>ステージ</small><span id="lvn">1</span></div>
-      <div class="pill"><small>手数</small><span id="mv">0</span></div>
-      <div class="pill"><small>最短</small><span id="op">-</span></div>
+      <div class="pill"><small>ST</small><span id="lvn">1</span></div>
+      <div class="pill"><small>手数</small><span id="mv">0</span><small class="of">/ 最短<b id="op">-</b></small></div>
+      <div class="pill time"><small>⏱</small><span id="tm">0.0</span></div>
+      <button type="button" class="ghost sm snd" id="gSnd" aria-label="音のオンオフ">🔊</button>
     </header>
     <p class="sname" id="sname"></p>
     <div class="stage-area" id="area">
       <div id="board">
         <div class="grid" id="grid"></div>
       </div>
+      <!-- ステージ開始時の「最短○手」表示 -->
+      <div class="intro" id="intro" hidden>
+        <div class="icard">
+          <p class="ist" id="iSt">STAGE 1</p>
+          <p class="iname" id="iName"></p>
+          <p class="iopt"><small>最短</small><b id="iOpt">3</b><small>手</small></p>
+          <p class="igoal">★★★ は最短でクリア！</p>
+          <p class="ibest" id="iBest"></p>
+          <p class="iedge" id="iEdge"></p>
+        </div>
+      </div>
     </div>
     <footer class="bar bottom">
       <button type="button" class="ghost" id="ud">戻す</button>
       <button type="button" class="ghost" id="rs">最初から</button>
     </footer>
-    <p class="hint">ペンギンをスワイプ。タップすると矢印が出ます</p>
+    <p class="hint" id="hint">ペンギンをスワイプ。タップすると矢印が出ます</p>
   </section>
 
   <!-- クリア -->
@@ -62,6 +75,10 @@
       <h2>HOME SWEET HOME!</h2>
       <div class="st" id="ost"></div>
       <p id="opp"></p>
+      <div class="res">
+        <p class="rtime"><small>クリアタイム</small><b id="oTime">0.0秒</b><span class="nb" id="oBest" hidden>自己ベスト！</span></p>
+        <p class="rrank" id="oRank"></p>
+      </div>
       <div class="row">
         <button type="button" class="ghost" id="oRetry">もう一度</button>
         <button type="button" id="oNext">次へ</button>
