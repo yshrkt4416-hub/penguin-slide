@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.34.1';
+const VERSION = '0.35.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -45,9 +45,37 @@ async function loadStages() {
 addEventListener('pointerdown', () => Snd.unlock(), true);
 addEventListener('keydown', () => Snd.unlock(), true);
 document.addEventListener('click', e => { if (e.target.closest('button:not(.snd)')) Snd.play('tap'); }, true);
-function sndLabel() { $('tSnd').textContent = Snd.isOn() ? '🔊 音あり' : '🔇 音なし'; $('gSnd').textContent = Snd.isOn() ? '🔊' : '🔇'; }
-$('tSnd').onclick = $('gSnd').onclick = () => { Snd.unlock(); Snd.toggle(); sndLabel(); Snd.play('tap'); };
+function sndLabel() { $('gSnd').textContent = Snd.isOn() ? '🔊' : '🔇'; }
+$('gSnd').onclick = () => { Snd.unlock(); Snd.toggle(); sndLabel(); Snd.play('tap'); }; // ゲーム中の🔊は BGM と効果音をまとめて
 sndLabel();
+// ---------- P41 せってい（save.set）: BGM・こうかおん・ふるえ・すべる速さ。すぐ反映してセーブに残す ----------
+const SET0 = { bgm: true, sfx: true, vib: true, fast: false };
+const setv = () => ({ ...SET0, ...(save.set || {}) });
+const CAN_VIB = typeof navigator.vibrate === 'function';
+Snd.setMix(setv());
+function drawSet() {
+  const v = setv(), on = Snd.isOn();
+  for (const b of document.querySelectorAll('#setSheet .sw')) {
+    const k = b.dataset.set;
+    b.setAttribute('aria-checked', String(k === 'vib' ? CAN_VIB && v.vib : on && v[k]));
+  }
+  $('setVibRow').classList.toggle('na', !CAN_VIB);
+  for (const b of document.querySelectorAll('#setSheet .seg button')) b.setAttribute('aria-checked', String((b.dataset.fast === '1') === v.fast));
+}
+function changeSet(k, val) {
+  const v = setv(); v[k] = val;
+  if ((k === 'bgm' || k === 'sfx') && val && !Snd.isOn()) { Snd.setOn(true); } // 全体が🔇のときに片方をオンにしたら全体もオンに
+  if ((k === 'bgm' || k === 'sfx') && !v.bgm && !v.sfx) Snd.setOn(false);
+  save.set = v; persist(); Snd.setMix(v); sndLabel(); drawSet();
+  if (k === 'vib' && val) vib(20);
+}
+$('tSet').onclick = () => { Snd.unlock(); drawSet(); $('setSheet').hidden = false; };
+$('setClose').onclick = () => { $('setSheet').hidden = true; };
+$('setSheet').querySelector('.srows').onclick = e => {
+  const sw = e.target.closest('.sw'), seg = e.target.closest('.seg button');
+  if (sw) { const k = sw.dataset.set; if (k === 'vib' && !CAN_VIB) return; changeSet(k, sw.getAttribute('aria-checked') !== 'true'); }
+  else if (seg) changeSet('fast', seg.dataset.fast === '1');
+};
 
 function show(name) {
   if (name !== 'game') { mQuit(); stopClock(); hideFinger(); clearResume(); }
@@ -1161,7 +1189,7 @@ addEventListener('keydown', e => {
   if (m && sel && !$('game').hidden) { e.preventDefault(); go(sel, m); }
 });
 
-const vib = ms => { try { navigator.vibrate?.(ms); } catch (e) {} };
+const vib = ms => { if (save.set?.vib === false) return; try { navigator.vibrate?.(ms); } catch (e) {} };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 // 盤面の上にふわっと出る文字（「おかえり！」「ドボン！」）
@@ -1210,7 +1238,7 @@ function dailyShareText(st, n) {
 
 // アニメ中に来た操作は順番にためておき（10手まで）、終わったらすぐ次を実行。ためている間は演出を短くする。
 let queue = [];
-const sp = ms => queue.length ? Math.round(ms * .4) : ms;
+const sp = ms => Math.round(ms * (queue.length ? .4 : 1) * (save.set?.fast ? .6 : 1)); // P41 「はやい」は 0.6 倍
 function flushQueue() { if (undoQueued) { undoQueued = false; hintQueued = false; return $('ud').onclick(); } const q = queue.shift(); if (q && !E.won(s)) return go(q.id, q.dir); if (hintQueued) { hintQueued = false; if (!E.won(s)) showHint(); } }
 async function go(id, dir) {
   if (busy) { if (queue.length < 10) queue.push({ id, dir }); return; }

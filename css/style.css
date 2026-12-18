@@ -1166,3 +1166,35 @@ body:has(#app[data-ch="8"]){background:#2b1d74}
   #title:has(#xmas:not([hidden]),#newyear:not([hidden])) .hero>div{width:50px;height:50px}
 }
 @media (max-height:660px){#title:has(#xmas:not([hidden]),#newyear:not([hidden])) .tprog{display:none}}
+/* ==== デザイン係 v25 P41 せってい画面: style.css の末尾に追記 ==== */
+/* 1) 入口: タイトル右上の「🔊 音あり」を歯車に置きかえる（音のオンオフはせっていの中へ）。ゲーム中の🔊はそのまま（BGMと効果音をまとめて消す）
+   <button type="button" class="ghost sm gear" id="tSet" aria-label="せってい">⚙️</button>
+   右上の並び（右から）: ⚙️ right:14 → きせかえ（あれば）right:66 → 🔔 right:66（きせかえ無し）/ 126（あり）。v21 の🔔の位置はこれで上書き */
+#title button.gear{position:absolute;top:calc(var(--st) + 12px);right:14px;width:44px;min-height:38px;padding:0;font-size:20px;display:flex;align-items:center;justify-content:center}
+#title:has(button.gear) button.wardb{right:66px}
+#title:has(button.gear) button.bell{right:66px}
+#title:has(button.gear) #ward:not([hidden]) ~ button.bell{right:126px}
+/* 2) シート（既存 .over.homeask ＋ set）
+   <div class="over homeask set" id="setSheet"><div class="card"><h2>せってい</h2>
+     <ul class="srows">
+       <li><span>🎵 BGM</span><button type="button" class="sw" role="switch" aria-checked="true"><i></i></button></li>
+       <li><span>🔔 こうかおん</span><button type="button" class="sw" role="switch" aria-checked="true"><i></i></button></li>
+       <li><span>📳 ふるえ</span><button type="button" class="sw" role="switch" aria-checked="false"><i></i></button></li>
+       <li><span>⛸ すべる速さ</span><div class="seg" role="radiogroup"><button type="button" role="radio" aria-checked="true">ふつう</button><button type="button" role="radio" aria-checked="false">はやい</button></div></li>
+     </ul>
+     <div class="row"><div class="sub"><button type="button" class="ghost">とじる</button></div></div></div></div>
+   ・ふるえが使えない端末（navigator.vibrate が無い iPhone など）は、その行に .na を付けて「この端末ではつかえないよ」を出し、スイッチを押せなくする。 */
+.set .card{width:min(92vw,340px)}
+.srows{list-style:none;margin:4px 0 12px;padding:0;display:flex;flex-direction:column;gap:8px;text-align:left}
+.srows li{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#eef5fc;border-radius:14px;padding:8px 10px 8px 14px;min-height:52px}
+.srows li>span{font-weight:800;font-size:15px;color:#0b2d5c;white-space:nowrap}
+button.sw{flex:none;position:relative;width:56px;height:32px;min-height:0;padding:0;border-radius:999px;background:#c4dcf1;box-shadow:none}
+button.sw i{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 0 rgba(11,45,92,.2);transition:transform .15s}
+button.sw[aria-checked="true"]{background:#14b85a}
+button.sw[aria-checked="true"] i{transform:translateX(24px)}
+.seg{flex:none;display:flex;background:#c4dcf1;border-radius:999px;padding:3px}
+.seg button{min-height:30px;padding:2px 12px;border-radius:999px;font-size:13px;background:none;color:#3a6aa3;box-shadow:none}
+.seg button[aria-checked="true"]{background:#fff;color:#0b2d5c;box-shadow:0 2px 0 rgba(11,45,92,.2)}
+.srows li.na>span::after{content:"この端末ではつかえないよ";display:block;font-size:11px;color:#5f7fa0}
+.srows li.na button.sw{opacity:.45;pointer-events:none}
+@media (max-width:374px){.srows li{padding-left:10px}.srows li>span{font-size:14px}.seg button{padding:2px 9px}}

@@ -45,7 +45,7 @@
     <button type="button" class="ghost sm wardb" id="ward" aria-label="きせかえ" hidden></button>
     <button type="button" class="ghost sm bell" id="news" aria-label="おしらせ" hidden>🔔<i class="dot" hidden></i></button>
     <span class="cpill tcoin" id="tCoin" hidden></span>
-    <button type="button" class="ghost sm snd" id="tSnd" aria-label="音のオンオフ">🔊 音あり</button>
+    <button type="button" class="ghost sm gear" id="tSet" aria-label="せってい">⚙️</button>
     <div class="links"><button type="button" class="link" id="bdgBtn">🏅 じっせき</button><button type="button" class="link" id="aboutBtn">このアプリについて</button></div>
     <p class="ver"><span id="ver"></span></p>
   </section>
@@ -157,6 +157,19 @@
     <div class="card"><h2>おしらせ</h2>
       <ul class="nlist" id="nlist"></ul>
       <div class="row"><div class="sub"><button type="button" class="ghost" id="newsClose">とじる</button></div></div>
+    </div>
+  </div>
+
+  <!-- P41 せってい -->
+  <div class="over homeask set" id="setSheet" hidden>
+    <div class="card"><h2>せってい</h2>
+      <ul class="srows">
+        <li><span>🎵 BGM</span><button type="button" class="sw" role="switch" data-set="bgm" aria-label="BGM"><i></i></button></li>
+        <li><span>🔔 こうかおん</span><button type="button" class="sw" role="switch" data-set="sfx" aria-label="こうかおん"><i></i></button></li>
+        <li id="setVibRow"><span>📳 ふるえ</span><button type="button" class="sw" role="switch" data-set="vib" aria-label="ふるえ"><i></i></button></li>
+        <li><span>⛸ すべる速さ</span><div class="seg" role="radiogroup" aria-label="すべる速さ"><button type="button" role="radio" data-fast="0">ふつう</button><button type="button" role="radio" data-fast="1">はやい</button></div></li>
+      </ul>
+      <div class="row"><div class="sub"><button type="button" class="ghost" id="setClose">とじる</button></div></div>
     </div>
   </div>
 
