@@ -908,3 +908,67 @@ body:has(#app[data-ch="7"]){background:#1a2b6b}
   repeating-linear-gradient(90deg,#fff 0 26px,#a9d8f2 26px 28px);
   box-shadow:inset 0 0 0 3px #7fc1e8,0 10px 0 #7fc1e8,0 16px 30px rgba(4,40,90,.35)}
 #edBoard.wall .grid{border-radius:12px;box-shadow:0 0 0 3px #7fc1e8,inset 0 3px 0 rgba(11,45,92,.12)}
+/* P30 章の見出しの魚コンプ数 */
+.chap .cf{font-style:normal;display:inline-flex;align-items:center;gap:2px;margin-left:6px}
+.chap .cf svg{width:18px;height:18px}
+.ctabs[hidden]{display:none}
+/* ==== デザイン係 v16（2026-12-18 20:10）: ステージ選択の章タブ P30。v15 の後ろに追記 ==== */
+/* HTML（#select の header.bar の直後、.goal の前）:
+   <nav class="ctabs" id="ctabs" aria-label="章">
+     <button type="button" class="ctab" data-ch="1" aria-current="true"><b>1</b><span>★24</span><span class="cf">🐟0</span></button>
+     … <button type="button" class="ctab lock" data-ch="6" disabled aria-label="6章 まだ遊べない"><b>6</b></button>
+   </nav>
+   🐟 は魚がある章（5・7）だけ。★は「とった数」だけ（/30 は選んだ章の見出し .chap に出す）。
+   横スクロール（340pxで4.5個見える＝続きがあると分かる）。選んだタブは scrollIntoView({inline:'center'})。 */
+.ctabs{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 2px 10px;margin:4px -14px 0;padding-inline:14px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.ctabs::-webkit-scrollbar{display:none}
+.ctab{--c:#5fd3ff;--d:#1b7fd1;flex:none;scroll-snap-align:center;width:62px;min-height:66px;padding:5px 2px 4px;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:0;
+  background:#fff;color:#0b2d5c;box-shadow:0 4px 0 #8cc9ec;font-weight:800;line-height:1.2}
+.ctab b{width:28px;height:28px;border-radius:50%;background:var(--c);color:#fff;font:400 18px/28px "Lilita One";text-shadow:0 2px 0 var(--d);margin-bottom:2px}
+.ctab span{font-size:11px;color:#3a6aa3;white-space:nowrap}
+.ctab span:not(.cf){color:#a77700}
+.ctab[aria-current=true]{background:var(--c);box-shadow:0 0 0 3px #fff,0 5px 0 3px var(--d);transform:translateY(-2px)}
+.ctab[aria-current=true] b{background:#fff;color:var(--d);text-shadow:none}
+.ctab[aria-current=true] span{color:#fff;text-shadow:0 1px 0 var(--d)}
+.ctab.lock,.ctab.lock:disabled{opacity:1;background:#c4dcf1;box-shadow:0 4px 0 #94b6d6;justify-content:center}
+.ctab.lock b{background:#94b6d6;text-shadow:none;position:relative}
+.ctab.lock::after{content:"🔒";font-size:14px;margin-top:2px}
+.ctab[data-ch="1"]{--c:#5fd3ff;--d:#1b7fd1}.ctab[data-ch="2"]{--c:#8f86ff;--d:#5a4fd6}.ctab[data-ch="3"]{--c:#ff9e6e;--d:#e0663a}
+.ctab[data-ch="4"]{--c:#3b4bb0;--d:#1f2c78}.ctab[data-ch="5"]{--c:#19c2c9;--d:#0e8f95}.ctab[data-ch="6"]{--c:#6fcf6a;--d:#3a8f4a}
+.ctab[data-ch="7"]{--c:#8f86ff;--d:#1a2b6b;background-image:linear-gradient(115deg,#5fd3ff 0 17%,#8f86ff 17% 34%,#ff9e6e 34% 50%,#6fd6cf 50% 66%,#19c2c9 66% 83%,#8fe08a 83%)}
+.ctab[data-ch="7"]:not([aria-current=true]){background-image:none}
+.ctab[data-ch="7"] b{background-image:linear-gradient(115deg,#5fd3ff 0 17%,#8f86ff 17% 34%,#ff9e6e 34% 50%,#6fd6cf 50% 66%,#19c2c9 66% 83%,#8fe08a 83%)}
+.ctab[data-ch="7"][aria-current=true] b{background:#fff}
+/* ==== デザイン係 v17（2026-12-18 20:20）: 全画面の見た目そろえ。いちばん最後に追記 ==== */
+
+/* 1) 画面の見出し（ステージ・きせかえ・じっせき・つくる…）が細く薄く見える。
+      Lilita One に日本語がないので、かなは細い字に落ちていた → 見出しは M PLUS Rounded 800 で統一し、影は今の章の色のまま。 */
+.bar h2{font:800 24px/1.2 "M PLUS Rounded 1c",sans-serif;letter-spacing:1px;color:#fff;white-space:nowrap}
+
+/* 2) 押せないボタン: 色ボタンが半透明で下の背景色と混ざり、茶色っぽく見えていた（緑の章の「出題する」など）。
+      半透明をやめ、どの画面でも同じ「うす水色＋灰色の文字」にする。濃紺の .ghost（戻す など）は今のまま。 */
+button:not(.ghost):not(.tool):not(.ctab):disabled{opacity:1;background:#c4dcf1;color:#7e9fc0;box-shadow:0 5px 0 #94b6d6}
+button:not(.ghost):disabled .coin{filter:grayscale(1);opacity:.6}
+
+/* 3) タイトルのボタンの格をそろえる: 主役=ピンク「あそぶ/つづきから」1つ、あとは白ボタン。
+      「どこまでもペンギン」(水色) と「マップをつくって出題」(濃紺) を白にし、この2つは横に並べて縦の長さを減らす。
+      HTML: <div class="menu2"><button id="endless" class="sub">…</button><button id="make" class="sub">…</button></div> */
+#title .menu2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:min(100%,300px)}
+#title button.sub{background:#fff;color:#0b2d5c;box-shadow:0 5px 0 #8cc9ec;font-size:14px;min-height:48px;padding:6px 8px;line-height:1.25}
+#title button.sub:active{box-shadow:0 2px 0 #8cc9ec}
+#title button.sub small{display:block;font-size:11px;color:#3a6aa3}
+#title .menu>button:not(.big),#title .menu2{width:min(100%,300px)}
+
+/* 3b) 「マップをつくって出題」は2列だと折り返すので、ボタンの文字は「マップをつくる」にして、下に <small>友だちに出題</small> */
+/* 4) 下の小さなリンク（じっせき・このアプリについて）: 下線テキストをやめて、小さな白い丸ボタン2つを横に */
+#title .links{display:flex;gap:10px;justify-content:center;margin-top:14px}
+#title .links button{text-decoration:none;min-height:36px;padding:2px 14px;font-size:13px;background:rgba(255,255,255,.9);color:#0b2d5c;box-shadow:0 3px 0 rgba(11,45,92,.2)}
+
+/* 5) エディタは章の色を持ち越さない（緑の章のあとだと全体が緑になる）→ #editor を開くときは #app の data-ch を "1" に */
+
+/* 6) 赤い通知の点（きょうの1問の右上）がボタンの角にかぶって欠ける → 内側に寄せる */
+.dot,button .dot,#daily::after{top:-5px!important;right:-5px!important}
+#title .menu2:not(:has(>button:not([hidden]))){display:none}
+#title .menu2:has(>button[hidden]){grid-template-columns:1fr}
+#title button.sub b{font-weight:800}
+#title button.sub .fire{display:block;font-size:11px;color:#e0663a}

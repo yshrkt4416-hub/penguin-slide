@@ -8,7 +8,7 @@ import { OPERATOR, HOME_SHORTCUT } from './config.js';
 import * as M from './monetize.js';
 import { policyHTML } from './policy.js';
 
-const VERSION = '0.27.0';
+const VERSION = '0.28.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -55,6 +55,8 @@ function show(name) {
   $('over').hidden = true;
   if (name === 'editor') edOpen();
   if (name === 'select') {
+    // P30 開いたときは遊んでいた面（なければ「つづき」）の章
+    const n = nextStage(); selCh = chapOf(L >= 0 && CUR ? L : n >= 0 ? n : (save.lastCh || 1) * 10 - 10);
     drawSelect(); M.bannerSlot($('banner'));
     if (L >= 0 && CUR) $('stages').querySelector(`button[data-i="${L}"]`)?.scrollIntoView({ block: 'center' }); // 遊んでいた面のあたりを見せる
     chOfScroll();
@@ -68,13 +70,9 @@ function show(name) {
 }
 
 // 見ている章で背景を変える（ステージ選択のスクロール）
-function chOfScroll() {
-  if ($('select').hidden) return; // ゲーム中に遅れて来たスクロールで背景が変わらないように
-  const r = $('stages').getBoundingClientRect(), top = r.top + Math.min(160, r.height * .35);
-  let c = 1; $('stages').querySelectorAll('.chap').forEach(h => { if (h.getBoundingClientRect().top <= top) c = +h.dataset.ch; });
-  setCh(c);
-}
-$('stages').addEventListener('scroll', chOfScroll, { passive: true });
+function chOfScroll() { if (!$('select').hidden) setCh(selCh); } // 背景は今のタブの章
+let selCh = 1; // P30 ステージ選択で開いている章
+$('ctabs').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; selCh = +b.dataset.ch; drawSelect(); $('stages').scrollTop = 0; chOfScroll(); };
 // タイトル: 未クリアの面があれば「つづきから STAGE n」で1タップでゲームへ。はじめての人は「あそぶ」で1面へ。
 const nextStage = () => STAGES.findIndex((st, i) => !starsOf(st) && unlocked(i));
 function drawTitle() {
@@ -244,7 +242,7 @@ function endlessOver() {
   $('eBest').hidden = !$('eNew').hidden; $('eBest').textContent = `自己ベスト ${save.endless.best}面`;
   for (const id of ['getb', 'oTicket', 'oVs', 'oStreak', 'oBest']) $(id).hidden = true;
   $('oRank').textContent = '';
-  $('oNext').hidden = false; $('oNext').textContent = 'もう一回'; $('oNext').classList.remove('long');
+  $('oNext').hidden = false; $('oNext').textContent = 'もう一度'; $('oNext').classList.remove('long');
   $('oRetry').hidden = false; $('oRetry').textContent = 'もどる';
   $('oSel').hidden = true;
   $('oShare').hidden = false; $('oShare').textContent = Line.canShare() ? 'LINEで自慢する' : '結果をシェア';
@@ -260,7 +258,7 @@ function endlessOver() {
 // ---------- 章（10面ごと）と着せかえ ----------
 const CHAPTERS = ['こおりのはら', 'ゆきやま', 'うみのきわ', 'ひびわれこおり', 'さかなのうみ', 'こどもペンギン', 'ごちゃまぜ'];
 const chapOf = i => Math.min(CHAPTERS.length, Math.floor(i / 10) + 1);
-const setCh = n => { document.getElementById('app').dataset.ch = n; };
+const setCh = n => { document.getElementById('app').dataset.ch = n; Snd.style(n); }; // 背景と BGM（P31）は章で変わる
 const chapStars = c => STAGES.slice((c - 1) * 10, c * 10).reduce((a, st) => a + starsOf(st), 0);
 // ---------- さかなコイン（P15）----------
 // save.coins = { free, paid }。使うときは free から。paid は課金用の口だけ（いまは常に 0）。
@@ -354,7 +352,7 @@ const BADGES = [
   { id: 'day7', name: '7日つづけた', how: 'きょうの1問を🔥7日', icon: '🔥', tier: 'silver', coin: 40, ok: () => Math.max(save.streak.best || 0, streakNow()) >= 7 },
   { id: 'day30', name: '30日つづけた', how: 'きょうの1問を🔥30日', icon: '🔥', tier: 'gold', coin: 50, ok: () => Math.max(save.streak.best || 0, streakNow()) >= 30 },
   { id: 'endless10', name: 'どこまでも10', how: 'どこまでもペンギンで10面', icon: '♾️', tier: 'silver', coin: 30, ok: () => (save.endless.best || 0) >= 10 },
-  { id: 'wear3', name: 'おしゃれペンギン', how: '着せかえを3つ持つ', icon: '🧣', tier: 'bronze', coin: 20, ok: () => ownCount() >= 3 },
+  { id: 'wear3', name: 'おしゃれペンギン', how: 'きせかえを3つ持つ', icon: '🧣', tier: 'bronze', coin: 20, ok: () => ownCount() >= 3 },
 ];
 let toastQ = [], toasting = false;
 function checkBadges() {
@@ -411,6 +409,7 @@ function edJudge(map) {
 const TOOLS = ['R', 'B', 'Y', 'G', '#', 'r', 'b', 'y', 'g', '.'];
 let ed = null, edOk = null;
 function edOpen() {
+  setCh(1); // 章の色を持ち越さない
   if (!ed) ed = { g: (save.ed?.map || Array(6).fill('......')).map(r => [...r]), tool: 'R' };
   $('edName').value = save.nick || '';
   edDraw(); edMine();
@@ -560,11 +559,19 @@ function drawSelect() {
   $('starTotal').textContent = String(total);
   const cur = STAGES.findIndex((st, i) => !starsOf(st) && unlocked(i)); // 黄色は「次に遊ぶ面」1つだけ
   drawWear();
+  const nCh = chapOf(STAGES.length - 1), fcompOf = c => STAGES.slice((c - 1) * 10, c * 10).filter(st => save.fcomp[st.id]).length;
+  $('ctabs').hidden = nCh < 2;
+  $('ctabs').innerHTML = Array.from({ length: nCh }, (_, k) => k + 1).map(c => { const open = unlocked((c - 1) * 10);
+    const hasFish = STAGES.slice((c - 1) * 10, c * 10).some(st => st.map.some(r => r.includes('f')));
+    return open ? `<button type="button" class="ctab" data-ch="${c}"${c === selCh ? ' aria-current="true"' : ''} aria-label="第${c}章 ${CHAPTERS[c - 1]} ★${chapStars(c)}"><b>${c}</b><span>★${chapStars(c)}</span>${hasFish ? `<span class="cf">🐟${fcompOf(c)}</span>` : ''}</button>`
+      : `<button type="button" class="ctab lock" data-ch="${c}" disabled aria-label="第${c}章 まだ遊べない"><b>${c}</b></button>`; }).join('');
+  requestAnimationFrame(() => $('ctabs').querySelector('[aria-current]')?.scrollIntoView({ inline: 'center', block: 'nearest' }));
   $('stages').innerHTML = STAGES.map((st, i) => {
+    if (nCh > 1 && chapOf(i) !== selCh) return '';
     const n = starsOf(st), open = unlocked(i);
     const cls = !open ? 'lock' : n ? 'clear' : i === cur ? 'cur' : '';
     const c = chapOf(i), head = i % 10 === 0 && STAGES.length > 10
-      ? `<h3 class="chap${open ? '' : ' lock'}" data-ch="${c}"><b>${c}</b>${CHAPTERS[c - 1]}<span>★ ${chapStars(c)}/${Math.min(10, STAGES.length - i) * 3}</span></h3>` : '';
+      ? `<h3 class="chap${open ? '' : ' lock'}" data-ch="${c}"><b>${c}</b>${CHAPTERS[c - 1]}<span>★ ${chapStars(c)}/${Math.min(10, STAGES.length - i) * 3}${fcompOf(c) ? ` <i class="cf">${A.fish()}${fcompOf(c)}</i>` : ''}</span></h3>` : '';
     const chal = open && n > 0 && n < 3 ? ' chal' : '';
     return head + `<button type="button" class="${cls}${chal}" data-i="${i}" ${open ? '' : 'disabled'} aria-label="ステージ${i + 1}${chal ? '（★3にちょうせん）' : ''}">
       ${open ? i + 1 : '🔒'}${open && save.fcomp[st.id] ? `<i class="fcm" aria-label="魚コンプリート">${A.fish()}</i>` : ''}<span>${open && n ? '★'.repeat(n) + `<i>${'★'.repeat(3 - n)}</i>` : ''}</span></button>`;
@@ -655,6 +662,7 @@ function start(i, stage) {
   L = stage ? -1 : i; CUR = st; show('game');
   if (L >= 0) { save.lastCh = chapOf(L); persist(); }
   setCh(L >= 0 ? chapOf(L) : st.xmas ? 'xmas' : save.lastCh || 1);
+  if (st.daily || st.endless) Snd.style(st.daily ? 'daily' : 'endless');
   s = E.load(st);
   if (st.opt == null) st.opt = E.solve(st); // 開発中にoptを書いていないマップでも遊べるように
   s.opt = st.opt;
