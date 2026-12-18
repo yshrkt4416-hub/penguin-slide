@@ -14,6 +14,7 @@ const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
 try { const ls = params.get('liff.state'); if (ls) new URLSearchParams(ls.replace(/^[^?]*\?/, '')).forEach((v, k) => { if (!params.has(k)) params.set(k, v); }); } catch (e) {}
 const DEV = params.has('dev');
+const VIA_LINK = ['q', 'st', 'daily'].some(k => params.has(k)); // シェアのリンク（出題・挑戦状・デイリー）から開いた
 
 // ---------- data ----------
 let STAGES = [];
@@ -25,6 +26,7 @@ const starsOf = st => save.stars[st.id] || 0;
 // クリア済みの面、または1つ前をクリアした面が遊べる（面の並び替えで古いセーブのクリア済み面が鍵にならないように）
 const unlocked = i => DEV || i === 0 || starsOf(STAGES[i]) > 0 || starsOf(STAGES[i - 1]) > 0;
 
+let fst = null; // リンクで受け取った友だちの問題（1回だけ解く）
 async function loadStages() {
   const custom = params.get('map'); // ?map=.....|..R..|r....
   if (custom) {
@@ -256,7 +258,7 @@ function endlessOver() {
 }
 
 // ---------- 章（10面ごと）と着せかえ ----------
-const CHAPTERS = ['こおりのはら', 'ゆきやま', 'うみのきわ', 'ひびわれこおり', 'さかなのうみ', 'こどもペンギン'];
+const CHAPTERS = ['こおりのはら', 'ゆきやま', 'うみのきわ', 'ひびわれこおり', 'さかなのうみ', 'こどもペンギン', 'ごちゃまぜ'];
 const chapOf = i => Math.min(CHAPTERS.length, Math.floor(i / 10) + 1);
 const setCh = n => { document.getElementById('app').dataset.ch = n; };
 const chapStars = c => STAGES.slice((c - 1) * 10, c * 10).reduce((a, st) => a + starsOf(st), 0);
@@ -390,7 +392,7 @@ const MINE_MAX = 3;
 const qEncode = map => map.join('-').replace(/#/g, 'o');
 function qDecode(q) {
   const rows = String(q || '').split('-').map(r => r.replace(/o/g, '#'));
-  if (rows.length < 3 || rows.length > 8 || rows.some(r => r.length !== rows[0].length || !/^[.#rbygRBYG]+$/.test(r))) return null;
+  if (rows.length < 3 || rows.length > 8 || rows[0].length < 3 || rows[0].length > 8 || rows.some(r => r.length !== rows[0].length || !/^[.#rbygRBYG]+$/.test(r))) return null;
   return rows;
 }
 // 解けるか・最短何手か。出題できないときは理由つき
@@ -1196,6 +1198,10 @@ async function end() {
   if (xmas) $('oNext').textContent = st.xmas < 5 ? `つぎの面へ（${st.xmas + 1}/5）` : 'タイトルへ';
   $('oSel').textContent = daily || endless || xmas ? 'もどる' : 'えらぶ';
   $('oNext').classList.toggle('long', daily || all);
+  // P29 シェアのリンクから来て、まだ1面をクリアしていない人には本編の1面をすすめる（もう一度・返信は小さく残る）
+  const go1 = VIA_LINK && !endless && !xmas && L !== 0 && !!STAGES[0] && !starsOf(STAGES[0]);
+  $('oNext').dataset.go1 = go1 ? '1' : '';
+  if (go1) { $('oNext').hidden = false; $('oNext').textContent = 'ペンギンスライドを1面からあそぶ'; $('oNext').classList.add('long'); }
   $('oRetry').hidden = endless; // エンドレスはやり直さず先へ
   // P26 ★3まであと何手か。「もう一度」を目立たせる（「次へ」は大きいまま）
   const d3 = !endless && s.opt > 0 && n < 3 ? s.moves - s.opt : 0;
@@ -1269,6 +1275,7 @@ $('homeNo').onclick = () => { $('homeAsk').hidden = true; };
 
 $('oRetry').onclick = () => $('over').classList.contains('endless') ? show('title') : start(L, L < 0 ? CUR : undefined);
 $('oNext').onclick = () => {
+  if ($('oNext').dataset.go1) return start(0); // P29 リンクから来た人は1面へ
   if ($('over').classList.contains('endless')) return startEndless(0);
   if ($('over').classList.contains('all')) return endlessOpen() ? startEndless(0) : show('select');
   if (CUR?.endless) return startEndless(CUR.endless);
@@ -1302,9 +1309,9 @@ Line.initLine().then(line => { $('ver').textContent = verText(line); });
   applyWear(); setCh(save.lastCh || 1); drawTitleGoal(); drawCoins(); streakBrokeNotice();
   if (!save.dailyOpen && (mainClear() >= 3 || Object.keys(save.daily).length)) { save.dailyOpen = 1; persist(); } // 前から遊んでいた人にはお知らせなしでそのまま出す
   drawTitle(); drawXmas(); if (xmasOn()) loadXmas().then(drawXmas);
-  setTimeout(checkBadges, 600); // 前から遊んでいた人のじっせきも、ここでさかのぼって達成
+  if (!VIA_LINK) setTimeout(checkBadges, 600); // 前から遊んでいた人のじっせきも、ここでさかのぼって達成（リンクから来たときは帯に重ねないよう、クリア時にまとめて）
   if (params.has('map')) start(0);
-  else if (params.get('q') && friendStage()) start(-1, friendStage());
+  else if (params.get('q') && (fst = friendStage())) start(-1, fst);
   else if (D.isYmd(params.get('daily')) && params.get('daily') <= D.jstDate()) { challenge = readChallenge(); startDaily(params.get('daily')); }
   else if (params.get('st')) {
     const i = STAGES.findIndex(st => st.id === params.get('st'));

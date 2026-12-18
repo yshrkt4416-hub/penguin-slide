@@ -254,11 +254,14 @@ export const HOME = { now: null };            // null | 'kamakura' | 'log' | 'ca
 const HOME_SVG = {
   // かまくら: 雪のドーム＋黒い入口、入口の上にその色の小さなのれん
   kamakura: c => `
-  <path d="M18 64 C18 32 32 18 50 18 C68 18 82 32 82 64Z" fill="#fff"/>
-  <path d="M50 18 C68 18 82 32 82 64 H62 C70 50 66 28 50 18Z" fill="#dce9f5"/>
-  <path d="M38 64 C38 50 43 44 50 44 C57 44 62 50 62 64Z" fill="#1d2b4f"/>
-  <path d="M36 44 H64 V50 Q57 47 50 50 Q43 47 36 50Z" fill="${COL[c]}"/>
-  <path d="M24 34 C28 30 32 28 36 27" stroke="#dce9f5" stroke-width="4" stroke-linecap="round" fill="none"/>`,
+  <path d="M16 64 C16 30 31 16 50 16 C69 16 84 30 84 64Z" fill="#fff"/>
+  <path d="M50 16 C69 16 84 30 84 64 H64 C72 48 68 26 50 16Z" fill="${COL[c]}" opacity=".38"/>
+  <path d="M16 64 C16 58 17 53 18 49 H82 C83 53 84 58 84 64Z" fill="${COL[c]}"/>
+  <path d="M60 49 H82 C83 53 84 58 84 64 H62Z" fill="${DK[c]}"/>
+  <path d="M38 64 C38 49 43 42 50 42 C57 42 62 49 62 64Z" fill="#1d2b4f"/>
+  <path d="M34 40 H66 V52 Q62 48 58 52 Q54 48 50 52 Q46 48 42 52 Q38 48 34 52Z" fill="${COL[c]}"/>
+  <path d="M34 40 H66 V43 H34Z" fill="${DK[c]}"/>
+  <path d="M23 34 C27 28 31 25 36 23" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" opacity=".9"/>`, // v15: 影・足もとの帯・のれんがその色
   // ログハウス: 茶色の丸太の壁＋屋根がその色＋窓
   log: c => `
   <path d="M24 40 H76 V64 H24Z" fill="#b5804a"/>
