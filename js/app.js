@@ -8,7 +8,7 @@ import { OPERATOR, HOME_SHORTCUT } from './config.js';
 import * as M from './monetize.js';
 import { policyHTML } from './policy.js';
 
-const VERSION = '0.22.0';
+const VERSION = '0.23.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -237,7 +237,7 @@ function endlessOver() {
   $('oShare').hidden = false; $('oShare').textContent = Line.canShare() ? 'LINEで自慢する' : '結果をシェア';
   const text = `🐧どこまでもペンギン ${got}面までいった！${best && got ? ' 自己ベスト更新！' : ''} 🏆さいこう${save.endless.best}面`;
   $('oShare').onclick = async () => {
-    const r = await Line.shareAnywhere(text, '');
+    const r = await Line.shareAnywhere(text, '', { image: 'endless', title: `どこまでもペンギン ${got}面までいった！`, sub: best && got ? '自己ベスト更新！' : `さいこう ${save.endless.best}面`, rows: [['きろく', `${got}面`], ['さいこう', `${save.endless.best}面`]] });
     if (r === 'copied') { const t = $('oShare').textContent; $('oShare').textContent = 'コピーしたよ！'; setTimeout(() => { $('oShare').textContent = t; }, 1500); }
   };
   o.hidden = false;
@@ -1033,11 +1033,18 @@ async function end() {
   const where = daily ? `きょうの1問(${D.label(st.daily)})` : `ステージ${L + 1}`;
   $('oShare').onclick = async () => {
     if (daily) {
-      const r = await Line.shareAnywhere(dailyShareText(st, n), shareQuery(st, s.moves, ms));
+      const marks = markLines(moveMarks()).split('\n');
+      const r = await Line.shareAnywhere(dailyShareText(st, n), shareQuery(st, s.moves, ms), {
+        image: 'daily', title: `きょうのペンギン ${D.label(st.daily)}`, sub: `${'⭐'.repeat(n)} ${s.moves}手（最短${s.opt}）${streakNow() ? ` 🔥${streakNow()}日` : ''}`,
+        rows: [['1手ずつ', marks.join('\n')], ['ヒント', `💡${hintCount}`]],
+      });
       if (r === 'copied') { $('oShare').textContent = 'コピーしたよ！'; setTimeout(() => { $('oShare').textContent = '結果をシェア（ネタバレなし）'; }, 1500); }
       return;
     }
-    Line.shareResult(`🐧 PENGUIN SLIDE! ${where}を${s.moves}手・${Rank.fmt(ms)}でクリア ${'★'.repeat(n)}${shareRank}\nこの記録に挑戦してね！`, custom ? '' : shareQuery(st, s.moves, ms));
+    Line.shareResult(`🐧 PENGUIN SLIDE! ${where}を${s.moves}手・${Rank.fmt(ms)}でクリア ${'★'.repeat(n)}${shareRank}\nこの記録に挑戦してね！`, custom ? '' : shareQuery(st, s.moves, ms), {
+      image: 'stage', title: `${where}を${s.moves}手でクリア！`, sub: `${'★'.repeat(n)}${'☆'.repeat(3 - n)}${shareRank}　この記録に挑戦してね！`,
+      rows: [['手数', `${s.moves}手（最短${s.opt}手）`], ['タイム', Rank.fmt(ms)]],
+    });
   };
   $('over').hidden = false;
   if (L === 2 && !custom && !daily) setTimeout(maybeAskHome, 1200);

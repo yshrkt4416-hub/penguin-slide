@@ -1,4 +1,5 @@
 // LIFF（LINEミニアプリのSDK）まわりをここに閉じ込める。ゲーム側はこのファイルだけを使う。
+import { flexMessage } from './flex.js';
 import { LIFF_ID } from './config.js';
 
 const SDK = 'https://static.line-scdn.net/liff/edge/2/sdk.js';
@@ -31,8 +32,8 @@ export const inLine = () => !!liff?.isInClient();
 export const canShare = () => !!liff?.isApiAvailable?.('shareTargetPicker');
 
 // LINEの外: 端末の共有シート、なければクリップボードへ。'shared' | 'copied' | false
-export async function shareAnywhere(text, query = '') {
-  if (canShare()) return (await shareResult(text, query)) ? 'shared' : false;
+export async function shareAnywhere(text, query = '', card = null) {
+  if (canShare()) return (await shareResult(text, query, card)) ? 'shared' : false;
   const full = `${text}\n${appUrl(query)}`;
   try { if (navigator.share) { await navigator.share({ text: full }); return 'shared'; } } catch (e) { return false; }
   try { await navigator.clipboard.writeText(full); return 'copied'; } catch (e) { return false; }
@@ -40,11 +41,17 @@ export async function shareAnywhere(text, query = '') {
 export const appUrl = (query = '') => LIFF_ID ? `https://miniapp.line.me/${LIFF_ID}${query}` : location.origin + location.pathname + query;
 
 // query: '?st=s05&m=12&t=34500' のような、開いた人を同じ面へ直行させるための付け足し
-export async function shareResult(text, query = '') {
+// card があればカード（Flex Message）で送り、だめならテキストで送りなおす
+export async function shareResult(text, query = '', card = null) {
   if (!canShare()) return false;
   if (!liff.isLoggedIn()) { liff.login(); return false; }
-  const res = await liff.shareTargetPicker([{ type: 'text', text: `${text}\nhttps://miniapp.line.me/${LIFF_ID}${query}` }]);
-  return !!res;
+  const url = `https://miniapp.line.me/${LIFF_ID}${query}`;
+  const plain = { type: 'text', text: `${text}\n${url}` };
+  if (card) {
+    try { return !!(await liff.shareTargetPicker([flexMessage({ alt: text, url, ...card })])); }
+    catch (e) { console.warn('[line] flex share failed, sending text', e); }
+  }
+  try { return !!(await liff.shareTargetPicker([plain])); } catch (e) { console.warn('[line] share failed', e); return false; }
 }
 
 export function close() { if (inLine()) liff.closeWindow(); }
