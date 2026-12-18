@@ -7,7 +7,7 @@ import * as D from './daily.js';
 import { OPERATOR, HOME_SHORTCUT } from './config.js';
 import * as M from './monetize.js';
 
-const VERSION = '0.14.0';
+const VERSION = '0.15.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -303,7 +303,7 @@ function start(i, stage) {
   s = E.load(st);
   if (st.opt == null) st.opt = E.solve(st); // 開発中にoptを書いていないマップでも遊べるように
   s.opt = st.opt;
-  hist = []; sel = null; busy = false; queue = []; Hints.reset(); paidKey = null; holeTold = false; hintPlan = null; planning = null; clearHint(); $('hb').classList.remove('glow');
+  hist = []; sel = null; busy = false; queue = []; Hints.reset(); paidKey = null; holeTold = false; moveLog = []; hintCount = 0; hintPlan = null; planning = null; clearHint(); $('hb').classList.remove('glow');
   resetClock();
   $('over').hidden = true;
   $('lvn').textContent = st.id === 'custom' ? '?' : st.daily ? D.label(st.daily) : st.endless ? '∞' + st.endless : i + 1;
@@ -378,7 +378,7 @@ function hud() {
   $('hb').classList.toggle('zero', !left); $('hb').classList.toggle('ticket', !free && !!left);
 }
 $('rs').onclick = () => { if (busy) return; const keep = elapsed(), was = keep > 0; start(L, L < 0 ? CUR : undefined); clock.acc = keep; if (was) startClock(); }; // 最初からでもタイムは続く
-$('ud').onclick = () => { if (busy || !hist.length) return; clearHint(); s = hist.pop(); sel = null; Snd.play('undo'); place(); markHomes(); paintIce(); hud(); showArrows(); afterMove(); };
+$('ud').onclick = () => { if (busy || !hist.length) return; clearHint(); s = hist.pop(); sel = null; moveLog.pop(); Snd.play('undo'); place(); markHomes(); paintIce(); hud(); showArrows(); afterMove(); };
 
 // ---------- ヒント「次の一手」 ----------
 // 回数の数え方はここ1か所。あとで「広告を見て+1」「ヒント券」に差し替えるときは Hints だけを変える。
@@ -460,7 +460,7 @@ async function showHint() {
   $('hb').classList.remove('thinking');
   if (stage !== L || posKey(s) !== k || busy || !$('over').hidden) return; // 考えている間に動かした
   if (!m) { stuck(); return; }
-  if (!paid) { Hints.use(st); paidKey = k; hud(); }
+  if (!paid) { Hints.use(st); paidKey = k; hintCount++; hud(); }
   sel = m.id; showArrows();
   const p = s.pens.find(q => q.id === m.id), a = arrows[m.dir];
   boardEl.classList.add('hinting');
@@ -551,7 +551,15 @@ function burst(p, c) {
   ring.animate([{ transform: 'translate(-50%,-50%) scale(.5)', opacity: 1 }, { transform: 'translate(-50%,-50%) scale(1.8)', opacity: 0 }], { duration: 550, easing: 'ease-out' }).finished.then(() => ring.remove());
 }
 
-// アニメ中に来た操作は1つだけ覚えておき、アニメが終わったらすぐ実行する（速いスワイプが消えないように）
+// 手の記録（P14 デイリーの絵文字シェア用）: 動かしたペンギンの色を手の順に。戻すで1つ消す。
+let moveLog = [], hintCount = 0;
+const p0c = (st, id) => st.pens.find(q => q.id === id).c;
+const EMOJI = { r: '🩷', b: '💙', y: '💛', g: '🧡' };
+// 例: 🐧きょうのペンギン 12/18 ⭐⭐⭐ 9手(最短9) 🔥3日 💡0 ／ 🩷💙💛…
+function dailyShareText(st, n) {
+  return `🐧きょうのペンギン ${D.label(st.daily)} ${'⭐'.repeat(n)} ${s.moves}手(最短${s.opt}) 🔥${streakNow()}日 💡${hintCount}\n${moveLog.map(c => EMOJI[c]).join('')}`;
+}
+
 // アニメ中に来た操作は順番にためておき（10手まで）、終わったらすぐ次を実行。ためている間は演出を短くする。
 let queue = [];
 const sp = ms => queue.length ? Math.round(ms * .4) : ms;
@@ -571,7 +579,7 @@ async function go(id, dir) {
     e.animate([{ transform: 'none' }, { transform: `translate(${dc * 6}px,${dr * 6}px)` }, { transform: 'none' }], { duration: 160 });
     return;
   }
-  hist.push(before); busy = true; showArrows(); paintIce();
+  hist.push(before); moveLog.push(p0c(before, id)); busy = true; showArrows(); paintIce();
   const p0 = before.pens.find(q => q.id === id);
   const pts = [pos(p0.r, p0.j), ...r.cells.map(c => pos(...c))];
   Snd.play('slide', r.cells.length + (r.fall ? 1 : 0));
@@ -687,7 +695,8 @@ async function end() {
   $('oSel').textContent = daily || endless ? 'もどる' : 'えらぶ';
   $('oNext').classList.toggle('long', daily || all);
   $('oRetry').hidden = endless; // エンドレスはやり直さず先へ
-  $('oShare').hidden = !Line.canShare();
+  $('oShare').hidden = !Line.canShare() && !daily; // デイリーは LINE の外でも（共有シート／コピー）
+  $('oShare').textContent = daily ? '結果をシェア（ネタバレなし）' : '友だちに挑戦状をおくる';
   const rk = $('oRank');
   rk.className = 'rrank'; rk.textContent = '';
   let shareRank = '';
@@ -699,7 +708,14 @@ async function end() {
     $('oVs').classList.toggle('win', win);
   }
   const where = daily ? `きょうの1問(${D.label(st.daily)})` : `ステージ${L + 1}`;
-  $('oShare').onclick = () => Line.shareResult(`🐧 PENGUIN SLIDE! ${where}を${s.moves}手・${Rank.fmt(ms)}でクリア ${'★'.repeat(n)}${shareRank}\nこの記録に挑戦してね！`, custom ? '' : shareQuery(st, s.moves, ms));
+  $('oShare').onclick = async () => {
+    if (daily) {
+      const r = await Line.shareAnywhere(dailyShareText(st, n), shareQuery(st, s.moves, ms));
+      if (r === 'copied') { $('oShare').textContent = 'コピーしたよ！'; setTimeout(() => { $('oShare').textContent = '結果をシェア（ネタバレなし）'; }, 1500); }
+      return;
+    }
+    Line.shareResult(`🐧 PENGUIN SLIDE! ${where}を${s.moves}手・${Rank.fmt(ms)}でクリア ${'★'.repeat(n)}${shareRank}\nこの記録に挑戦してね！`, custom ? '' : shareQuery(st, s.moves, ms));
+  };
   $('over').hidden = false;
   if (L === 2 && !custom && !daily) setTimeout(maybeAskHome, 1200);
   Snd.play('clear'); Snd.duck(true);

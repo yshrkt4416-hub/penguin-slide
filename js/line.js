@@ -30,6 +30,15 @@ export const inLine = () => !!liff?.isInClient();
 // 友だちにシェアできる環境か（LINEミニアプリ側で shareTargetPicker を有効にしておく必要あり）
 export const canShare = () => !!liff?.isApiAvailable?.('shareTargetPicker');
 
+// LINEの外: 端末の共有シート、なければクリップボードへ。'shared' | 'copied' | false
+export async function shareAnywhere(text, query = '') {
+  if (canShare()) return (await shareResult(text, query)) ? 'shared' : false;
+  const full = `${text}\n${appUrl(query)}`;
+  try { if (navigator.share) { await navigator.share({ text: full }); return 'shared'; } } catch (e) { return false; }
+  try { await navigator.clipboard.writeText(full); return 'copied'; } catch (e) { return false; }
+}
+export const appUrl = (query = '') => LIFF_ID ? `https://miniapp.line.me/${LIFF_ID}${query}` : location.origin + location.pathname + query;
+
 // query: '?st=s05&m=12&t=34500' のような、開いた人を同じ面へ直行させるための付け足し
 export async function shareResult(text, query = '') {
   if (!canShare()) return false;
