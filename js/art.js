@@ -323,3 +323,37 @@ export const WEEKLY = [
   ['santa@navy', 'cape@green'],     // 7
   ['crown@ice', 'phones@silver'],   // 8
 ];
+// ==== デザイン係 v20 P35 お正月: js/art.js の末尾に追記 ====
+// --- 限定着せかえ「おもちぼうし」: 白い2段のおもち＋みどりの葉＋紅白の台紙。色ルール4色は使わない ---
+Object.assign(WEAR_SVG, {
+  mochi: `<g class="wear" transform="translate(0 -2)">
+    <path d="M29 14 L50 6 L71 14 L50 22Z" fill="#fff"/>
+    <path d="M29 14 L50 22 L50 24 L29 16Z" fill="#c8203a"/><path d="M71 14 L50 22 L50 24 L71 16Z" fill="#a3172d"/>
+    <ellipse cx="50" cy="9" rx="17" ry="8" fill="#fffaf0"/>
+    <path d="M67 9 C67 14 59 17 50 17 C60 14 64 11 64 5 C66 6 67 7 67 9Z" fill="#e9dcc4"/>
+    <ellipse cx="50" cy="-1" rx="12" ry="6.5" fill="#fffaf0"/>
+    <path d="M62 -1 C62 3 57 5.5 50 5.5 C57 3 59 0 59 -5 C61 -4 62 -3 62 -1Z" fill="#e9dcc4"/>
+    <path d="M50 -7 C52 -13 58 -15 62 -13 C59 -9 55 -7 50 -7Z" fill="#3a9a4a"/>
+    <path d="M50 -7 C47 -12 42 -13 39 -11 C42 -8 46 -7 50 -7Z" fill="#2c7a39"/>
+    <ellipse cx="44" cy="-3" rx="4" ry="1.6" fill="#fff" opacity=".9"/>
+  </g>`,
+});
+WEAR_VB.mochi = '26 -19 48 44';
+
+// --- タイトルの入口ボタンの絵: 初日の出（海から出る太陽＋雲）。 A.hinode() ---
+export const hinode = () => `<svg viewBox="0 0 40 40" aria-hidden="true">
+  <circle cx="20" cy="26" r="13" fill="#ffd9a0"/>
+  <path d="M7 26 A13 13 0 0 1 33 26Z" fill="#ffb36b"/>
+  <rect x="2" y="26" width="36" height="12" rx="3" fill="#1f5fd0"/>
+  <path d="M6 31 H14 M20 31 H34 M10 35 H26" stroke="#7fb4ff" stroke-width="2" stroke-linecap="round"/>
+  <path d="M4 14 C4 11 8 10 10 12 C11 9 16 9 17 13 C19 13 20 15 19 16 H5 C4 16 4 15 4 14Z" fill="#fff"/>
+ </svg>`;
+
+// --- お年玉の帯の絵: ポチ袋（えんじ＋白い梅）。 A.pochi() ---
+export const pochi = () => `<svg viewBox="0 0 40 48" aria-hidden="true">
+  <rect x="6" y="4" width="28" height="40" rx="4" fill="#c8203a"/>
+  <path d="M26 4 H30 C32 4 34 6 34 8 V40 C34 42 32 44 30 44 H22 C28 40 28 20 26 4Z" fill="#a3172d"/>
+  <path d="M6 14 L20 22 L34 14" stroke="#a3172d" stroke-width="2.5" fill="none"/>
+  <g fill="#fff"><circle cx="20" cy="30" r="3"/><circle cx="20" cy="24.5" r="3"/><circle cx="25.2" cy="28.3" r="3"/><circle cx="23.2" cy="34.4" r="3"/><circle cx="16.8" cy="34.4" r="3"/><circle cx="14.8" cy="28.3" r="3"/></g>
+  <circle cx="20" cy="30" r="2" fill="#f6c0c8"/>
+ </svg>`;
