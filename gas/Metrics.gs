@@ -1,7 +1,7 @@
 // PENGUIN SLIDE! 遊ばれ方の集計（P38）。gas/README.md の「遊ばれ方の集計」の手順で、タイム集計とは別のスプレッドシートに貼って公開する。
 // アプリ（js/metrics.js）から {rows:[...]} がまとめて届く。1行=1イベント。個人を特定する情報は届かない（端末IDもない）。
 const MSHEET = 'events';
-const COLS = ['ev', 'sid', 't', 'v', 'day', 'first_today', 'st', 'kind', 'moves', 'opt', 'sec', 'hints', 'stars', 'n', 'why', 'src', 'from', 'item', 'price', 'type', 'free', 'tickets', 'zero', 'cleared', 'coins'];
+const COLS = ['ev', 'sid', 't', 'v', 'day', 'first_today', 'st', 'kind', 'moves', 'opt', 'sec', 'hints', 'stars', 'n', 'why', 'src', 'from', 'item', 'price', 'type', 'free', 'tickets', 'zero', 'cleared', 'coins', 'step', 'chapter'];
 
 function doPost(e) {
   let body;

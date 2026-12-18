@@ -2,6 +2,7 @@
 // いまは ADS=false のため何もしない。?ads=mock のときだけダミーを表示して動きを試せる。
 // 本番の広告SDK（LINE/Yahoo の動画リワード・インタースティシャル・バナー）を入れるときは、この中身だけを差し替える。
 import { ADS } from './config.js';
+import { track } from './metrics.js'; // P38 広告の計測（ADS オフの間は呼ばれない）
 
 const MOCK = new URLSearchParams(location.search).get('ads') === 'mock';
 export const adsOn = () => ADS || MOCK;
@@ -18,6 +19,7 @@ function mockOverlay(text, ms) {
 // 動画リワード: 最後まで見たら true。ヒント+1 に使う。
 export async function showRewarded() {
   if (!adsOn()) return false;
+  track('ad', { kind: 'rewarded', step: 'watch' });
   if (MOCK) return mockOverlay('動画を最後まで見るとヒント券+1', 1500);
   return false; // TODO: 本番SDK
 }
@@ -30,6 +32,7 @@ export async function maybeInterstitial({ cleared, firstDay, chapterDone = false
   if (!adsOn() || cleared < 10 || firstDay) return false;
   if (!chapterDone && (sinceAd < 3 || Date.now() - lastShown < 4 * 60e3)) return false;
   lastShown = Date.now(); sinceAd = 0;
+  track('ad', { kind: 'interstitial', step: 'shown', chapter: chapterDone });
   if (MOCK) return mockOverlay(chapterDone ? '章クリアのあとだけ' : 'ステージ選択へ戻るときだけ', 1200);
   return false; // TODO: 本番SDK
 }
