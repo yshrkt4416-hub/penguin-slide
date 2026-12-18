@@ -1112,3 +1112,46 @@ body:has(#app[data-ch="8"]){background:#2b1d74}
 #app[data-ch="8"] .screen{z-index:1}
 /* 章タブ（v16 の並び） */
 .ctab[data-ch="8"]{--c:#7a4fd0;--d:#2b1d74}
+/* ==== デザイン係 v23 P39 デイリーのカレンダー: style.css の末尾に追記 ==== */
+/* 「きょうの1問」を押すと開くシート（既存の .over.homeask モーダル＋ cal クラス）。
+   <div class="over homeask cal" id="calSheet"><div class="card">
+     <h2>きょうの1問</h2><p class="cstreak">🔥3日連続</p>
+     <ol class="cweek">
+       <li><button type="button" class="cd done" data-d="20261213"><small>日</small><i class="lv l3"></i><b>★3</b><em>13</em></button></li>
+       <li><button type="button" class="cd" data-d="20261214"><small>月</small><i class="lv l1"></i><b class="go">▶</b><em>14</em></button></li>
+       … 7日分（左が6日前、右端がきょう）…
+       <li><button type="button" class="cd today sel" data-d="20261219" aria-current="date"><small>きょう</small><i class="lv l3"></i><b class="go">▶</b><em>19</em></button></li>
+     </ol>
+     <div class="cinfo"><p><b>12/19（土）</b><span class="lvt l3">むずかしい</span><small>最短 11手</small></p>
+       <p class="cnote">コイン+5・🔥はふえないよ</p>
+       <button type="button" class="cplay">あそぶ</button></div>
+     <div class="row"><div class="sub"><button type="button" class="ghost">とじる</button></div></div>
+   </div></div>
+   ・押した日に .sel。下の .cinfo がその日の内容になる。クリア済みの日の .cplay は「もう一度」（ghost）。
+   ・.cnote は、きょうを選んだときは「クリアで🔥がつながるよ」、すぎた日は「コイン+5・🔥はふえないよ」。 */
+.cal .card{width:min(94vw,380px);padding-left:12px;padding-right:12px}
+.cstreak{margin:-4px 0 8px;font-weight:800;font-size:13px;color:#e0663a}
+.cweek{list-style:none;margin:0 0 10px;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cd{width:100%;min-height:0;padding:6px 0 5px;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:3px;background:#eef5fc;color:#0b2d5c;box-shadow:0 3px 0 #c4dcf1}
+.cd small{font-size:11px;font-weight:800;line-height:1;color:#3a6aa3;white-space:nowrap}
+.cd b{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:400 13px "Lilita One";background:#fff;color:#14b85a}
+.cd b.go{font-size:12px}
+.cd.done b{background:#ffe9a8;color:#a77700;font-size:12px;letter-spacing:-.5px}
+.cd em{font:400 14px "Lilita One";font-style:normal;line-height:1}
+.cd.today{background:#fff;box-shadow:inset 0 0 0 2px #0b2d5c,0 3px 0 #0b2d5c}
+.cd.today small{color:#0b2d5c}
+.cd.sel{transform:translateY(-3px);box-shadow:inset 0 0 0 2px #14b85a,0 4px 0 #0d7f3e}
+.cd.today.sel{box-shadow:inset 0 0 0 2px #0b2d5c,0 0 0 2px #14b85a,0 4px 0 #0d7f3e}
+/* 曜日の難しさ（3段・企画係決定 01:26: 月=やさしい／火〜金=ふつう／土日=むずかしい）: l1 緑 / l2 水色 / l3 赤。色ルールの4色は使わない */
+.lv{display:block;height:5px}
+.cd .lv{width:22px;border-radius:3px;background:linear-gradient(90deg,var(--lv) calc(var(--n)*33.4%),#d4e3f2 0)}
+.l1{--lv:#14b85a;--n:1}.l2{--lv:#2bb3d9;--n:2}.l3{--lv:#ff5d5d;--n:3}
+.cinfo{background:#eef5fc;border-radius:16px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 10px;text-align:left}
+.cinfo p{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-weight:800;color:#0b2d5c}
+.cinfo p b{font-size:15px}
+.cinfo p small{font-size:12px;color:#3a6aa3}
+.lvt{font-size:12px;font-weight:800;color:#fff;background:var(--lv);border-radius:999px;padding:1px 9px}
+.cinfo .cnote{grid-column:1;font-size:11.5px;color:#3a6aa3}
+.cinfo .cplay{grid-column:2;grid-row:1/3;min-height:44px;padding:6px 16px;background:#14b85a;box-shadow:0 5px 0 #0d7f3e}
+.cinfo .cplay.ghost{background:#fff;color:#0b2d5c;box-shadow:0 5px 0 #8cc9ec}
+@media (max-width:374px){.cweek{gap:3px}.cd b{width:24px;height:24px;font-size:11px}.cd.done b{font-size:10.5px}.cd .lv{width:18px}.cd small{font-size:10px}}
