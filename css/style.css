@@ -340,3 +340,4 @@ button.hintb.glow{animation:hglow2 1.2s ease-in-out infinite}
 .conf{position:absolute;top:-30px;left:var(--x);width:26px;height:26px;z-index:0;pointer-events:none;animation:fall 2.6s var(--d) linear infinite}
 .conf .mk{width:100%;height:100%}
 @keyframes fall{to{transform:translateY(calc(100dvh + 60px)) rotate(360deg)}}
+#play[hidden],#pick[hidden]{display:none}

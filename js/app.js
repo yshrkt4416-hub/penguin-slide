@@ -159,7 +159,7 @@ function start(i) {
   s = E.load(st);
   if (st.opt == null) st.opt = E.solve(st); // 開発中にoptを書いていないマップでも遊べるように
   s.opt = st.opt;
-  hist = []; sel = null; busy = false; queued = null; hintPlan = null; planning = null; clearHint(); $('hb').classList.remove('glow');
+  hist = []; sel = null; busy = false; queue = []; hintPlan = null; planning = null; clearHint(); $('hb').classList.remove('glow');
   resetClock();
   $('over').hidden = true;
   $('lvn').textContent = st.id === 'custom' ? '?' : i + 1;
@@ -374,10 +374,12 @@ function burst(p, c) {
 }
 
 // アニメ中に来た操作は1つだけ覚えておき、アニメが終わったらすぐ実行する（速いスワイプが消えないように）
-let queued = null;
-function flushQueue() { const q = queued; queued = null; if (q && !E.won(s)) go(q.id, q.dir); }
+// アニメ中に来た操作は順番にためておき（10手まで）、終わったらすぐ次を実行。ためている間は演出を短くする。
+let queue = [];
+const sp = ms => queue.length ? Math.round(ms * .4) : ms;
+function flushQueue() { const q = queue.shift(); if (q && !E.won(s)) go(q.id, q.dir); }
 async function go(id, dir) {
-  if (busy) { queued = { id, dir }; return; }
+  if (busy) { if (queue.length < 10) queue.push({ id, dir }); return; }
   if (!clock.on && !E.won(s)) startClock(); // タイマーは最初の1手から
   if (!save.tut && L === 0) { save.tut = 1; persist(); }
   hideFinger();
@@ -400,21 +402,21 @@ async function go(id, dir) {
     // 海に落ちる: はしの外まで滑って沈み、元の場所に泳いで戻る（1手はカウント）
     const last = pts[pts.length - 1], off = { x: last.x + dc * cs * .9, y: last.y + dr * cs * .9 };
     await e.animate([...pts, off].map(p => ({ left: p.x + 'px', top: p.y + 'px' })),
-      { duration: 70 * (r.cells.length + 1) + 90, easing: 'cubic-bezier(.3,.1,.5,1)' }).finished;
+      { duration: sp(70 * (r.cells.length + 1) + 90), easing: 'cubic-bezier(.3,.1,.5,1)' }).finished;
     put(e, off);
     Snd.play('fall'); vib([30, 30, 60]);
-    await e.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(30%) scale(.3)', opacity: 0 }], { duration: 320, easing: 'ease-in', fill: 'forwards' }).finished;
+    await e.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(30%) scale(.3)', opacity: 0 }], { duration: sp(320), easing: 'ease-in', fill: 'forwards' }).finished;
     splash(off); pop('ドボン！', off, 'bad');
-    await wait(500);
+    await wait(sp(500));
     put(e, pts[0]);
-    await e.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: 'ease-out' }).finished;
+    await e.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1 }, { transform: 'none', opacity: 1 }], { duration: sp(300), easing: 'ease-out' }).finished;
     e.getAnimations().forEach(a => a.cancel());
     busy = false; hud(); showArrows(); afterMove(); flushQueue();
     return;
   }
 
   await e.animate(pts.map(p => ({ left: p.x + 'px', top: p.y + 'px' })),
-    { duration: 70 * r.cells.length + 90, easing: 'cubic-bezier(.3,.1,.5,1)' }).finished;
+    { duration: sp(70 * r.cells.length + 90), easing: 'cubic-bezier(.3,.1,.5,1)' }).finished;
   put(e, pts[pts.length - 1]);
   if (r.home) {
     const at = pts[pts.length - 1];
@@ -422,15 +424,15 @@ async function go(id, dir) {
     Snd.play('home'); vib(30);
     burst(at, p0.c); pop('おかえり！', at);
     await e.animate([{ transform: 'translateY(0) scale(1)' }, { transform: 'translateY(-28%) scale(1.15)' }, { transform: 'translateY(0) scale(.95,1.05)' }, { transform: 'none' }],
-      { duration: 420, easing: 'ease-out' }).finished;
+      { duration: sp(420), easing: 'ease-out' }).finished;
     sel = null;
   } else {
     Snd.play('bump'); vib(10);
     await e.animate([{ transform: 'none' }, { transform: `translate(${dc * 5}px,${dr * 5}px) scale(${dc ? .9 : 1.1},${dr ? .9 : 1.1})` }, { transform: 'none' }],
-      { duration: 180 }).finished;
+      { duration: sp(180) }).finished;
   }
   busy = false; hud(); showArrows();
-  if (E.won(s)) { queued = null; end(); } else { afterMove(); flushQueue(); }
+  if (E.won(s)) { queue = []; end(); } else { afterMove(); flushQueue(); }
 }
 
 function splash(p) {
