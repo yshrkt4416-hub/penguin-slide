@@ -39,3 +39,11 @@ export async function shareResult(text, query = '') {
 }
 
 export function close() { if (inLine()) liff.closeWindow(); }
+
+// ホーム画面にショートカットを置く（認証済ミニアプリのみ。使えないときは false）
+export const canShortcut = () => inLine() && typeof liff?.createShortcutOnHomeScreen === 'function';
+export async function addShortcut() {
+  if (!canShortcut()) return false;
+  try { await liff.createShortcutOnHomeScreen({ url: `https://miniapp.line.me/${LIFF_ID}` }); return true; }
+  catch (e) { console.warn('[line] shortcut failed', e); return false; }
+}
