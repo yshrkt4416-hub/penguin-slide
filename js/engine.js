@@ -25,17 +25,21 @@ export const TILES = {
 // 場所だけ s.fish に持つ（最短手数・★・ヒントの計算は魚を無視する）。
 
 const PEN = /[RBYG]/;
+// 子ペンギン（第6章の試作）: '1'〜'4' = r b y g の子。自分では動かず、親がすべると同じ向きについていき、
+// 親が止まったマスの1つうしろ（親が通ってきたマス）に止まる。ほかのペンギンにとっては壁と同じ。おうちに入る必要はない。
+const KID = { 1: 'r', 2: 'b', 3: 'y', 4: 'g' };
 
 export function load(stage) {
   const rows = stage.map;
   const R = rows.length, C = Math.max(...rows.map(r => r.length));
-  const t = [], pens = [], fish = [];
+  const t = [], pens = [], fish = [], kids = [];
   let id = 0;
   rows.forEach((row, i) => {
     t.push([]);
     for (let j = 0; j < C; j++) {
       const ch = row[j] ?? '#';
       if (ch === 'f') { t[i].push('.'); fish.push([i, j]); }
+      else if (KID[ch]) { t[i].push('.'); kids.push({ c: KID[ch], r: i, j }); }
       else if (PEN.test(ch)) {
         t[i].push('.');
         pens.push({ id: ++id, c: ch.toLowerCase(), r: i, j, home: false });
@@ -45,6 +49,7 @@ export function load(stage) {
       }
     }
   });
+  for (const k of kids) { const par = pens.find(p => p.c === k.c && !p.kid); if (!par) throw new Error(`child "${k.c}" has no parent`); pens.push({ id: ++id, c: k.c, r: k.r, j: k.j, home: false, kid: par.id }); }
   // dyn: the board itself can change (gimmick tiles), so the solver must remember it too.
   const dyn = t.flat().some(ch => TILES[ch].onEnter || TILES[ch].crack || TILES[ch].hole);
   return { t, R, C, pens, moves: 0, opt: stage.opt ?? 0, extra: {}, dyn, sea: stage.edge === 'sea', fish, fish0: fish.length };
@@ -75,7 +80,7 @@ function grab(s, cells) {
 // On a 'sea' stage, sliding off the rim returns {id, cells, fall: true}: the penguin stays where it was.
 export function slide(s, id, dir) {
   const p = s.pens.find(q => q.id === id);
-  if (!p || p.home) return null;
+  if (!p || p.home || p.kid) return null;
   const [dr, dc] = DIRS[dir];
   const cells = [];
   let r = p.r, j = p.j;
@@ -99,16 +104,20 @@ export function slide(s, id, dir) {
   for (const [cr, cj] of [[p.r, p.j], ...cells.slice(0, -1)]) { const nx = TILES[s.t[cr][cj]].crack; if (nx) s.t[cr][cj] = nx; }
   p.r = r; p.j = j;
   p.home = TILES[s.t[r][j]].nest === p.c;
+  // 子ペンギンは親が止まったマスの1つうしろへ
+  let kid = null;
+  const k = s.pens.find(q => q.kid === id);
+  if (k) { kid = { id: k.id, from: [k.r, k.j], to: [r - dr, j - dc] }; k.r = r - dr; k.j = j - dc; }
   s.moves++;
-  return { id, cells, home: p.home, fish: grab(s, cells) };
+  return { id, cells, home: p.home, fish: grab(s, cells), kid };
 }
 
-export const won = s => s.pens.every(p => p.home);
+export const won = s => s.pens.every(p => p.home || p.kid);
 const key = s => s.pens.map(p => p.r + ',' + p.j).join(';') + (s.dyn ? '|' + JSON.stringify(s.extra) + '|' + s.t.map(r => r.join('')).join('') : '');
 
 // Shortest solution from state s0 (not mutated): [{id, dir}, ...] ([] if already won), or null if unsolvable / too big.
 export function solveState(s0, cap = 400000) {
-  const fastOk = !s0.t.flat().some(ch => TILES[ch].onEnter) && !Object.keys(s0.extra || {}).length
+  const fastOk = !s0.pens.some(p => p.kid) && !s0.t.flat().some(ch => TILES[ch].onEnter) && !Object.keys(s0.extra || {}).length
     && s0.R * s0.C <= 256 && s0.pens.length <= 4 && s0.t.flat().filter(ch => ch in LEVEL).length <= 12;
   if (fastOk) return fastSolve(s0, cap);
   const start = clone(s0);
@@ -120,7 +129,7 @@ export function solveState(s0, cap = 400000) {
     for (const s of fr) {
       const ks = key(s);
       if (won(s)) return path(ks);
-      for (const p of s.pens) if (!p.home) for (const dir in DIRS) {
+      for (const p of s.pens) if (!p.home && !p.kid) for (const dir in DIRS) {
         const t = clone(s);
         const res = slide(t, p.id, dir);
         if (!res || (res.fall && !res.cracked)) continue; // falling only wastes a move (unless it cracked some ice)
