@@ -357,3 +357,16 @@ export const pochi = () => `<svg viewBox="0 0 40 48" aria-hidden="true">
   <g fill="#fff"><circle cx="20" cy="30" r="3"/><circle cx="20" cy="24.5" r="3"/><circle cx="25.2" cy="28.3" r="3"/><circle cx="23.2" cy="34.4" r="3"/><circle cx="16.8" cy="34.4" r="3"/><circle cx="14.8" cy="28.3" r="3"/></g>
   <circle cx="20" cy="30" r="2" fill="#f6c0c8"/>
  </svg>`;
+// ==== デザイン係 v26 P43 第9章「くるくるこおり」: js/art.js の末尾に追記 ====
+// --- 矢印の氷マス。dir は '^' 'v' '<' '>'（マップ文字そのまま）または 'u' 'd' 'l' 'r'。
+//     水色の氷の台＋白い太い矢印（線なし2トーン）。色ルール4色は使わない。
+//     盤: <div class="cell turn" data-dir="^">${A.turn('^')}</div>   帯: <span class="cks">${A.turn('>')}</span>
+const TURN_DEG = { '^': 0, u: 0, '>': 90, r: 90, v: 180, d: 180, '<': 270, l: 270 };
+export const turn = dir => `<svg class="trn" viewBox="0 0 100 100">
+  <rect x="6" y="6" width="88" height="88" rx="16" fill="#9fdcf7"/>
+  <path d="M94 40 V78 C94 87 87 94 78 94 H40 C70 88 88 70 94 40Z" fill="#7cc9ee"/>
+  <g transform="rotate(${TURN_DEG[dir] ?? 0} 50 50)">
+    <path d="M50 22 L76 50 H60 V78 H40 V50 H24Z" fill="#4aa8d8" transform="translate(3 4)"/>
+    <path d="M50 22 L76 50 H60 V78 H40 V50 H24Z" fill="#fff"/>
+  </g>
+ </svg>`;
