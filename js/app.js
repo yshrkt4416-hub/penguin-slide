@@ -4,7 +4,7 @@ import * as Line from './line.js';
 import * as Snd from './audio.js';
 import * as Rank from './ranking.js';
 
-const VERSION = '0.2.0';
+const VERSION = '0.2.1';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const DEV = params.has('dev');
@@ -378,11 +378,16 @@ $('oRetry').onclick = () => start(L);
 $('oNext').onclick = () => start(L + 1);
 
 // ---------- boot ----------
+// LIFF の読み込み（LINEのサーバー）を待たずに遊べるようにする。LIFF はシェアとバージョン表示にしか使わない。
+const verText = line => `v${VERSION}${DEV ? ' / DEV' : ''}${line?.ok ? (line.inClient ? ' / LINE' : ' / LIFF') : ''}`;
+$('ver').textContent = verText();
+$('play').disabled = true;
+Line.initLine().then(line => { $('ver').textContent = verText(line); });
 (async () => {
-  const [line, stages] = await Promise.all([Line.initLine(), loadStages()]);
+  try { STAGES = await loadStages(); }
+  catch (e) { console.warn('[stages] load failed', e); $('play').textContent = '読み込みに失敗'; return; }
+  $('play').disabled = false;
   Snd.bgm(true);
-  STAGES = stages;
-  $('ver').textContent = `v${VERSION}${DEV ? ' / DEV' : ''}${line.ok ? (line.inClient ? ' / LINE' : ' / LIFF') : ''}`;
   if (params.has('map')) start(0);
   window.PS = { E, STAGES, start, save, reset: () => { localStorage.removeItem(SAVE_KEY); location.reload(); } }; // コンソールからいじる用
 })();
