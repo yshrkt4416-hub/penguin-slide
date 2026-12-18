@@ -1316,4 +1316,4 @@ button.watch[hidden]{display:none}
   #over .card:has(.nextch) button.watch{margin-top:8px}
 }
 /* エンジニア係: じっせきの条件が1字だけ次の行に落ちないように（テスト係 #46） */
-.bi small{text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}
+.bi small{display:block;text-wrap:balance;word-break:normal;overflow-wrap:normal}
