@@ -354,7 +354,7 @@ function endlessOver() {
   for (const id of ['getb', 'oTicket', 'oVs', 'oStreak', 'oBest']) $(id).hidden = true;
   $('oRank').textContent = '';
   $('oNext').hidden = false; $('oNext').dataset.go1 = go1 ? '1' : '';
-  $('oNext').textContent = go1 ? 'ペンギンスライドを1面からあそぶ' : 'もう一度'; $('oNext').classList.toggle('long', go1);
+  $('oNext').textContent = go1 ? '1面からあそぶ' : 'もう一度'; $('oNext').classList.toggle('long', go1);
   $('oRetry').hidden = false; $('oRetry').textContent = 'もどる';
   $('oSel').hidden = true;
   $('oShare').hidden = false; $('oShare').textContent = Line.canShare() ? 'LINEで自慢する' : '結果をシェア';
