@@ -8,7 +8,7 @@ import { OPERATOR, HOME_SHORTCUT } from './config.js';
 import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 
-const VERSION = '0.29.1';
+const VERSION = '0.30.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -62,7 +62,7 @@ function show(name) {
     chOfScroll();
   }
   if (name === 'title' || name === 'about') setCh(save.lastCh || 1);
-  if (name === 'title') { drawTitle(); drawTitleGoal(); drawXmas(); }
+  if (name === 'title') { drawTitle(); drawTitleGoal(); drawEvents(); if (evNow()) setCh(evNow().key); }
   checkBadges();
   if (name === 'shop') drawShop();
   if (name === 'badges') drawBadges();
@@ -144,27 +144,48 @@ async function startDaily(ymd = D.jstDate()) {
 }
 $('daily').onclick = () => startDaily();
 
-// ---------- クリスマスイベント（P17）----------
-// 12/20〜12/25（JST）だけタイトルに入口。?event=xmas でいつでも確認できる。特別面5面（雪の結晶＝止まるマス）。
-// 5面ぜんぶクリアで限定の着せかえ「トナカイのつの」（期間が終わっても残る）。進み具合は save.xmas = {面id: ★}。
-const XMAS = { from: '20261220', to: '20261225' };
-const xmasOn = () => params.get('event') === 'xmas' || (D.jstDate() >= XMAS.from && D.jstDate() <= XMAS.to);
-let XSTAGES = null;
-const loadXmas = () => XSTAGES ? Promise.resolve(XSTAGES) : fetch('stages/xmas.json').then(r => r.json()).then(d => (XSTAGES = d.stages.map((st, k) => ({ ...st, xmas: k + 1 }))));
-const xmasDone = () => (XSTAGES || []).filter(st => save.xmas[st.id]).length;
-function drawXmas() {
-  $('xmas').hidden = !xmasOn();
-  if (!xmasOn()) return;
-  const n = XSTAGES ? xmasDone() : Object.keys(save.xmas).length;
-  $('xmas').innerHTML = `<span class="xf">${A.snow()}</span><b>ペンギンのクリスマス</b><span class="xp">${n >= 5 ? 'クリア！' : `${n}/5`}</span><small>12/25まで</small>`;
-  $('xmas').classList.toggle('done', n >= 5);
+// ---------- 期間限定イベント（P17 クリスマス・P35 お正月）----------
+// イベントはデータで定義する（期間・面のファイル・ごほうび・見た目）。次のイベントはここに1行足し、stages/<key>.json を置くだけ。
+// 期間中（JST）だけタイトルに入口。?event=<key> でいつでも確認できる。特別面5面。
+// 5面ぜんぶクリアで限定の着せかえ（コインでは買えない・期間が終わっても残る）。進み具合は save[key] = {面id: ★}。
+// 面には st.ev（イベントのkey）と st.evn（1〜5）が付く。
+const EVENTS = [
+  { key: 'xmas', from: '20261220', to: '20261225', title: 'ペンギンのクリスマス', until: '12/25まで', icon: () => A.snow(), wear: 'antlers', tag: 'XMAS', mark: '🎄', limited: 'クリスマス限定' },
+  { key: 'newyear', from: '20261231', to: '20270107', title: 'ペンギンのおしょうがつ', until: '1/7まで', icon: () => A.hinode(), wear: 'mochi', tag: 'おしょうがつ', mark: '🎍', limited: 'おしょうがつ限定' },
+];
+const EV = Object.fromEntries(EVENTS.map(ev => [ev.key, ev]));
+const evOn = ev => params.get('event') === ev.key || (D.jstDate() >= ev.from && D.jstDate() <= ev.to);
+const evNow = () => EVENTS.find(evOn) || null; // いま開いているイベント（タイトルの背景にも使う）
+const evSave = ev => save[ev.key] || (save[ev.key] = {});
+const EVSTAGES = {};
+const loadEvent = ev => EVSTAGES[ev.key] ? Promise.resolve(EVSTAGES[ev.key]) : fetch(`stages/${ev.key}.json`).then(r => r.json()).then(d => (EVSTAGES[ev.key] = d.stages.map((st, k) => ({ ...st, ev: ev.key, evn: k + 1 }))));
+const evDone = ev => (EVSTAGES[ev.key] || []).filter(st => evSave(ev)[st.id]).length;
+const evBtn = ev => $(ev.key); // 入口ボタンの id はイベントの key
+function drawEvents() {
+  for (const ev of EVENTS) {
+    const b = evBtn(ev); if (!b) continue;
+    b.hidden = !evOn(ev);
+    if (b.hidden) continue;
+    const n = EVSTAGES[ev.key] ? evDone(ev) : Object.keys(evSave(ev)).length;
+    b.innerHTML = `<span class="xf">${ev.icon()}</span><b>${ev.title}</b><span class="xp">${n >= 5 ? 'クリア！' : `${n}/5`}</span><small>${ev.until}</small>`;
+    b.classList.toggle('done', n >= 5);
+  }
 }
-async function startXmas(k) {
-  const list = await loadXmas();
-  if (k == null) { k = list.findIndex(st => !save.xmas[st.id]); if (k < 0) k = 0; }
+async function startEvent(ev, k) {
+  const list = await loadEvent(ev);
+  if (k == null) { k = list.findIndex(st => !evSave(ev)[st.id]); if (k < 0) k = 0; }
   start(-1, list[k]);
 }
-$('xmas').onclick = () => startXmas();
+for (const ev of EVENTS) if (evBtn(ev)) evBtn(ev).onclick = () => startEvent(ev);
+const loadOpenEvents = () => Promise.all(EVENTS.filter(evOn).map(loadEvent)).then(drawEvents);
+// P35 お年玉: 1/1〜1/3（JST）に起動した人に1回だけ +30コイン（?event=newyear でも確認できる）
+function otoshidama() {
+  const t = D.jstDate(), y = t.slice(0, 4);
+  const real = t.slice(4) >= '0101' && t.slice(4) <= '0103', check = params.get('event') === 'newyear';
+  if (!real && !check) return;
+  if (real) { if (save.otoshi === y) return; save.otoshi = y; addCoins(30); persist(); } // ?event=newyear（期間外）は帯の見た目だけ確認（コインは渡さない）
+  toastQ.push({ ny: true, head: 'お年玉', name: 'あけましておめでとう！', coin: 30 }); setTimeout(nextToast, 500);
+}
 
 // ---------- エンドレス「どこまでもペンギン」（P11）----------
 // 30面クリアで解放。生成器で面を出し続け、だんだん難しく。何面つづけてクリアしたかの自己ベストを残す。
@@ -207,7 +228,7 @@ $('aboutBtn').onclick = () => {
   show('about');
 };
 $('aboutBack').onclick = () => show('title');
-$('gBack').onclick = () => { if (busy) return; if (CUR?.endless) return endlessOver(); show(STAGES.length === 1 || CUR?.daily || CUR?.xmas ? 'title' : 'select'); };
+$('gBack').onclick = () => { if (busy) return; if (CUR?.endless) return endlessOver(); show(STAGES.length === 1 || CUR?.daily || CUR?.ev ? 'title' : 'select'); };
 $('quit').onclick = () => { if (!busy && CUR?.endless) endlessOver(); };
 function drawLives() {
   const on = !!CUR?.endless && !!run;
@@ -288,7 +309,8 @@ const WEARS = [
   { id: 'cape', name: 'マント', price: 150 },
   { id: 'phones', name: 'ヘッドホン', price: 180 },
   { id: 'crown', name: 'おうかん', price: 200 },
-  { id: 'antlers', name: 'トナカイのつの', need: () => !!save.own.antlers, how: 'クリスマスの5面で' }, // 限定（買えない）
+  { id: 'antlers', name: 'トナカイのつの', need: () => !!save.own.antlers, how: 'クリスマスの5面で', ev: 'xmas' }, // 限定（買えない）
+  { id: 'mochi', name: 'おもちぼうし', need: () => !!save.own.mochi, how: 'おしょうがつの5面を1/7までにクリアするともらえるよ', ev: 'newyear' }, // P35 限定（買えない）
 ].filter(w => A.hasWear(w.id)); // 絵がまだない着せかえは出さない
 const TICKET_PRICE = 20, TICKET_DAY = 3; // ヒント券1枚 = さかなコイン20、交換は1日3枚まで（JST）
 const tkToday = () => save.tkx?.d === D.jstDate() ? save.tkx.n : 0;
@@ -370,8 +392,8 @@ function nextToast() {
   if (toasting || !toastQ.length) return;
   const b = toastQ.shift(); toasting = true;
   const t = document.createElement('div');
-  t.className = 'toast'; t.setAttribute('role', 'status');
-  t.innerHTML = `${A.badge(b.icon, b.tier)}<p><small>${b.head || 'じっせき達成！'}</small><b></b></p>${b.coin ? `<em>${A.coin()}+${b.coin}</em>` : ''}`;
+  t.className = b.ny ? 'toast ny' : 'toast'; t.setAttribute('role', 'status');
+  t.innerHTML = `${b.ny ? `<span class="tpo">${A.pochi()}</span>` : A.badge(b.icon, b.tier)}<p><small>${b.head || 'じっせき達成！'}</small><b></b></p>${b.coin ? `<em>${A.coin()}+${b.coin}</em>` : ''}`;
   t.querySelector('b').textContent = b.name;
   $('app').appendChild(t); Snd.play('best');
   setTimeout(() => { t.remove(); toasting = false; nextToast(); }, 3000);
@@ -509,7 +531,7 @@ function drawShop() {
     const btn = on ? `<button type="button" class="eq ghost" ${eq}="${w.id}">はずす</button>`
       : have ? `<button type="button" class="eq" ${eq}="${w.id}">つける</button>`
       : w.price ? `<button type="button" class="buy" data-buy="${w.id}"${can ? '' : ' disabled'}>${A.coin()}${w.price}</button>`
-      : `<p class="note">${w.id === 'antlers' && !xmasOn() ? 'クリスマス限定' : w.how}${w.id === 'muffler' ? `<br><small>こおりのはら ★${chapStars(1)}/20</small>` : xmasOn() ? '<br><small>12/25まで</small>' : ''}</p>`;
+      : `<p class="note">${w.ev ? (evOn(EV[w.ev]) ? w.how : EV[w.ev].limited) : w.how}${w.id === 'muffler' ? `<br><small>こおりのはら ★${chapStars(1)}/20</small>` : w.ev && evOn(EV[w.ev]) && w.id === 'antlers' ? `<br><small>${EV[w.ev].until}</small>` : ''}</p>`;
     return `<div class="item ${cls}${have ? ' got' : ''}"><div class="ip">${pic}</div><b>${w.name.replace("の", "の<wbr>")}</b>${btn}</div>`;
   };
   const wk = weekNow(), weekIds = A.WEEKLY[wk.n].filter(id => A.hasWear(id));
@@ -625,7 +647,7 @@ const TUTORIAL = [
 ];
 function showIntro(st) {
   $('bSt').classList.toggle('bfrom', !!st.from);
-  $('bSt').textContent = st.from ? `${st.from}さんの問題` : st.id === 'custom' ? 'おためし' : st.daily ? 'DAILY' : st.endless ? 'ENDLESS' : st.xmas ? `XMAS ${st.xmas}/5` : `STAGE ${L + 1}`;
+  $('bSt').textContent = st.from ? `${st.from}さんの問題` : st.id === 'custom' ? 'おためし' : st.daily ? 'DAILY' : st.endless ? 'ENDLESS' : st.ev ? `${EV[st.ev].tag} ${st.evn}/5` : `STAGE ${L + 1}`;
   $('bName').textContent = st.name || '';
   $('bOpt').textContent = s.opt > 0 ? s.opt : '?';
   const b = save.best[st.id];
@@ -669,7 +691,7 @@ function start(i, stage) {
   const st = stage || STAGES[i];
   L = stage ? -1 : i; CUR = st; show('game');
   if (L >= 0) { save.lastCh = chapOf(L); persist(); }
-  setCh(L >= 0 ? chapOf(L) : st.xmas ? 'xmas' : save.lastCh || 1);
+  setCh(L >= 0 ? chapOf(L) : st.ev || save.lastCh || 1);
   if (st.daily || st.endless) Snd.style(st.daily ? 'daily' : 'endless');
   s = E.load(st);
   if (st.opt == null) st.opt = E.solve(st); // 開発中にoptを書いていないマップでも遊べるように
@@ -678,7 +700,7 @@ function start(i, stage) {
   resetClock();
   $('over').hidden = true; $('over').classList.remove('endless');
   $('oRetry').textContent = 'もう一度'; $('oSel').hidden = false;
-  $('lvn').textContent = st.id === 'custom' ? '?' : st.daily ? D.label(st.daily) : st.endless ? '∞' + st.endless : st.xmas ? '🎄' + st.xmas : i + 1;
+  $('lvn').textContent = st.id === 'custom' ? '?' : st.daily ? D.label(st.daily) : st.endless ? '∞' + st.endless : st.ev ? EV[st.ev].mark + st.evn : i + 1;
   setJa($('hint'), s.sea ? 'ペンギンをスワイプ。🌊はしは海に注意' : 'ペンギンをスワイプ。タップすると矢印が出るよ');
   hideFinger();
   boardEl.classList.toggle('sea', s.sea);
@@ -827,7 +849,7 @@ const RESUME_KEY = 'penguin-slide-resume-v1';
 function resumeRef(st) {
   if (!st || st.endless || st.from || st.id === 'custom') return null;
   if (st.daily) return { daily: st.daily };
-  if (st.xmas) return { xmas: st.xmas };
+  if (st.ev) return { ev: st.ev, evn: st.evn };
   return L >= 0 && st.id ? { st: st.id } : null;
 }
 function saveResume() {
@@ -845,7 +867,7 @@ async function resumeGame() {
   try {
     if (r.st) { i = STAGES.findIndex(x => x.id === r.st); if (i < 0 || !(DEV || unlocked(i))) return clearResume(), false; }
     else if (D.isYmd(r.daily) && r.daily <= D.jstDate()) st = await dailyOf(r.daily);
-    else if (r.xmas) st = (await loadXmas())[r.xmas - 1];
+    else if (EV[r.ev]) st = (await loadEvent(EV[r.ev]))[r.evn - 1];
     else return clearResume(), false;
   } catch (e) { console.warn('[resume]', e); return false; }
   if (i < 0 && !st) return clearResume(), false;
@@ -1192,7 +1214,7 @@ async function end() {
   $('ost').innerHTML = [0, 1, 2].map(k => `<i class="${k < n ? 'on' : ''}">★</i>`).join('');
   $('opp').textContent = s.moves <= s.opt ? `最短の ${s.moves}手でクリア！` : `${s.moves}手でクリア（最短は ${s.opt}手）`;
   $('oTime').textContent = Rank.fmt(ms);
-  const xmas = !!st.xmas;
+  const xmas = !!st.ev; // イベント面（クリスマス・お正月）
   const custom = st.id === 'custom' || endless || xmas;
   const dsave = daily ? (save.daily[st.daily] ||= {}) : null; // デイリーは日付キーで別に保存（ステージ解放には影響しない）
   const prev = daily ? dsave.best : save.best[st.id];
@@ -1237,10 +1259,11 @@ async function end() {
   if (coins) { $('oCoin').innerHTML = `${A.coin()}さかなコイン <b>+${coins}</b>`; addCoins(coins); }
   if (!custom && !daily && !hintCount) { save.nohint[st.id] = 1; persist(); }
   setTimeout(checkBadges, 900);
-  // クリスマスの5面: ★を記録し、5面そろった最初の1回にトナカイのつの
+  // イベントの5面: ★を記録し、5面そろった最初の1回に限定の着せかえ
   if (xmas) {
-    if (n > (save.xmas[st.id] || 0)) save.xmas[st.id] = n;
-    if (xmasDone() >= 5 && !save.own.antlers) { save.own.antlers = 1; gotWear = 'antlers'; }
+    const ev = EV[st.ev], es = evSave(ev);
+    if (n > (es[st.id] || 0)) es[st.id] = n;
+    if (evDone(ev) >= 5 && !save.own[ev.wear]) { save.own[ev.wear] = 1; gotWear = ev.wear; }
     persist();
   }
   if (gotWear === true) gotWear = 'muffler';
@@ -1268,7 +1291,7 @@ async function end() {
   const ns = nextStage();
   $('oNext').hidden = !next && !all && !daily && !endless && !xmas;
   $('oNext').textContent = all ? (endlessOpen() ? 'どこまでもペンギンへ' : '★をあつめなおす') : endless ? 'つぎの面へ' : daily ? (ns >= 0 ? `つづきの STAGE ${ns + 1} へ` : endlessOpen() ? 'どこまでもペンギンへ' : 'ステージをえらぶ') : 'つぎへ';
-  if (xmas) $('oNext').textContent = st.xmas < 5 ? `つぎの面へ（${st.xmas + 1}/5）` : 'タイトルへ';
+  if (xmas) $('oNext').textContent = st.evn < 5 ? `つぎの面へ（${st.evn + 1}/5）` : 'タイトルへ';
   $('oSel').textContent = daily || endless || xmas ? 'もどる' : 'えらぶ';
   $('oNext').classList.toggle('long', daily || all);
   // P29 シェアのリンクから来て、まだ1面をクリアしていない人には本編の1面をすすめる（もう一度・返信は小さく残る）
@@ -1353,7 +1376,7 @@ $('oNext').onclick = () => {
   if ($('over').classList.contains('all')) return endlessOpen() ? startEndless(0) : show('select');
   if (CUR?.endless) return startEndless(CUR.endless);
   if (CUR?.daily) { const ns = nextStage(); return ns >= 0 ? start(ns) : endlessOpen() ? startEndless(0) : show('select'); }
-  if (CUR?.xmas) return CUR.xmas < 5 ? startXmas(CUR.xmas) : show('title');
+  if (CUR?.ev) return CUR.evn < 5 ? startEvent(EV[CUR.ev], CUR.evn) : show('title');
   start(L + 1);
 };
 // 割り込み広告はステージ選択へ戻るこの1か所だけ（ADS オフの間は何もしない）
@@ -1363,7 +1386,7 @@ async function toSelectWithAd() {
   await M.maybeInterstitial({ cleared: STAGES.filter(x => starsOf(x)).length, firstDay: save.first === D.jstDate(), chapterDone: ch });
 }
 $('oSel').onclick = async () => {
-  if (CUR?.daily || CUR?.endless || CUR?.xmas || STAGES.length < 2) return show('title');
+  if (CUR?.daily || CUR?.endless || CUR?.ev || STAGES.length < 2) return show('title');
   await toSelectWithAd(); show('select');
 };
 
@@ -1381,7 +1404,8 @@ Line.initLine().then(line => { $('ver').textContent = verText(line); });
   if (!save.first) { save.first = D.jstDate(); persist(); }
   applyWear(); setCh(save.lastCh || 1); drawTitleGoal(); drawCoins(); streakBrokeNotice();
   if (!save.dailyOpen && (mainClear() >= 3 || Object.keys(save.daily).length)) { save.dailyOpen = 1; persist(); } // 前から遊んでいた人にはお知らせなしでそのまま出す
-  drawTitle(); drawXmas(); if (xmasOn()) loadXmas().then(drawXmas);
+  drawTitle(); drawEvents(); loadOpenEvents(); if (evNow()) setCh(evNow().key);
+  otoshidama();
   if (!VIA_LINK) setTimeout(checkBadges, 600); // 前から遊んでいた人のじっせきも、ここでさかのぼって達成（リンクから来たときは帯に重ねないよう、クリア時にまとめて）
   if (params.has('map')) start(0);
   else if (!VIA_LINK && await resumeGame()) { /* P34 続きから */ }

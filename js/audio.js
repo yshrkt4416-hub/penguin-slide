@@ -91,6 +91,7 @@ const STYLES = {
   endless: { bpm: 158, key: 0, lead: 'sawtooth', lv: 0.12, minor: true },
   daily: { bpm: 116, key: 4, lead: 'triangle' },
   xmas: { bpm: 128, key: 0, lead: 'sine', lv: 0.3, bell: true },
+  newyear: { bpm: 104, key: 2, lead: 'triangle', lv: 0.26, bell: true }, // P35 おしょうがつ（ゆったり）
 };
 let ST = STYLES[1], E8 = 60 / ST.bpm / 2;
 export function style(name) { ST = STYLES[name] || STYLES[1]; E8 = 60 / ST.bpm / 2; }
