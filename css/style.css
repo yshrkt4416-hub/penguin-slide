@@ -1090,3 +1090,25 @@ button.bell .dot[hidden]{display:none}
   #title:has(.nband:not([hidden])):has(#xmas:not([hidden]),#newyear:not([hidden])) .tprog{display:none}
   #title:has(#xmas:not([hidden])) .ver,#title:has(#newyear:not([hidden])) .ver{display:none}
 }
+/* ==== デザイン係 v22 P37 第8章「おやこでつるつる」: style.css の末尾に追記 ==== */
+/* 夕方のむらさきの空＋夜の海に、ひびの入った小さな流氷が並ぶ（動かない）。章4（オーロラ紺）・章2（明るいむらさき）と区別できる濃いプラム */
+#app[data-ch="8"]{--sky:#4b2a8a;--sky2:#e3c6ff;--sea:#2b1d74}
+body:has(#app[data-ch="8"]){background:#2b1d74}
+#app[data-ch="8"] .logo,#app[data-ch="8"] .bar h2{text-shadow:0 6px 0 #2b1d74}
+#app[data-ch="8"] .tag,#app[data-ch="8"] .sname{color:#fff}
+#app[data-ch="8"] .berg path:first-child{fill:#f6efff}#app[data-ch="8"] .berg path:last-child{fill:#d9c8f5}
+/* 海の上の流氷（白い楕円＋ひびの線） */
+#app[data-ch="8"]::before{content:"";position:absolute;left:0;right:0;top:calc(62% + 10px);height:46px;pointer-events:none;opacity:.9;
+  background:
+    linear-gradient(118deg,transparent 46%,#b9a6e6 46% 50%,transparent 50%) 30px 6px/34px 14px no-repeat,
+    linear-gradient(62deg,transparent 46%,#b9a6e6 46% 50%,transparent 50%) 232px 26px/30px 12px no-repeat,
+    radial-gradient(ellipse 34px 9px at 50% 50%,#f6efff 0 96%,transparent 100%) 12px 2px/80px 22px no-repeat,
+    radial-gradient(ellipse 22px 7px at 50% 50%,#e9dcff 0 96%,transparent 100%) 128px 18px/60px 18px no-repeat,
+    radial-gradient(ellipse 30px 8px at 50% 50%,#f6efff 0 96%,transparent 100%) 214px 20px/70px 20px no-repeat,
+    radial-gradient(ellipse 16px 5px at 50% 50%,#e9dcff 0 96%,transparent 100%) 300px 6px/40px 12px no-repeat}
+/* 空の小さな星 */
+#app[data-ch="8"]::after{content:"";position:absolute;left:0;right:0;top:0;height:40%;pointer-events:none;opacity:.6;
+  background:radial-gradient(circle,#fff 0 1.2px,transparent 2px) 0 0/57px 49px,radial-gradient(circle,#ffe6ff 0 1px,transparent 2px) 23px 21px/43px 59px}
+#app[data-ch="8"] .screen{z-index:1}
+/* 章タブ（v16 の並び） */
+.ctab[data-ch="8"]{--c:#7a4fd0;--d:#2b1d74}
