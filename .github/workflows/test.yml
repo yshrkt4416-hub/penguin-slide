@@ -69,3 +69,17 @@ jobs:
           name: narrow-340px
           path: test-results/narrow/
           retention-days: 14
+
+  speed:
+    name: 起動の速さ（sw.js）
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: 1回目と2回目（sw.js あり／なし）の起動時間・sw.js の書きもれ検査
+        run: node tests/speed.mjs
