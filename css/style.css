@@ -173,8 +173,8 @@ button.hintb.zero .hn{color:#7da4c9}
 @keyframes fslide{
   0%{transform:translate(0,0) scale(1.15);opacity:0}
   12%{transform:translate(0,0) scale(1);opacity:1}        /* 置く */
-  62%{transform:translate(calc(var(--dx,1)*var(--cs)*1.6),calc(var(--dy,0)*var(--cs)*1.6)) scale(1);opacity:1}  /* すべらせる */
-  80%,100%{transform:translate(calc(var(--dx,1)*var(--cs)*1.6),calc(var(--dy,0)*var(--cs)*1.6)) scale(1);opacity:0}}
+  62%{transform:translate(calc(var(--dx,1)*var(--cs)*var(--fl,1.6)),calc(var(--dy,0)*var(--cs)*var(--fl,1.6))) scale(1);opacity:1}  /* すべらせる */
+  80%,100%{transform:translate(calc(var(--dx,1)*var(--cs)*var(--fl,1.6)),calc(var(--dy,0)*var(--cs)*var(--fl,1.6))) scale(1);opacity:0}}
 
 /* ---- P7 章ごとの背景（#app に data-ch="1|2|3"。選択画面は見ている章、ゲームはその面の章） ---- */
 #app{transition:background .4s}
@@ -977,3 +977,11 @@ button:not(.ghost):disabled .coin{filter:grayscale(1);opacity:.6}
 /* 全クリ後はピンクの「ステージをえらぶ」をいちばん上に（きょうの1問はその下） */
 #title .menu:has(.pick.big) #daily{order:1}
 #title .menu:has(.pick.big) .menu2{order:2}
+/* P32 小さい幅でも何の数字か分かるように（手数の「手」と⏱は残す）。ヒントは文字を消して💡と残り回数を残す */
+@media (max-width:374px){
+  #game .bar .pill:has(#mv)>small:first-child,#game .bar .pill.time>small:first-child{display:inline;font-size:10px;margin-right:1px}
+  #game .bar .pill:has(#mv)>small:first-child{font-size:0}#game .bar .pill:has(#mv)>small:first-child::before{content:"手";font:800 11px "M PLUS Rounded 1c";color:#3a6aa3}
+  button.hintb .hi{display:inline;font-size:15px}
+}
+@media (max-width:330px){button.hintb .ht{display:none}
+}
