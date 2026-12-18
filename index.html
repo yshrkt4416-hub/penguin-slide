@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#5fd3ff">
 <title>PENGUIN SLIDE!</title>
-<meta name="claude:search" content="ペンギンを氷の上ですべらせて同じ色のおうちに帰す、スマホ向けの氷すべりパズル。LINEミニアプリ版の試作で、タイトル、ステージ選択、★評価つきのクリア画面がある。ポップな南極テーマで、倉庫番に近いパズルゲーム。">
+<meta name="claude:search" content="ペンギンを氷の上ですべらせて同じ色のおうちに帰す、スマホ向けの氷すべりパズル。LINEミニアプリ版で、タイトル、ステージ選択、★評価つきのクリア画面がある。ポップな南極テーマのパズルゲーム。">
 <link rel="icon" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <meta property="og:title" content="PENGUIN SLIDE!">
@@ -37,7 +37,7 @@
       <button type="button" class="ghost pick" id="pick" hidden>ステージをえらぶ</button>
       <div class="menu2">
         <button type="button" class="sub endless" id="endless" hidden><b>どこまでもペンギン</b></button>
-        <button type="button" class="sub" id="make" hidden>マップをつくる<small>友だちに出題</small></button>
+        <button type="button" class="sub" id="make" hidden>マップをつくる<small>ともだちに出題</small></button>
       </div>
     </div>
     <button type="button" class="ghost sm wardb" id="ward" aria-label="きせかえ" hidden></button>
@@ -82,8 +82,8 @@
       </div>
     </div>
     <footer class="bar bottom">
-      <button type="button" class="ghost" id="ud">戻す</button>
-      <button type="button" class="ghost" id="rs">最初から</button>
+      <button type="button" class="ghost" id="ud">もどす</button>
+      <button type="button" class="ghost" id="rs">さいしょから</button>
       <button type="button" class="ghost" id="quit" hidden>おわる</button>
       <button type="button" class="hintb" id="hb" aria-label="ヒント"><span class="hi">💡</span><span class="ht">ヒント</span><b class="hn" id="hn">3</b></button>
     </footer>
@@ -144,7 +144,7 @@
   <div class="over homeask" id="homeAsk" hidden>
     <div class="card">
       <h2>おうちに置こう</h2>
-      <p>ホーム画面にペンギンを置く？<br><small>LINEを開かなくてもすぐ遊べるよ</small></p>
+      <p>ホーム画面にペンギンを置く？<br><small>LINEを開かなくてもすぐあそべるよ</small></p>
       <div class="row"><button type="button" id="homeYes">置く</button><div class="sub"><button type="button" class="ghost" id="homeNo">あとで</button></div></div>
     </div>
   </div>
@@ -165,7 +165,7 @@
       <div class="getb" id="getb" hidden><div class="gp"></div><p><b>マフラーをゲット！</b><small>きせかえでつけられるよ</small></p><button type="button" class="gget">つける</button></div>
       <div class="endr">
         <p class="ereach"><b id="eN">0</b><span>面までいった！</span></p>
-        <p class="enew" id="eNew" hidden>自己ベスト更新！</p><p class="ebest" id="eBest" hidden></p>
+        <p class="enew" id="eNew" hidden>さいこう記録！</p><p class="ebest" id="eBest" hidden></p>
       </div>
       <div class="st" id="ost"></div>
       <p id="opp"></p>
@@ -185,13 +185,13 @@
         <p class="rvs" id="oVs" hidden></p>
       </div>
       <div class="row">
-        <button type="button" id="oNext">次へ</button>
+        <button type="button" id="oNext">つぎへ</button>
         <div class="sub">
           <button type="button" class="ghost" id="oRetry">もう一度</button>
           <button type="button" class="ghost" id="oSel">えらぶ</button>
         </div>
       </div>
-      <button type="button" class="share" id="oShare" hidden>友だちに挑戦状をおくる</button>
+      <button type="button" class="share" id="oShare" hidden>ともだちに挑戦状をおくる</button>
     </div>
   </div>
 </div>

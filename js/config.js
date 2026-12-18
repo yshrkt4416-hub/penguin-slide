@@ -10,6 +10,9 @@ export const LIFF_ID = '2013266013-yl5EuiVg';
 // 開発用: URL に ?rank=mock を付ける（または 'mock' と書く）と、ダミーのタイム分布で表示を試せる。
 export const RANK_URL = '';
 
+// P38 計測の送り先（空なら何も送らない）。入れるとプライバシーポリシーの文も切り替わる。
+export const METRICS_URL = '';
+
 // 「このアプリについて」画面に出す運営者情報。空の項目は表示しない（審査前に必ず入れる）。
 export const OPERATOR = { name: '', contact: '' };
 

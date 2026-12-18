@@ -1004,3 +1004,6 @@ button:not(.ghost):disabled .coin{filter:grayscale(1);opacity:.6}
 /* 2) 下の余白: 今の .screen の padding（--sb + 12px）のままで3サイズとも満たす。追加なし */
 /* 3) つづきから再開したときの帯（ゲーム盤の上に2秒だけ。既存 .hintmsg.top を使う場合はこのクラスを足すだけ） */
 .hintmsg.resume{background:#14b85a;color:#fff;box-shadow:0 4px 0 #0d7f3e}
+/* 小さな直し: 週替わりの一言、?dev=1 の運営者未記入の警告 */
+.weekly .wnote{margin:6px 0 0;font-size:11px;font-weight:800;opacity:.65;text-align:center}
+.opwarn{background:#ffe3e3;color:#b3261e;border-radius:10px;padding:8px 10px;font-weight:800}
