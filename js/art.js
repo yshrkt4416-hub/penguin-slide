@@ -35,6 +35,7 @@ export function penguin(c) {
   <path d="M43 44 Q50 40 57 44 Q50 52 43 44Z" fill="#ffa21c"/>
   <ellipse cx="31" cy="46" rx="4.5" ry="2.6" fill="#ff8fb3" opacity=".8"/><ellipse cx="69" cy="46" rx="4.5" ry="2.6" fill="#ff8fb3" opacity=".8"/>
   ${mark(c, 50, 68, 22, COL[c])}
+  ${wear(WEAR.now)}
   <g class="heart"><circle cx="80" cy="18" r="13" fill="#fff"/><path d="M73 18 l5 5 l9 -10" fill="none" stroke="#14b85a" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></g>
  </svg>`;
 }
@@ -63,3 +64,20 @@ export function finger() {
   <path d="M33 26 C33 22 37 22 37 26" fill="#fff" opacity=".6"/>
  </svg>`;
 }
+
+// --- P7 着せかえ（マフラー）。色ルールとかぶらないミント色にしている ---
+//   penguin(c) の中、`<g class="heart">` の直前に ${wear(WEAR.now)} を入れる。
+export const WEAR = { now: null };            // 'muffler' | null（セーブから読む）
+const WEAR_SVG = {
+  muffler: `<g class="wear">
+    <path d="M64 52 L75 50 L78 74 L67 76Z" fill="#16a58d"/>
+    <path d="M67 76 L65 81 M71.5 75.3 L70.5 81 M76 74.6 L76.5 80" stroke="#16a58d" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M66 60 L76 58.5 M67 67 L77 65.5" stroke="#fff" stroke-width="2.5" opacity=".7"/>
+    <path d="M20 45 Q50 53 80 45 L81 53 Q50 60 19 53Z" fill="#2ed3b7"/>
+    <path d="M50 52 Q66 51 80 45 L81 53 Q66 58 50 56.5Z" fill="#16a58d"/>
+    <path d="M30 48 L29.5 55.5 M40 50 L39.5 57.5 M60 50 L60.5 57.5 M70 48 L70.5 55.5" stroke="#fff" stroke-width="3" opacity=".7"/>
+  </g>`,
+};
+export const wear = id => (id && WEAR_SVG[id]) || '';
+// 選択画面・タイトルの着せかえ見本アイコン: wearIcon('muffler')
+export const wearIcon = id => `<svg viewBox="14 38 72 46" class="wi">${wear(id)}</svg>`;

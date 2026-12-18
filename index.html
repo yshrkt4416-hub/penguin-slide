@@ -26,10 +26,11 @@
     <p class="tag">ペンギンをすべらせて、おうちに帰そう</p>
     <div class="menu">
       <button type="button" class="big go" id="play"><span id="playMain">あそぶ</span></button>
+      <button type="button" class="daily" id="daily"><b>きょうの1問</b></button>
       <button type="button" class="ghost pick" id="pick" hidden>ステージをえらぶ</button>
     </div>
     <button type="button" class="ghost sm snd" id="tSnd" aria-label="音のオンオフ">🔊 音あり</button>
-    <p class="ver" id="ver"></p>
+    <p class="ver"><button type="button" class="link" id="aboutBtn">このアプリについて</button><span id="ver"></span></p>
   </section>
 
   <!-- ステージ選択 -->
@@ -39,7 +40,9 @@
       <h2>ステージ</h2>
       <div class="pill"><small>★</small><span id="starTotal">0</span></div>
     </header>
+    <div class="wearbar" id="wearbar"></div>
     <div class="stages" id="stages"></div>
+    <div class="banner" id="banner" hidden></div>
   </section>
 
   <!-- ゲーム -->
@@ -70,6 +73,28 @@
     <p class="hint" id="hint">ペンギンをスワイプ。タップすると矢印が出ます</p>
   </section>
 
+  <!-- このアプリについて（タイトルから1タップ。ゲーム画面には何も増やさない） -->
+  <section class="screen" id="about" hidden>
+    <header class="bar">
+      <button type="button" class="ghost sm" id="aboutBack">もどる</button>
+      <h2>ABOUT</h2>
+      <span style="width:64px"></span>
+    </header>
+    <div class="doc">
+      <h3>PENGUIN SLIDE!</h3>
+      <p>ペンギンを氷の上ですべらせて、同じ色のおうちに帰すパズルゲームです。</p>
+      <dl id="opInfo"></dl>
+      <h3>プライバシーポリシー</h3>
+      <p>このアプリは、ゲームの進み具合（クリアした面・★・タイム・ヒントの使用回数・ヒント券・連続日数）を、お使いの端末の中（ブラウザの保存領域）にだけ保存します。これらの情報が運営者のサーバーに送られることはありません。</p>
+      <p>LINEのお名前・プロフィール画像・友だち一覧などは取得しません。「友だちに挑戦状をおくる」を使ったときは、LINEの送信先選択画面が開き、選んだ相手に記録のメッセージが送られます（送信はLINEの機能で行われ、運営者は内容や送り先を受け取りません）。</p>
+      <p>現在、広告の表示やアプリ内での購入はありません。導入する場合は、このページを更新してからお知らせします。</p>
+      <p>LINEミニアプリとしての利用には、LINEヤフー株式会社のプライバシーポリシーも適用されます。<br><a href="https://www.lycorp.co.jp/ja/company/privacypolicy/" target="_blank" rel="noopener">LINEヤフー プライバシーポリシー</a></p>
+      <h3>データを消すには</h3>
+      <p>端末の保存データを消すと、進み具合はすべて最初に戻ります。</p>
+      <p class="docver" id="aboutVer"></p>
+    </div>
+  </section>
+
   <!-- クリア -->
   <div class="over" id="over" hidden>
     <div class="card">
@@ -84,6 +109,9 @@
       <div class="res">
         <p class="rtime"><small>クリアタイム</small><b id="oTime">0.0秒</b><span class="nb" id="oBest" hidden>自己ベスト！</span></p>
         <p class="rrank" id="oRank"></p>
+        <p class="rstreak" id="oStreak" hidden></p>
+        <p class="rticket" id="oTicket" hidden></p>
+        <p class="rvs" id="oVs" hidden></p>
       </div>
       <div class="row">
         <button type="button" id="oNext">次へ</button>
@@ -92,7 +120,7 @@
           <button type="button" class="ghost" id="oSel">えらぶ</button>
         </div>
       </div>
-      <button type="button" class="share" id="oShare" hidden>LINEで自慢する</button>
+      <button type="button" class="share" id="oShare" hidden>友だちに挑戦状をおくる</button>
     </div>
   </div>
 </div>

@@ -30,10 +30,11 @@ export const inLine = () => !!liff?.isInClient();
 // 友だちにシェアできる環境か（LINEミニアプリ側で shareTargetPicker を有効にしておく必要あり）
 export const canShare = () => !!liff?.isApiAvailable?.('shareTargetPicker');
 
-export async function shareResult(text) {
+// query: '?st=s05&m=12&t=34500' のような、開いた人を同じ面へ直行させるための付け足し
+export async function shareResult(text, query = '') {
   if (!canShare()) return false;
   if (!liff.isLoggedIn()) { liff.login(); return false; }
-  const res = await liff.shareTargetPicker([{ type: 'text', text: `${text}\nhttps://miniapp.line.me/${LIFF_ID}` }]);
+  const res = await liff.shareTargetPicker([{ type: 'text', text: `${text}\nhttps://miniapp.line.me/${LIFF_ID}${query}` }]);
   return !!res;
 }
 

@@ -341,3 +341,46 @@ button.hintb.glow{animation:hglow2 1.2s ease-in-out infinite}
 .conf .mk{width:100%;height:100%}
 @keyframes fall{to{transform:translateY(calc(100dvh + 60px)) rotate(360deg)}}
 #play[hidden],#pick[hidden]{display:none}
+/* P5 デイリー: 未クリアの日のバッジ、作成中、クリア画面の連続日数 */
+button.daily{position:relative}
+button.daily .dot{position:absolute;top:-4px;right:-4px;width:16px;height:16px;border-radius:50%;background:#ff5d5d;box-shadow:0 0 0 3px #fff}
+button.daily.wait b{animation:blink .8s ease-in-out infinite}
+.rstreak{display:flex;flex-direction:column;align-items:center;margin-top:6px!important}
+.rstreak[hidden]{display:none}
+.rstreak b{font-size:18px;color:#ff5d5d}
+.rstreak small{font-size:12px;color:#3a6aa3}
+/* P6 挑戦状: クリア画面の勝ち負け */
+.rvs{display:flex;flex-direction:column;align-items:center;margin-top:6px!important}
+.rvs[hidden]{display:none}
+.rvs small{font-size:12px;color:#3a6aa3}
+.rvs b{font-size:17px;color:#3a6aa3}
+.rvs.win b{color:#14b85a}
+/* P9 このアプリについて */
+.ver{display:flex;flex-direction:column;align-items:center;gap:2px}
+button.link{background:none;box-shadow:none;min-height:32px;padding:4px 10px;font-size:12px;color:#fff;text-decoration:underline;font-weight:800}
+button.link:active{transform:none;box-shadow:none}
+#about .doc{flex:1;overflow-y:auto;margin-top:12px;background:#fff;border-radius:20px;padding:14px 16px 18px;box-shadow:0 5px 0 #0b3f7a;font-size:14px;line-height:1.7;-webkit-user-select:text;user-select:text}
+#about h3{font-size:16px;margin:14px 0 4px;color:#0b3f7a}
+#about h3:first-child{margin-top:0;font:400 22px "Lilita One";color:var(--b)}
+#about p{margin:0 0 8px}
+#about a{color:var(--b);font-weight:800}
+#about dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:6px 0 0;font-size:13px}
+#about dl[hidden]{display:none}
+#about dt{color:#3a6aa3;font-weight:800}
+#about dd{margin:0}
+.docver{font-size:12px;color:#3a6aa3;margin-top:14px!important}
+/* P10 ヒント券・広告の差し込み口（ADS オフの間はバナーもダミーも出ない） */
+button.hintb.ticket .hn{min-width:38px;font-size:13px;padding:0 4px}
+.rticket{margin-top:6px!important;font-weight:800;color:#a77700;background:#fff3c4;border-radius:999px;padding:2px 12px;display:inline-block}
+.rticket[hidden]{display:none}
+.banner{margin-top:8px;height:50px;border-radius:10px;background:#e6eef7;color:#6f8fb0;font-size:12px;display:flex;align-items:center;justify-content:center}
+.banner[hidden]{display:none}
+.admock{position:absolute;inset:0;z-index:50;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;color:#fff;text-align:center}
+.admock div{display:flex;flex-direction:column;gap:6px}
+/* P7 着せかえの切り替え（ステージ選択の上） */
+.wearbar{display:flex;justify-content:center;margin-top:10px}
+.wearb{display:flex;align-items:center;gap:8px;background:#fff;color:#0b2d5c;box-shadow:0 5px 0 #8cc9ec;font-size:14px;min-height:40px;padding:4px 14px}
+.wearb .wi{width:40px;height:26px}
+.wearb.on{background:#d8fff7;box-shadow:0 5px 0 #16a58d}
+.wearb:disabled{opacity:1;background:#e6eef7;color:#6f8fb0;box-shadow:0 5px 0 #b9cde3}
+.wearb:disabled .wi{filter:grayscale(1);opacity:.5}

@@ -1,0 +1,39 @@
+// 広告・課金の差し込み口（P10）。ゲーム側はここの関数だけを呼ぶ。
+// いまは ADS=false のため何もしない。?ads=mock のときだけダミーを表示して動きを試せる。
+// 本番の広告SDK（LINE/Yahoo の動画リワード・インタースティシャル・バナー）を入れるときは、この中身だけを差し替える。
+import { ADS } from './config.js';
+
+const MOCK = new URLSearchParams(location.search).get('ads') === 'mock';
+export const adsOn = () => ADS || MOCK;
+
+function mockOverlay(text, ms) {
+  return new Promise(ok => {
+    const o = document.createElement('div');
+    o.className = 'admock'; o.innerHTML = `<div><b>広告（ダミー）</b><small>${text}</small></div>`;
+    document.getElementById('app').appendChild(o);
+    setTimeout(() => { o.remove(); ok(true); }, ms);
+  });
+}
+
+// 動画リワード: 最後まで見たら true。ヒント+1 に使う。
+export async function showRewarded() {
+  if (!adsOn()) return false;
+  if (MOCK) return mockOverlay('動画を最後まで見るとヒント+1', 1500);
+  return false; // TODO: 本番SDK
+}
+
+// 割り込み広告: ステージ選択へ戻るときの1か所だけ。最初の10面のあいだと、はじめて遊んだ日は出さない。
+let lastShown = 0;
+export async function maybeInterstitial({ cleared, firstDay }) {
+  if (!adsOn() || cleared < 10 || firstDay) return false;
+  if (Date.now() - lastShown < 3 * 60e3) return false; // 3分に1回まで
+  lastShown = Date.now();
+  if (MOCK) return mockOverlay('ステージ選択へ戻るときだけ', 1200);
+  return false; // TODO: 本番SDK
+}
+
+// バナー: ステージ選択の最下部だけ。
+export function bannerSlot(el) {
+  el.hidden = !adsOn();
+  if (MOCK) el.textContent = '広告バナー（ダミー）';
+}

@@ -3,17 +3,22 @@ import * as A from './art.js';
 import * as Line from './line.js';
 import * as Snd from './audio.js';
 import * as Rank from './ranking.js';
+import * as D from './daily.js';
+import { OPERATOR } from './config.js';
+import * as M from './monetize.js';
 
-const VERSION = '0.5.0';
+const VERSION = '0.10.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
+// LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
+try { const ls = params.get('liff.state'); if (ls) new URLSearchParams(ls.replace(/^[^?]*\?/, '')).forEach((v, k) => { if (!params.has(k)) params.set(k, v); }); } catch (e) {}
 const DEV = params.has('dev');
 
 // ---------- data ----------
 let STAGES = [];
 const SAVE_KEY = 'penguin-slide-save-v1';
-let save = { stars: {}, best: {}, hints: {} };
-try { save = { stars: {}, best: {}, hints: {}, ...JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') }; } catch (e) {}
+let save = { stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 }, tickets: 0, chapAward: {}, first: '', wear: null, lastCh: 1 };
+try { save = { stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 }, tickets: 0, chapAward: {}, first: '', wear: null, lastCh: 1, ...JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') }; } catch (e) {}
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
 const starsOf = st => save.stars[st.id] || 0;
 // クリア済みの面、または1つ前をクリアした面が遊べる（面の並び替えで古いセーブのクリア済み面が鍵にならないように）
@@ -43,13 +48,19 @@ sndLabel();
 function show(name) {
   if (name !== 'game') { stopClock(); hideFinger(); }
   Snd.duck(false);
-  for (const s of ['title', 'select', 'game']) $(s).hidden = s !== name;
+  for (const s of ['title', 'select', 'game', 'about']) $(s).hidden = s !== name;
   $('over').hidden = true;
-  if (name === 'select') drawSelect();
+  if (name === 'select') { drawSelect(); M.bannerSlot($('banner')); setCh(save.lastCh || 1); }
+  if (name === 'title' || name === 'about') setCh(save.lastCh || 1);
   if (name === 'title') drawTitle();
 }
 
-$('hero').innerHTML = ['r', 'b', 'y', 'g'].map(c => `<div>${A.penguin(c)}</div>`).join('');
+// 見ている章で背景を変える（ステージ選択のスクロール）
+$('stages').addEventListener('scroll', () => {
+  const top = $('stages').getBoundingClientRect().top + 60;
+  let c = 1; $('stages').querySelectorAll('.chap').forEach(h => { if (h.getBoundingClientRect().top <= top) c = +h.dataset.ch; });
+  setCh(c);
+}, { passive: true });
 // タイトル: 未クリアの面があれば「つづきから STAGE n」で1タップでゲームへ。はじめての人は「あそぶ」で1面へ。
 const nextStage = () => STAGES.findIndex((st, i) => !starsOf(st) && unlocked(i));
 function drawTitle() {
@@ -59,7 +70,45 @@ function drawTitle() {
   $('play').innerHTML = played ? `<small id="playSub">つづきから</small><span id="playMain">STAGE ${n + 1}</span>` : '<span id="playMain">あそぶ</span>';
   $('pick').hidden = STAGES.length < 2 || !played;
   $('pick').classList.toggle('big', n < 0); // 全クリア後は「ステージをえらぶ」が主役
+  const t = D.jstDate(), done = !!save.daily[t]?.stars, k = streakNow();
+  $('daily').classList.toggle('done', done);
+  $('daily').innerHTML = `${done ? '' : '<i class="dot" aria-label="未クリア"></i>'}<b>きょうの1問</b>${k ? `<span class="fire">🔥${k}日</span>` : ''}`;
 }
+// ---------- 友だちへの挑戦状（P6）----------
+// シェアURL: ?st=<面id> または ?daily=YYYYMMDD に、相手の手数 m とタイム t(ミリ秒) を付ける
+let challenge = null; // { m, t, id }
+function readChallenge() {
+  const m = +params.get('m'), t = +params.get('t');
+  const id = params.get('st') || (params.get('daily') ? 'd' + params.get('daily') : '');
+  return m > 0 && t > 0 ? { m, t, id } : null;
+}
+const challengeFor = st => challenge && challenge.id === st.id ? challenge : null;
+const shareQuery = (st, moves, ms) => (st.daily ? `?daily=${st.daily}` : `?st=${encodeURIComponent(st.id)}`) + `&m=${moves}&t=${Math.round(ms)}`;
+
+// ---------- デイリー「きょうの1問」 ----------
+// 連続日数: きょう解いたら、前回が「きのう」なら+1、それ以外は1から。1日空いたら表示は0。
+function bumpStreak(today) {
+  const k = save.streak;
+  if (k.last === today) return;
+  k.n = k.last === D.prevDay(today) ? k.n + 1 : 1; k.last = today;
+}
+function streakNow() { const k = save.streak, t = D.jstDate(); return k.last === t || k.last === D.prevDay(t) ? k.n : 0; }
+const dailyCache = {};
+// 日付を受け取って盤面を作る（重いので Worker で。?daily=YYYYMMDD のシェアURLからも使う）
+function dailyOf(ymd) {
+  if (dailyCache[ymd]) return Promise.resolve(dailyCache[ymd]);
+  const p = worker ? new Promise(ok => { const n = ++wn; waiting.set(n, ok); worker.postMessage({ n, kind: 'daily', ymd }); }).then(st => st || D.dailyStage(ymd))
+    : Promise.resolve(D.dailyStage(ymd));
+  return p.then(st => (dailyCache[ymd] = st));
+}
+async function startDaily(ymd = D.jstDate()) {
+  const b = $('daily'); b.disabled = true; b.classList.add('wait');
+  const st = await dailyOf(ymd);
+  b.disabled = false; b.classList.remove('wait');
+  start(-1, st);
+}
+$('daily').onclick = () => startDaily();
+
 $('play').onclick = () => { const n = nextStage(); n >= 0 ? start(n) : show('select'); };
 $('pick').onclick = () => {
   show('select');
@@ -67,16 +116,52 @@ $('pick').onclick = () => {
   if (n >= 0) $('stages').children[n]?.scrollIntoView({ block: 'nearest' });
 };
 $('selBack').onclick = () => show('title');
-$('gBack').onclick = () => { if (!busy) show(STAGES.length === 1 ? 'title' : 'select'); };
+// このアプリについて
+$('aboutBtn').onclick = () => {
+  const rows = [['運営者', OPERATOR.name], ['お問い合わせ', OPERATOR.contact]].filter(r => r[1]);
+  $('opInfo').innerHTML = '';
+  for (const [k, v] of rows) { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; $('opInfo').append(dt, dd); }
+  $('opInfo').hidden = !rows.length;
+  $('aboutVer').textContent = 'バージョン ' + $('ver').textContent;
+  show('about');
+};
+$('aboutBack').onclick = () => show('title');
+$('gBack').onclick = () => { if (!busy) show(STAGES.length === 1 || CUR?.daily ? 'title' : 'select'); };
+
+// ---------- 章（10面ごと）と着せかえ ----------
+const CHAPTERS = ['こおりのはら', 'ゆきやま', 'うみのきわ'];
+const chapOf = i => Math.min(CHAPTERS.length, Math.floor(i / 10) + 1);
+const setCh = n => { document.getElementById('app').dataset.ch = n; };
+const chapStars = c => STAGES.slice((c - 1) * 10, c * 10).reduce((a, st) => a + starsOf(st), 0);
+// 着せかえ: こおりのはらで★20こ集めるとマフラー
+const WEARS = [{ id: 'muffler', name: 'マフラー', need: () => chapStars(1) >= 20, how: 'こおりのはらで★20こ' }];
+function applyWear() {
+  const w = WEARS.find(x => x.id === save.wear);
+  A.WEAR.now = w && w.need() ? w.id : null;
+  $('hero').innerHTML = ['r', 'b', 'y', 'g'].map(c => `<div>${A.penguin(c)}</div>`).join('');
+}
+function drawWear() {
+  $('wearbar').innerHTML = WEARS.map(w => {
+    const ok = w.need(), on = A.WEAR.now === w.id;
+    return `<button type="button" class="wearb${on ? ' on' : ''}" data-w="${w.id}" ${ok ? '' : 'disabled'}>${A.wearIcon(w.id)}<span>${ok ? (on ? `${w.name}をはずす` : `${w.name}をつける`) : `${w.how}でもらえる`}</span></button>`;
+  }).join('');
+}
+$('wearbar').onclick = e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  save.wear = A.WEAR.now === b.dataset.w ? null : b.dataset.w; persist(); applyWear(); drawWear();
+};
 
 function drawSelect() {
   const total = STAGES.reduce((a, st) => a + starsOf(st), 0);
   $('starTotal').textContent = `${total}/${STAGES.length * 3}`;
   const cur = STAGES.findIndex((st, i) => !starsOf(st) && unlocked(i)); // 黄色は「次に遊ぶ面」1つだけ
+  drawWear();
   $('stages').innerHTML = STAGES.map((st, i) => {
     const n = starsOf(st), open = unlocked(i);
     const cls = !open ? 'lock' : n ? 'clear' : i === cur ? 'cur' : '';
-    return `<button type="button" class="${cls}" data-i="${i}" ${open ? '' : 'disabled'} aria-label="ステージ${i + 1}">
+    const c = chapOf(i), head = i % 10 === 0 && STAGES.length > 10
+      ? `<h3 class="chap${open ? '' : ' lock'}" data-ch="${c}"><b>${c}</b>${CHAPTERS[c - 1]}<span>★ ${chapStars(c)}/${Math.min(10, STAGES.length - i) * 3}</span></h3>` : '';
+    return head + `<button type="button" class="${cls}" data-i="${i}" ${open ? '' : 'disabled'} aria-label="ステージ${i + 1}">
       ${open ? i + 1 : '🔒'}<span>${open && n ? '★'.repeat(n) + `<i>${'★'.repeat(3 - n)}</i>` : ''}</span></button>`;
   }).join('');
 }
@@ -85,7 +170,7 @@ $('stages').onclick = e => { const b = e.target.closest('button'); if (b && !b.d
 // ---------- game ----------
 const boardEl = $('board'), grid = $('grid');
 const PAD = 14; // 盤面のふち（雪のカベ／海）の太さ。css の #board の padding と合わせる
-let L = 0, s = null, hist = [], els = new Map(), sel = null, busy = false, cs = 56;
+let L = 0, CUR = null, s = null, hist = [], els = new Map(), sel = null, busy = false, cs = 56;
 
 const ARROW = { up: 0, right: 90, down: 180, left: 270 };
 const arrows = {};
@@ -120,18 +205,19 @@ const TUTORIAL = [
   '同じ色のおうちでだけ止まるよ（ちがう色は通りぬける）',
 ];
 function showIntro(st) {
-  $('bSt').textContent = st.id === 'custom' ? 'おためし' : `STAGE ${L + 1}`;
+  $('bSt').textContent = st.id === 'custom' ? 'おためし' : st.daily ? 'DAILY' : `STAGE ${L + 1}`;
   $('bName').textContent = st.name || '';
   $('bOpt').textContent = s.opt > 0 ? s.opt : '?';
   const b = save.best[st.id];
   $('bBest').hidden = !b; $('bBest').textContent = b ? `最速 ${Rank.fmt(b)}` : '';
-  const rule = st.id !== 'custom' && TUTORIAL[L] || (s.sea ? EDGE_TIP.sea : '');
+  const ch = challengeFor(st);
+  const rule = ch ? `🏁 ともだちの記録 ${ch.m}手・${Rank.fmt(ch.t)} に挑戦！` : L >= 0 && st.id !== 'custom' && TUTORIAL[L] || (s.sea ? EDGE_TIP.sea : '');
   $('bRule').textContent = rule; $('bRule').classList.toggle('sea', s.sea && rule === EDGE_TIP.sea);
   const band = $('band'); band.classList.remove('in'); void band.offsetWidth; band.classList.add('in');
   Snd.play('ready');
   setTimeout(pulseNests, 300);
   if (L === 0 && !save.tut && st.id !== 'custom') showFinger();
-  if (s.pens.length >= 3 && Hints.left(st)) setTimeout(() => { if (STAGES[L] === st) ensurePlan(); }, 800); // 重い面は先に答えを用意しておく
+  if (s.pens.length >= 3 && Hints.left(st)) setTimeout(() => { if (CUR === st) ensurePlan(); }, 800); // 重い面は先に答えを用意しておく
 }
 // 1面だけ: 正解の最初の1手を指アイコンで見せる。最初の操作で消える。
 let fingerEl = null;
@@ -153,16 +239,19 @@ function pulseNests() {
   all.forEach(e => e.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 420, delay: 80, easing: 'ease-out' }));
 }
 
-function start(i) {
-  L = i; show('game');
-  const st = STAGES[i];
+// i: 面番号。デイリーなど一覧にない面は stage を渡す（このとき L は -1）
+function start(i, stage) {
+  const st = stage || STAGES[i];
+  L = stage ? -1 : i; CUR = st; show('game');
+  if (L >= 0) { save.lastCh = chapOf(L); persist(); }
+  setCh(L >= 0 ? chapOf(L) : save.lastCh || 1);
   s = E.load(st);
   if (st.opt == null) st.opt = E.solve(st); // 開発中にoptを書いていないマップでも遊べるように
   s.opt = st.opt;
-  hist = []; sel = null; busy = false; queue = []; hintPlan = null; planning = null; clearHint(); $('hb').classList.remove('glow');
+  hist = []; sel = null; busy = false; queue = []; Hints.reset(); hintPlan = null; planning = null; clearHint(); $('hb').classList.remove('glow');
   resetClock();
   $('over').hidden = true;
-  $('lvn').textContent = st.id === 'custom' ? '?' : i + 1;
+  $('lvn').textContent = st.id === 'custom' ? '?' : st.daily ? D.label(st.daily) : i + 1;
   $('hint').textContent = s.sea ? 'ペンギンをスワイプ。🌊はしは海に注意' : 'ペンギンをスワイプ。タップすると矢印が出ます';
   hideFinger();
   boardEl.classList.toggle('sea', s.sea);
@@ -213,19 +302,32 @@ function hud() {
   $('op').textContent = s.opt > 0 ? s.opt : '-';
   $('mv').parentElement.classList.toggle('over', s.opt > 0 && s.moves > s.opt);
   $('ud').disabled = !hist.length;
-  const st = STAGES[L], left = st ? Hints.left(st) : 0;
-  $('hn').textContent = left; $('hb').classList.toggle('zero', !left);
+  const st = CUR, free = st ? Hints.free(st) : 0, left = st ? Hints.left(st) : 0;
+  $('hn').textContent = free ? free : left ? '🎟' + left : '0';
+  $('hb').classList.toggle('zero', !left); $('hb').classList.toggle('ticket', !free && !!left);
 }
-$('rs').onclick = () => { if (busy) return; const keep = elapsed(), was = keep > 0; start(L); clock.acc = keep; if (was) startClock(); }; // 最初からでもタイムは続く
+$('rs').onclick = () => { if (busy) return; const keep = elapsed(), was = keep > 0; start(L, L < 0 ? CUR : undefined); clock.acc = keep; if (was) startClock(); }; // 最初からでもタイムは続く
 $('ud').onclick = () => { if (busy || !hist.length) return; clearHint(); s = hist.pop(); sel = null; Snd.play('undo'); place(); markHomes(); hud(); showArrows(); afterMove(); };
 
 // ---------- ヒント「次の一手」 ----------
 // 回数の数え方はここ1か所。あとで「広告を見て+1」「ヒント券」に差し替えるときは Hints だけを変える。
+// 無料ヒントは「挑戦ごとに3回」（もう一度・最初から・次の面で3回に戻る）。きょうの1問だけは「その日の1問につき3回」で、日付キーで保存。
+// 4回目からは「ヒント券」(save.tickets) を1枚使う。券は章クリアで+3、きょうの1問で+1。
 const Hints = {
   PER_STAGE: 3,
-  left(st) { return Math.max(0, this.PER_STAGE - (save.hints[st.id] || 0)); },
-  use(st) { if (!this.left(st)) return false; if (st.id !== 'custom') { save.hints[st.id] = (save.hints[st.id] || 0) + 1; persist(); } else this.custom = (this.custom || 0) + 1; return true; },
-  add(st, n = 1) { save.hints[st.id] = Math.max(0, (save.hints[st.id] || 0) - n); persist(); hud(); }, // 広告視聴などで回数を戻す口
+  used: 0, // 今の挑戦で使った無料ヒント（start() で 0 に戻す）
+  usedOf(st) { return st.daily ? (save.daily[st.daily]?.hints || 0) : this.used; },
+  free(st) { return Math.max(0, this.PER_STAGE - this.usedOf(st)); },
+  left(st) { return this.free(st) + (save.tickets || 0); },
+  use(st) {
+    if (this.free(st)) { if (st.daily) { const d = (save.daily[st.daily] ||= {}); d.hints = (d.hints || 0) + 1; } else this.used++; }
+    else if (save.tickets > 0) save.tickets--;
+    else return false;
+    persist();
+    return true;
+  },
+  reset() { this.used = 0; },
+  addTickets(n) { save.tickets = (save.tickets || 0) + n; persist(); hud(); }, // 広告視聴・購入などで券を足す口
 };
 const DIR_MARK = { up: '↑', right: '→', down: '↓', left: '←' };
 const DIR_V = { up: [0, -1], right: [1, 0], down: [0, 1], left: [-1, 0] };
@@ -245,7 +347,7 @@ let worker = null, wn = 0;
 const waiting = new Map();
 try {
   worker = new Worker(new URL('./solver-worker.js', import.meta.url), { type: 'module' });
-  worker.onmessage = e => { waiting.get(e.data.n)?.(e.data.path); waiting.delete(e.data.n); };
+  worker.onmessage = e => { waiting.get(e.data.n)?.(e.data.stage ?? e.data.path); waiting.delete(e.data.n); };
   worker.onerror = () => { worker = null; waiting.forEach(f => f(undefined)); waiting.clear(); };
 } catch (e) { worker = null; }
 function solveAsync(state) {
@@ -273,9 +375,12 @@ function ensurePlan() {
 }
 async function showHint() {
   if (busy || E.won(s) || !$('over').hidden) return;
-  const st = STAGES[L];
+  const st = CUR;
   clearHint();
-  if (!Hints.left(st)) { hintMsg('このステージのヒントは使い切ったよ'); return; }
+  if (!Hints.left(st)) {
+    if (M.adsOn()) { if (await M.showRewarded()) { Hints.addTickets(1); hintMsg('ヒント券を1枚もらったよ！もう一度押してね'); } return; }
+    hintMsg('ヒント券がないよ。章クリアやきょうの1問でもらえるよ'); return;
+  }
   const k = posKey(s), stage = L;
   $('hb').classList.add('thinking');
   const m = await ensurePlan();
@@ -301,7 +406,7 @@ function stuck() {
 // 手数が最短+3を超えたら💡を軽く光らせ、裏で「まだ解けるか」を調べる
 function afterMove() {
   const over = s.opt > 0 && s.moves > s.opt + 3 && !E.won(s);
-  $('hb').classList.toggle('glow', over && Hints.left(STAGES[L]) > 0);
+  $('hb').classList.toggle('glow', over && Hints.left(CUR) > 0);
   if (over) { const k = posKey(s); ensurePlan().then(m => { if (m === null && posKey(s) === k && !busy) stuck(); }); }
 }
 
@@ -448,25 +553,41 @@ async function end() {
   stopClock();
   const ms = elapsed();
   $('tm').textContent = (ms / 1000).toFixed(1);
-  const st = STAGES[L];
+  const st = CUR, daily = !!st.daily;
+  let earned = 0; // もらったヒント券
   const n = s.opt > 0 ? E.stars(s.moves, s.opt) : 3;
   await wait(250);
   $('ost').innerHTML = [0, 1, 2].map(k => `<i class="${k < n ? 'on' : ''}">★</i>`).join('');
   $('opp').textContent = s.moves <= s.opt ? `最短の ${s.moves}手でクリア！` : `${s.moves}手でクリア（最短は ${s.opt}手）`;
   $('oTime').textContent = Rank.fmt(ms);
   const custom = st.id === 'custom';
-  const prev = save.best[st.id];
+  const dsave = daily ? (save.daily[st.daily] ||= {}) : null; // デイリーは日付キーで別に保存（ステージ解放には影響しない）
+  const prev = daily ? dsave.best : save.best[st.id];
   const isBest = !custom && (!prev || ms < prev);
   $('oBest').hidden = !isBest || !prev; // 初回は「自己ベスト！」を出さない
-  if (!custom) {
+  $('oStreak').hidden = !daily;
+  if (daily) {
+    if (n > (dsave.stars || 0)) dsave.stars = n;
+    if (isBest) dsave.best = Math.round(ms);
+    if (st.daily === D.jstDate()) { if (save.streak.last !== st.daily) earned += 1; bumpStreak(st.daily); }
+    $('oStreak').innerHTML = `<b>🔥${streakNow()}日連続</b><small>あしたもまってるよ</small>`;
+    persist();
+  } else if (!custom) {
     if (n > starsOf(st)) save.stars[st.id] = n;
     if (isBest) save.best[st.id] = Math.round(ms);
     persist();
   }
-  const next = L < STAGES.length - 1;
+  // 章（10面ごと）を全部クリアした最初の1回: ヒント券+3
+  if (L >= 0 && !custom) {
+    const c = Math.floor(L / 10), chap = STAGES.slice(c * 10, c * 10 + 10);
+    if (chap.length === 10 && chap.every(x => starsOf(x)) && !save.chapAward[c]) { save.chapAward[c] = 1; earned += 3; }
+  }
+  if (earned) { save.tickets = (save.tickets || 0) + earned; persist(); }
+  $('oTicket').hidden = !earned; $('oTicket').textContent = `🎟 ヒント券 +${earned}`;
+  const next = L >= 0 && L < STAGES.length - 1;
   $('oNext').hidden = !next;
   // 全面クリアした瞬間（最終面のクリアで全部そろったとき）: お祝いカード
-  const total = STAGES.reduce((a, x) => a + starsOf(x), 0), all = !custom && !next && STAGES.every(x => starsOf(x));
+  const total = STAGES.reduce((a, x) => a + starsOf(x), 0), all = !custom && !daily && !next && STAGES.every(x => starsOf(x));
   $('over').classList.toggle('all', all);
   $('over').querySelectorAll('.conf').forEach(c => c.remove());
   $('over').querySelector('h2').textContent = all ? 'ALL CLEAR!' : 'HOME SWEET HOME!';
@@ -482,7 +603,15 @@ async function end() {
   const rk = $('oRank');
   rk.className = 'rrank'; rk.textContent = '';
   let shareRank = '';
-  $('oShare').onclick = () => Line.shareResult(`🐧 PENGUIN SLIDE! ステージ${L + 1}を${s.moves}手・${Rank.fmt(ms)}でクリア ${'★'.repeat(n)}${shareRank}`);
+  const ch = challengeFor(st);
+  $('oVs').hidden = !ch;
+  if (ch) {
+    const win = s.moves < ch.m || (s.moves === ch.m && ms < ch.t);
+    $('oVs').innerHTML = `<small>ともだち ${ch.m}手・${Rank.fmt(ch.t)}</small><b>${win ? 'あなたの勝ち！🎉' : s.moves === ch.m && Math.round(ms) === ch.t ? 'ひきわけ！' : 'おしい！もう一度？'}</b>`;
+    $('oVs').classList.toggle('win', win);
+  }
+  const where = daily ? `きょうの1問(${D.label(st.daily)})` : `ステージ${L + 1}`;
+  $('oShare').onclick = () => Line.shareResult(`🐧 PENGUIN SLIDE! ${where}を${s.moves}手・${Rank.fmt(ms)}でクリア ${'★'.repeat(n)}${shareRank}\nこの記録に挑戦してね！`, custom ? '' : shareQuery(st, s.moves, ms));
   $('over').hidden = false;
   Snd.play('clear'); Snd.duck(true);
   if (isBest && prev) setTimeout(() => Snd.play('best'), 700);
@@ -499,9 +628,16 @@ async function end() {
     rk.classList.add('in');
   }
 }
-$('oRetry').onclick = () => start(L);
+$('oRetry').onclick = () => start(L, L < 0 ? CUR : undefined);
 $('oNext').onclick = () => $('over').classList.contains('all') ? show('select') : start(L + 1);
-$('oSel').onclick = () => show(STAGES.length > 1 ? 'select' : 'title');
+// 割り込み広告はステージ選択へ戻るこの1か所だけ（ADS オフの間は何もしない）
+async function toSelectWithAd() {
+  await M.maybeInterstitial({ cleared: STAGES.filter(x => starsOf(x)).length, firstDay: save.first === D.jstDate() });
+}
+$('oSel').onclick = async () => {
+  if (CUR?.daily || STAGES.length < 2) return show('title');
+  await toSelectWithAd(); show('select');
+};
 
 // ---------- boot ----------
 // LIFF の読み込み（LINEのサーバー）を待たずに遊べるようにする。LIFF はシェアとバージョン表示にしか使わない。
@@ -514,7 +650,14 @@ Line.initLine().then(line => { $('ver').textContent = verText(line); });
   catch (e) { console.warn('[stages] load failed', e); $('play').textContent = '読み込みに失敗'; return; }
   $('play').disabled = false;
   Snd.bgm(true);
+  if (!save.first) { save.first = D.jstDate(); persist(); }
+  applyWear(); setCh(save.lastCh || 1);
   drawTitle();
   if (params.has('map')) start(0);
+  else if (D.isYmd(params.get('daily'))) { challenge = readChallenge(); startDaily(params.get('daily')); }
+  else if (params.get('st')) {
+    const i = STAGES.findIndex(st => st.id === params.get('st'));
+    if (i >= 0) { challenge = readChallenge(); start(i); }
+  }
   window.PS = { E, STAGES, start, save, reset: () => { localStorage.removeItem(SAVE_KEY); location.reload(); } }; // コンソールからいじる用
 })();
