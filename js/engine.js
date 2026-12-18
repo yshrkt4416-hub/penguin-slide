@@ -16,6 +16,8 @@ export const TILES = {
   '#': { solid: true },
   '.': {},
   r: { nest: 'r' }, b: { nest: 'b' }, y: { nest: 'y' }, g: { nest: 'g' },
+  // 割れる氷: ペンギンが通りすぎる（または離れる）たびに x → z → _（穴）。穴に入ると落ちる（海と同じく1手ムダ）。
+  x: { crack: 'z' }, z: { crack: '_' }, _: { hole: true },
   // Example for later (not used by any stage yet):
   // 'x': { onEnter: (s, p, r, j) => ... }   // cracked ice, fish, etc.
 };
@@ -41,7 +43,7 @@ export function load(stage) {
     }
   });
   // dyn: the board itself can change (gimmick tiles), so the solver must remember it too.
-  const dyn = t.flat().some(ch => TILES[ch].onEnter);
+  const dyn = t.flat().some(ch => TILES[ch].onEnter || TILES[ch].crack || TILES[ch].hole);
   return { t, R, C, pens, moves: 0, opt: stage.opt ?? 0, extra: {}, dyn, sea: stage.edge === 'sea' };
 }
 
@@ -68,12 +70,15 @@ export function slide(s, id, dir) {
     }
     const tile = TILES[s.t[nr][nj]];
     if (tile.solid || penAt(s, nr, nj)) break;
+    if (tile.hole) { s.moves++; return { id, cells: [...cells, [nr, nj]], fall: true, hole: true }; }
     const ev = tile.onEnter?.(s, p, nr, nj);
     if (ev === 'block') break;
     r = nr; j = nj; cells.push([r, j]);
     if (tile.nest === p.c || ev === 'stop') break;
   }
   if (!cells.length) return null;
+  // 通りすぎたマス（出発マスと途中のマス）にひびを入れる
+  for (const [cr, cj] of [[p.r, p.j], ...cells.slice(0, -1)]) { const nx = TILES[s.t[cr][cj]].crack; if (nx) s.t[cr][cj] = nx; }
   p.r = r; p.j = j;
   p.home = TILES[s.t[r][j]].nest === p.c;
   s.moves++;
@@ -85,7 +90,9 @@ const key = s => s.pens.map(p => p.r + ',' + p.j).join(';') + (s.dyn ? '|' + JSO
 
 // Shortest solution from state s0 (not mutated): [{id, dir}, ...] ([] if already won), or null if unsolvable / too big.
 export function solveState(s0, cap = 400000) {
-  if (!s0.dyn && s0.R * s0.C <= 256 && s0.pens.length <= 6) return fastSolve(s0, cap);
+  const fastOk = !s0.t.flat().some(ch => TILES[ch].onEnter) && !Object.keys(s0.extra || {}).length
+    && s0.R * s0.C <= 256 && s0.pens.length <= 4 && s0.t.flat().filter(ch => ch in LEVEL).length <= 12;
+  if (fastOk) return fastSolve(s0, cap);
   const start = clone(s0);
   const seen = new Map([[key(start), null]]); // key -> [parentKey, move]
   let fr = [start];
@@ -110,17 +117,24 @@ export function solveState(s0, cap = 400000) {
   return null;
 }
 
-// Same search for boards without gimmick tiles: positions packed into one number, no object cloning.
+// Same search, packed into one number per state, for boards whose only changing tiles are cracking ice (x z _).
+// State = pen positions (base 256) + crack level of each crack cell (base 3: 0=x 1=z 2=hole).
+const LEVEL = { x: 0, z: 1, _: 2 };
 function fastSolve(s0, cap) {
   const { R, C, t, sea } = s0, N = s0.pens.length, ids = s0.pens.map(p => p.id);
-  const solid = t.flat().map(ch => !!TILES[ch].solid), nest = t.flat().map(ch => TILES[ch].nest);
+  const flat = t.flat();
+  const solid = flat.map(ch => !!TILES[ch].solid), nest = flat.map(ch => TILES[ch].nest);
+  const crackAt = new Map(); flat.forEach((ch, q) => { if (ch in LEVEL) crackAt.set(q, crackAt.size); });
+  const K = crackAt.size;
   const col = s0.pens.map(p => p.c);
-  const enc = a => { let k = 0; for (let i = 0; i < N; i++) k = k * 256 + a[i]; return k; };
+  const enc = a => { let k = 0; for (let i = 0; i < N; i++) k = k * 256 + a[i]; for (let i = N; i < N + K; i++) k = k * 3 + a[i]; return k; };
   const dirs = Object.entries(DIRS);
-  const startPos = s0.pens.map(p => p.r * C + p.j);
-  const done = a => a.every((q, i) => nest[q] === col[i]);
-  const seen = new Map([[enc(startPos), -1]]), mv = new Map();
-  let fr = [startPos];
+  const start = [...s0.pens.map(p => p.r * C + p.j), ...[...crackAt.keys()].map(q => LEVEL[flat[q]])];
+  const done = a => { for (let i = 0; i < N; i++) if (nest[a[i]] !== col[i]) return false; return true; };
+  const occupied = (a, q) => { for (let i = 0; i < N; i++) if (a[i] === q) return true; return false; };
+  const crack = (b, q) => { const k = crackAt.get(q); if (k !== undefined && b[N + k] < 2) b[N + k]++; };
+  const seen = new Map([[enc(start), -1]]), mv = new Map();
+  let fr = [start];
   while (fr.length) {
     const nx = [];
     for (const a of fr) {
@@ -132,17 +146,22 @@ function fastSolve(s0, cap) {
       for (let i = 0; i < N; i++) {
         if (nest[a[i]] === col[i]) continue; // already home
         for (const [dir, [dr, dc]] of dirs) {
-          let r = Math.floor(a[i] / C), j = a[i] % C, moved = false, off = false;
+          let r = Math.floor(a[i] / C), j = a[i] % C, fall = false;
+          const path = [];
           for (;;) {
             const nr = r + dr, nj = j + dc;
-            if (nr < 0 || nj < 0 || nr >= R || nj >= C) { off = sea; break; }
+            if (nr < 0 || nj < 0 || nr >= R || nj >= C) { fall = sea; break; }
             const q = nr * C + nj;
-            if (solid[q] || a.includes(q)) break;
-            r = nr; j = nj; moved = true;
+            if (solid[q] || occupied(a, q)) break;
+            const k = crackAt.get(q);
+            if (k !== undefined && a[N + k] === 2) { fall = true; break; } // hole
+            r = nr; j = nj; path.push(q);
             if (nest[q] === col[i]) break;
           }
-          if (!moved || off) continue;
-          const b = a.slice(); b[i] = r * C + j;
+          if (!path.length || fall) continue;
+          const b = a.slice();
+          crack(b, a[i]); for (let x = 0; x < path.length - 1; x++) crack(b, path[x]);
+          b[i] = r * C + j;
           const kb = enc(b);
           if (seen.has(kb)) continue;
           seen.set(kb, ka); mv.set(kb, { id: ids[i], dir }); nx.push(b);

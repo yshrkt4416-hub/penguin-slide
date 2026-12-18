@@ -7,7 +7,7 @@ import * as D from './daily.js';
 import { OPERATOR } from './config.js';
 import * as M from './monetize.js';
 
-const VERSION = '0.11.0';
+const VERSION = '0.12.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -50,17 +50,23 @@ function show(name) {
   Snd.duck(false);
   for (const s of ['title', 'select', 'game', 'about']) $(s).hidden = s !== name;
   $('over').hidden = true;
-  if (name === 'select') { drawSelect(); M.bannerSlot($('banner')); setCh(save.lastCh || 1); }
+  if (name === 'select') {
+    drawSelect(); M.bannerSlot($('banner'));
+    if (L >= 0 && CUR) $('stages').querySelector(`button[data-i="${L}"]`)?.scrollIntoView({ block: 'center' }); // 遊んでいた面のあたりを見せる
+    chOfScroll();
+  }
   if (name === 'title' || name === 'about') setCh(save.lastCh || 1);
   if (name === 'title') { drawTitle(); drawTitleGoal(); }
 }
 
 // 見ている章で背景を変える（ステージ選択のスクロール）
-$('stages').addEventListener('scroll', () => {
-  const top = $('stages').getBoundingClientRect().top + 60;
+function chOfScroll() {
+  if ($('select').hidden) return; // ゲーム中に遅れて来たスクロールで背景が変わらないように
+  const r = $('stages').getBoundingClientRect(), top = r.top + Math.min(160, r.height * .35);
   let c = 1; $('stages').querySelectorAll('.chap').forEach(h => { if (h.getBoundingClientRect().top <= top) c = +h.dataset.ch; });
   setCh(c);
-}, { passive: true });
+}
+$('stages').addEventListener('scroll', chOfScroll, { passive: true });
 // タイトル: 未クリアの面があれば「つづきから STAGE n」で1タップでゲームへ。はじめての人は「あそぶ」で1面へ。
 const nextStage = () => STAGES.findIndex((st, i) => !starsOf(st) && unlocked(i));
 function drawTitle() {
@@ -124,7 +130,7 @@ $('play').onclick = () => { const n = nextStage(); n >= 0 ? start(n) : show('sel
 $('pick').onclick = () => {
   show('select');
   const n = nextStage();
-  if (n >= 0) $('stages').children[n]?.scrollIntoView({ block: 'nearest' });
+  if (n >= 0) { $('stages').querySelector(`button[data-i="${n}"]`)?.scrollIntoView({ block: 'center' }); chOfScroll(); }
 };
 $('selBack').onclick = () => show('title');
 // このアプリについて
@@ -140,7 +146,7 @@ $('aboutBack').onclick = () => show('title');
 $('gBack').onclick = () => { if (!busy) show(STAGES.length === 1 || CUR?.daily ? 'title' : 'select'); };
 
 // ---------- 章（10面ごと）と着せかえ ----------
-const CHAPTERS = ['こおりのはら', 'ゆきやま', 'うみのきわ'];
+const CHAPTERS = ['こおりのはら', 'ゆきやま', 'うみのきわ', 'ひびわれこおり'];
 const chapOf = i => Math.min(CHAPTERS.length, Math.floor(i / 10) + 1);
 const setCh = n => { document.getElementById('app').dataset.ch = n; };
 const chapStars = c => STAGES.slice((c - 1) * 10, c * 10).reduce((a, st) => a + starsOf(st), 0);
@@ -161,11 +167,12 @@ function drawTitleGoal() {
 }
 function toggleWear(id) { save.wear = A.WEAR.now === id ? null : id; save.wearNew = false; persist(); applyWear(); drawWear(); drawTitleGoal(); }
 $('ward').onclick = () => toggleWear(WEARS[0].id);
+// P13 ステージ選択の上の目標帯: 「マフラーまで あと★n」とゲージ。届いたら「つける／はずす」
 function drawWear() {
-  $('wearbar').innerHTML = WEARS.map(w => {
-    const ok = w.need(), on = A.WEAR.now === w.id;
-    return `<button type="button" class="wearb${on ? ' on' : ''}${ok && save.wearNew ? ' new' : ''}" data-w="${w.id}" ${ok ? '' : 'disabled'}>${A.wearIcon(w.id)}<span>${ok ? (on ? `${w.name}をはずす` : `${w.name}をつける`) : `${w.how}でもらえる`}</span></button>`;
-  }).join('');
+  const w = WEARS[0], have = chapStars(1), ok = w.need(), on = A.WEAR.now === w.id;
+  $('wearbar').innerHTML = ok
+    ? `<div class="goal got"><span class="gi">${A.wearIcon(w.id)}</span><p><b>${w.name}</b>${on ? 'をつけているよ' : 'をゲットしたよ'}</p><button type="button" class="gget${save.wearNew ? ' new' : ''}" data-w="${w.id}">${on ? 'はずす' : 'つける'}</button></div>`
+    : `<div class="goal"><span class="gi">${A.wearIcon(w.id)}</span><p><b>${w.name}</b>まで あと<em>★${20 - have}</em><br><small>こおりのはら（1〜10面）で★20</small></p><i class="gbar"><i style="width:${Math.round(have / 20 * 100)}%"></i></i></div>`;
 }
 $('wearbar').onclick = e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
@@ -182,7 +189,8 @@ function drawSelect() {
     const cls = !open ? 'lock' : n ? 'clear' : i === cur ? 'cur' : '';
     const c = chapOf(i), head = i % 10 === 0 && STAGES.length > 10
       ? `<h3 class="chap${open ? '' : ' lock'}" data-ch="${c}"><b>${c}</b>${CHAPTERS[c - 1]}<span>★ ${chapStars(c)}/${Math.min(10, STAGES.length - i) * 3}</span></h3>` : '';
-    return head + `<button type="button" class="${cls}" data-i="${i}" ${open ? '' : 'disabled'} aria-label="ステージ${i + 1}">
+    const chal = open && n > 0 && n < 3 ? ' chal' : '';
+    return head + `<button type="button" class="${cls}${chal}" data-i="${i}" ${open ? '' : 'disabled'} aria-label="ステージ${i + 1}${chal ? '（★3にちょうせん）' : ''}">
       ${open ? i + 1 : '🔒'}<span>${open && n ? '★'.repeat(n) + `<i>${'★'.repeat(3 - n)}</i>` : ''}</span></button>`;
   }).join('');
 }
@@ -233,9 +241,10 @@ function showIntro(st) {
   $('bBest').hidden = !b; $('bBest').textContent = b ? `最速 ${Rank.fmt(b)}` : '';
   const ch = challengeFor(st);
   const kb = save.streak.best || 0;
-  if (st.daily && !ch && kb > 1) { $('bRule').classList.remove('sea'); }
-  const rule = ch ? `🏁 ともだちの記録 ${ch.m}手・${Rank.fmt(ch.t)} に挑戦！` : L >= 0 && st.id !== 'custom' && TUTORIAL[L] || (s.sea ? EDGE_TIP.sea : st.daily && kb > 1 ? `🔥 さいこう記録 ${kb}日連続` : '');
-  $('bRule').textContent = rule; $('bRule').classList.toggle('sea', s.sea && rule === EDGE_TIP.sea);
+  const iceTip = s.t.flat().some(t => t === 'x' || t === 'z') ? `🧊 ひびの氷は2回通ると穴になるよ<span class="cks">${[2, 1, 0].map(A.crack).join('')}</span>` : '';
+  const rule = ch ? `🏁 ともだちの記録 ${ch.m}手・${Rank.fmt(ch.t)} に挑戦！` : L >= 0 && st.id !== 'custom' && TUTORIAL[L] || iceTip || (s.sea ? EDGE_TIP.sea : st.daily && kb > 1 ? `🔥 さいこう記録 ${kb}日連続` : '');
+  if (rule && rule === iceTip) $('bRule').innerHTML = rule; else $('bRule').textContent = rule; // 氷の見本だけ絵を入れる
+  $('bRule').classList.toggle('sea', s.sea && rule === EDGE_TIP.sea);
   const band = $('band'); band.classList.remove('in'); void band.offsetWidth; band.classList.add('in');
   Snd.play('ready');
   setTimeout(pulseNests, 300);
@@ -291,7 +300,7 @@ function start(i, stage) {
     e.addEventListener('pointerdown', ev => down(ev, p.id));
     boardEl.appendChild(e); els.set(p.id, e);
   }
-  layout(); hud(); markHomes();
+  layout(); hud(); markHomes(); paintIce();
   showIntro(st);
 }
 
@@ -315,6 +324,20 @@ function place() {
     e.classList.toggle('home', p.home); e.classList.toggle('sel', sel === p.id);
   }
 }
+// 割れる氷の見た目（x=ひび, z=割れそう, _=穴）を今の盤面に合わせる（戻すにも対応）
+// 絵の段階 hp: x=2(ひび) z=1(割れそう) _=0(穴)。変わったマスには .hit を付けてぷるっとさせる。
+const HP = { x: 2, z: 1, _: 0 };
+function paintIce() {
+  if (!s.dyn) return;
+  s.t.forEach((row, r) => row.forEach((t, j) => {
+    if (!(t in HP)) return;
+    const c = cellEl(r, j), hp = String(HP[t]);
+    if (c.dataset.hp === hp) return;
+    const hit = c.dataset.hp != null;
+    c.classList.add('crack'); c.dataset.hp = hp; c.innerHTML = A.crack(HP[t]);
+    if (hit) { c.classList.remove('hit'); void c.offsetWidth; c.classList.add('hit'); }
+  }));
+}
 // おうちに帰ったペンギンのマスを「うまった」見た目にする（戻すにも対応）
 function markHomes() {
   grid.querySelectorAll('.cell.done').forEach(c => c.classList.remove('done'));
@@ -330,7 +353,7 @@ function hud() {
   $('hb').classList.toggle('zero', !left); $('hb').classList.toggle('ticket', !free && !!left);
 }
 $('rs').onclick = () => { if (busy) return; const keep = elapsed(), was = keep > 0; start(L, L < 0 ? CUR : undefined); clock.acc = keep; if (was) startClock(); }; // 最初からでもタイムは続く
-$('ud').onclick = () => { if (busy || !hist.length) return; clearHint(); s = hist.pop(); sel = null; Snd.play('undo'); place(); markHomes(); hud(); showArrows(); afterMove(); };
+$('ud').onclick = () => { if (busy || !hist.length) return; clearHint(); s = hist.pop(); sel = null; Snd.play('undo'); place(); markHomes(); paintIce(); hud(); showArrows(); afterMove(); };
 
 // ---------- ヒント「次の一手」 ----------
 // 回数の数え方はここ1か所。あとで「広告を見て+1」「ヒント券」に差し替えるときは Hints だけを変える。
@@ -523,15 +546,16 @@ async function go(id, dir) {
     e.animate([{ transform: 'none' }, { transform: `translate(${dc * 6}px,${dr * 6}px)` }, { transform: 'none' }], { duration: 160 });
     return;
   }
-  hist.push(before); busy = true; showArrows();
+  hist.push(before); busy = true; showArrows(); paintIce();
   const p0 = before.pens.find(q => q.id === id);
   const pts = [pos(p0.r, p0.j), ...r.cells.map(c => pos(...c))];
   Snd.play('slide', r.cells.length + (r.fall ? 1 : 0));
 
   if (r.fall) {
     // 海に落ちる: はしの外まで滑って沈み、元の場所に泳いで戻る（1手はカウント）
-    const last = pts[pts.length - 1], off = { x: last.x + dc * cs * .9, y: last.y + dr * cs * .9 };
-    await e.animate([...pts, off].map(p => ({ left: p.x + 'px', top: p.y + 'px' })),
+    // 穴（割れた氷）に落ちるときは、その穴のマスで沈む
+    const last = pts[pts.length - 1], off = r.hole ? last : { x: last.x + dc * cs * .9, y: last.y + dr * cs * .9 };
+    await e.animate([...pts, ...(r.hole ? [] : [off])].map(p => ({ left: p.x + 'px', top: p.y + 'px' })),
       { duration: sp(70 * (r.cells.length + 1) + 90), easing: 'cubic-bezier(.3,.1,.5,1)' }).finished;
     put(e, off);
     Snd.play('fall'); vib([30, 30, 60]);
@@ -631,6 +655,7 @@ async function end() {
   $('oNext').hidden = !next && !all && !daily;
   $('oNext').textContent = all ? '★をあつめなおす' : daily ? (ns >= 0 ? `つづきの STAGE ${ns + 1} へ` : 'ステージをえらぶ') : '次へ';
   $('oSel').textContent = daily ? 'もどる' : 'えらぶ';
+  $('oNext').classList.toggle('long', daily);
   $('oShare').hidden = !Line.canShare();
   const rk = $('oRank');
   rk.className = 'rrank'; rk.textContent = '';
