@@ -1,36 +1,54 @@
 // 見た目（SVG）。Canvaの静止画に差し替えるときは、ART に画像パスを入れる。
 //   例: ART.penguin = c => `assets/penguin-${c}.png`
+// 色ごとに「体の色」と「マーク」をそろえて、ペンギンとおうちの対応がひと目でわかるようにしている。
+//   r=ピンク♥  b=青◆  y=黄★  g=オレンジ●
 export const COL = { r: '#ff4f8b', b: '#2f8cff', y: '#ffc61a', g: '#ff7a2e' };
 export const DK = { r: '#c2195a', b: '#155fc2', y: '#d39a00', g: '#d0520f' };
+export const LT = { r: '#ffd3e3', b: '#cfe4ff', y: '#fff0b8', g: '#ffdcc6' };
+export const NAME = { r: 'ピンク', b: 'あお', y: 'きいろ', g: 'オレンジ' };
 export const ART = { penguin: null, home: null };
+
+// 20x20 の枠に収まるマーク
+const MARK = {
+  r: 'M10 17.5 L3 10.5 C0.5 8 1.5 3.5 5.5 3.2 C7.5 3 9 4.3 10 6 C11 4.3 12.5 3 14.5 3.2 C18.5 3.5 19.5 8 17 10.5Z',
+  b: 'M10 1.5 L18.5 10 L10 18.5 L1.5 10Z',
+  y: 'M10 1 L12.6 7.2 L19.3 7.6 L14.1 11.9 L15.8 18.5 L10 14.8 L4.2 18.5 L5.9 11.9 L0.7 7.6 L7.4 7.2Z',
+  g: 'M10 2 A8 8 0 1 1 9.99 2Z',
+};
+// x,y を中心に大きさ size でマークを描く
+export const mark = (c, x, y, size, fill) =>
+  `<path d="${MARK[c]}" fill="${fill}" transform="translate(${x - size / 2} ${y - size / 2}) scale(${size / 20})"/>`;
+export const markSvg = (c, fill = COL[c]) => `<svg viewBox="0 0 20 20" class="mk">${mark(c, 10, 10, 20, fill)}</svg>`;
 
 export function penguin(c) {
   if (ART.penguin) return `<img src="${ART.penguin(c)}" alt="" draggable="false">`;
   return `<svg viewBox="0 0 100 100">
   <ellipse cx="50" cy="93" rx="26" ry="6" fill="rgba(10,60,120,.22)"/>
-  <ellipse cx="36" cy="90" rx="9" ry="5" fill="#ff9d1c"/><ellipse cx="64" cy="90" rx="9" ry="5" fill="#ff9d1c"/>
-  <path d="M50 12 C76 12 82 40 80 62 C78 84 66 92 50 92 C34 92 22 84 20 62 C18 40 24 12 50 12Z" fill="#1d2d5a"/>
-  <path d="M50 12 C76 12 82 40 80 62 C78 84 66 92 50 92 C64 86 70 70 70 56 C70 34 64 18 50 12Z" fill="#14204a"/>
-  <path d="M18 56 Q8 66 14 78 Q22 70 24 62Z" fill="#1d2d5a"/><path d="M82 56 Q92 66 86 78 Q78 70 76 62Z" fill="#14204a"/>
-  <path d="M50 34 C66 34 70 52 68 66 C66 82 58 88 50 88 C42 88 34 82 32 66 C30 52 34 34 50 34Z" fill="#fff"/>
-  <circle cx="40" cy="36" r="8" fill="#fff"/><circle cx="60" cy="36" r="8" fill="#fff"/>
-  <circle cx="41.5" cy="37" r="4.5" fill="#0b1638"/><circle cx="61.5" cy="37" r="4.5" fill="#0b1638"/>
-  <circle cx="43" cy="35.4" r="1.6" fill="#fff"/><circle cx="63" cy="35.4" r="1.6" fill="#fff"/>
-  <path d="M43 45 Q50 41 57 45 Q50 53 43 45Z" fill="#ff9d1c"/>
-  <ellipse cx="31" cy="47" rx="4.5" ry="2.6" fill="#ff8fb3" opacity=".8"/><ellipse cx="69" cy="47" rx="4.5" ry="2.6" fill="#ff8fb3" opacity=".8"/>
-  <path d="M26 55 Q50 66 74 55 L74 63 Q50 74 26 63Z" fill="${COL[c]}"/>
-  <path d="M60 64 L70 84 L60 82 L56 66Z" fill="${DK[c]}"/>
-  <path class="heart" d="M74 14 c4 -6 13 -2 10 5 l-10 10 l-10 -10 c-3 -7 6 -11 10 -5z" fill="#ff4f8b" stroke="#fff" stroke-width="2.5"/>
+  <ellipse cx="36" cy="90" rx="9" ry="5" fill="#ffa21c"/><ellipse cx="64" cy="90" rx="9" ry="5" fill="#ffa21c"/>
+  <path d="M50 10 C77 10 83 40 81 62 C79 84 66 92 50 92 C34 92 21 84 19 62 C17 40 23 10 50 10Z" fill="${COL[c]}"/>
+  <path d="M50 10 C77 10 83 40 81 62 C79 84 66 92 50 92 C64 86 70 70 70 56 C70 34 64 18 50 10Z" fill="${DK[c]}"/>
+  <path d="M17 56 Q6 66 12 79 Q22 70 24 62Z" fill="${COL[c]}"/><path d="M83 56 Q94 66 88 79 Q78 70 76 62Z" fill="${DK[c]}"/>
+  <path d="M50 30 C67 30 71 50 69 66 C67 82 59 88 50 88 C41 88 33 82 31 66 C29 50 33 30 50 30Z" fill="#fff"/>
+  <circle cx="40" cy="34" r="8.5" fill="#fff"/><circle cx="60" cy="34" r="8.5" fill="#fff"/>
+  <circle cx="41.5" cy="35" r="4.8" fill="#0b1638"/><circle cx="61.5" cy="35" r="4.8" fill="#0b1638"/>
+  <circle cx="43" cy="33.4" r="1.7" fill="#fff"/><circle cx="63" cy="33.4" r="1.7" fill="#fff"/>
+  <path d="M43 44 Q50 40 57 44 Q50 52 43 44Z" fill="#ffa21c"/>
+  <ellipse cx="31" cy="46" rx="4.5" ry="2.6" fill="#ff8fb3" opacity=".8"/><ellipse cx="69" cy="46" rx="4.5" ry="2.6" fill="#ff8fb3" opacity=".8"/>
+  ${mark(c, 50, 68, 22, COL[c])}
+  <g class="heart"><circle cx="80" cy="18" r="13" fill="#fff"/><path d="M73 18 l5 5 l9 -10" fill="none" stroke="#14b85a" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></g>
  </svg>`;
 }
 
+// おうち = 床に描いた色つきマット＋小さなイグルー。上をほかの色のペンギンはすべって通れる。
 export function home(c) {
   if (ART.home) return `<img class="home" src="${ART.home(c)}" alt="" draggable="false">`;
-  return `<svg class="home" viewBox="0 0 100 100"><ellipse cx="50" cy="84" rx="44" ry="10" fill="rgba(10,60,120,.15)"/>
-  <path d="M8 84 C8 40 30 22 50 22 C70 22 92 40 92 84Z" fill="#fff" stroke="${COL[c]}" stroke-width="6"/>
-  <path d="M14 64 H86 M10 76 H90 M24 46 H76" stroke="${COL[c]}" stroke-width="3" opacity=".45"/>
-  <path d="M36 84 C36 64 42 56 50 56 C58 56 64 64 64 84Z" fill="${COL[c]}"/>
-  <path d="M50 22 V6" stroke="#0b2d5c" stroke-width="3"/><path d="M50 6 L66 11 L50 16Z" fill="${COL[c]}"/></svg>`;
+  return `<svg class="home" viewBox="0 0 100 100">
+  <rect class="pad" x="5" y="5" width="90" height="90" rx="18" fill="${LT[c]}" stroke="${COL[c]}" stroke-width="5" stroke-dasharray="11 7"/>
+  <path d="M22 60 C22 30 36 18 50 18 C64 18 78 30 78 60Z" fill="#fff" stroke="${COL[c]}" stroke-width="5"/>
+  <path d="M28 44 H72 M24 53 H76" stroke="${COL[c]}" stroke-width="2.5" opacity=".4"/>
+  <path d="M39 60 C39 46 44 41 50 41 C56 41 61 46 61 60Z" fill="${COL[c]}"/>
+  ${mark(c, 50, 79, 22, COL[c])}
+ </svg>`;
 }
 
 export const arrow = deg => `<svg viewBox="0 0 24 24" style="transform:rotate(${deg}deg)"><path d="M12 3 L21 14 H15 V21 H9 V14 H3Z" fill="#0b2d5c"/></svg>`;

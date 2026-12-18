@@ -2,6 +2,8 @@
 //
 // Map chars:  '#' rock   '.' ice   r/b/y/g nest (igloo)   R/B/Y/G penguin on ice
 // Colors:     r=pink  b=blue  y=yellow  g=orange
+// Edge:       stage.edge = 'wall' (default: the outer rim stops penguins)
+//             or 'sea' (sliding off the rim = splash; the penguin swims back and the move still counts)
 //
 // Adding a gimmick: add a char to TILES (how the tile looks to the rules), and if the
 // penguin should react when sliding onto it, give it an onEnter(state, pen, r, j) that
@@ -40,7 +42,7 @@ export function load(stage) {
   });
   // dyn: the board itself can change (gimmick tiles), so the solver must remember it too.
   const dyn = t.flat().some(ch => TILES[ch].onEnter);
-  return { t, R, C, pens, moves: 0, opt: stage.opt ?? 0, extra: {}, dyn };
+  return { t, R, C, pens, moves: 0, opt: stage.opt ?? 0, extra: {}, dyn, sea: stage.edge === 'sea' };
 }
 
 export const clone = s => s.dyn
@@ -50,6 +52,7 @@ export const clone = s => s.dyn
 export const penAt = (s, r, j) => s.pens.find(p => p.r === r && p.j === j);
 
 // Moves penguin `id` in `dir`. Mutates s. Returns {id, cells, home} or null if it can't move.
+// On a 'sea' stage, sliding off the rim returns {id, cells, fall: true}: the penguin stays where it was.
 export function slide(s, id, dir) {
   const p = s.pens.find(q => q.id === id);
   if (!p || p.home) return null;
@@ -58,7 +61,11 @@ export function slide(s, id, dir) {
   let r = p.r, j = p.j;
   for (;;) {
     const nr = r + dr, nj = j + dc;
-    if (nr < 0 || nj < 0 || nr >= s.R || nj >= s.C) break;
+    if (nr < 0 || nj < 0 || nr >= s.R || nj >= s.C) {
+      if (!s.sea) break;
+      s.moves++;
+      return { id, cells, fall: true };
+    }
     const tile = TILES[s.t[nr][nj]];
     if (tile.solid || penAt(s, nr, nj)) break;
     const ev = tile.onEnter?.(s, p, nr, nj);
@@ -87,7 +94,8 @@ export function solve(stage, cap = 400000) {
       if (won(s)) return d;
       for (const p of s.pens) if (!p.home) for (const dir in DIRS) {
         const t = clone(s);
-        if (!slide(t, p.id, dir)) continue;
+        const res = slide(t, p.id, dir);
+        if (!res || res.fall) continue; // falling only wastes a move
         const k = key(t);
         if (seen.has(k)) continue;
         seen.add(k); nx.push(t);
