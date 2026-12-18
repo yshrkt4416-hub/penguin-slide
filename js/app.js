@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.32.0';
+const VERSION = '0.32.1';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -1046,7 +1046,7 @@ async function showHint() {
   clearHint();
   if (!paid && !Hints.left(st)) {
     Mx.track('hint', { zero: true, st: mSt(st) });
-    if (M.adsOn()) { $('adAsk').hidden = false; return; } // 動画は、見るか聞いてから
+    if (M.adsOn()) { $('adAsk').hidden = false; Mx.track('ad', { kind: 'rewarded', step: 'ask' }); return; } // 動画は、見るか聞いてから
 
     hintMsg('ヒント券がないよ。章クリアやきょうの1問でもらえるよ'); return;
   }
@@ -1066,10 +1066,10 @@ async function showHint() {
   Snd.play('ready');
 }
 $('hb').onclick = showHint;
-$('adNo').onclick = () => { $('adAsk').hidden = true; };
+$('adNo').onclick = () => { $('adAsk').hidden = true; Mx.track('ad', { kind: 'rewarded', step: 'cancel' }); };
 $('adYes').onclick = async () => {
   $('adAsk').hidden = true;
-  if (await M.showRewarded()) { Hints.addTickets(1); hud(); hintMsg('ヒント券を1まいもらったよ！もう一度押してね'); }
+  if (await M.showRewarded()) { Mx.track('ad', { kind: 'rewarded', step: 'shown' }); Hints.addTickets(1); hud(); hintMsg('ヒント券を1まいもらったよ！もう一度押してね'); }
 };
 // 今の盤面からはもう解けない: 「戻す」をぷるっと揺らして知らせる（ヒント回数は使わない）
 function stuck() {
