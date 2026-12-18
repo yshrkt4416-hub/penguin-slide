@@ -8,7 +8,7 @@ import { OPERATOR, HOME_SHORTCUT } from './config.js';
 import * as M from './monetize.js';
 import { policyHTML } from './policy.js';
 
-const VERSION = '0.28.2';
+const VERSION = '0.28.3';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -645,6 +645,7 @@ function showFinger() {
   fingerEl = document.createElement('div');
   fingerEl.className = 'finger'; fingerEl.innerHTML = A.finger();
   fingerEl.style.setProperty('--dx', DIR_V[m.dir][0]); fingerEl.style.setProperty('--dy', DIR_V[m.dir][1]);
+  { const [dr, dc] = E.DIRS[m.dir], room = dr > 0 ? s.R - 1 - p.r : dr < 0 ? p.r : dc > 0 ? s.C - 1 - p.j : p.j; fingerEl.style.setProperty('--fl', Math.max(.6, Math.min(1.6, room - .2))); } // 盤の内側で動かす
   put(fingerEl, pos(p.r, p.j)); boardEl.appendChild(fingerEl);
 }
 function hideFinger() { fingerEl?.remove(); fingerEl = null; }
