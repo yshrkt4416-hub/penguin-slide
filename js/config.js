@@ -17,3 +17,7 @@ export const OPERATOR = { name: '', contact: '' };
 // 開発用: URL に ?ads=mock を付けると、ダミーの広告枠と「広告を見てヒント+1」を試せる。
 export const ADS = false;
 export const IAP = false;
+
+// P12「ホーム画面に追加」のおさそい。liff.createShortcutOnHomeScreen は認証済ミニアプリでのみ使えるため、
+// 認証が下りるまでは false のまま（true にしても LINE の外や未対応の端末では何も出ない）。
+export const HOME_SHORTCUT = false;

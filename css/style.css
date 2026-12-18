@@ -495,3 +495,24 @@ body:has(#app[data-ch="4"]){background:#13235e}
 /* P13 目標帯の補足行 */
 .goal p small{font-size:11px;color:#3a6aa3;font-weight:800}
 .wearbar{display:block}
+/* P11 エンドレスのボタン（デイリーと同じ形、色だけ変える） */
+button.daily.endless{background:#e8f4ff}
+button.daily.endless .fire{background:#2f8cff}
+button.daily[hidden]{display:none}
+.card .row .sub button[hidden]{display:none}
+.homeask{z-index:30}.homeask small{font-weight:800;color:#3a6aa3}
+/* 低い画面（iPhone SE など）: ロゴとペンギンを小さくして、右上の音ボタンに重ならないように */
+#title{padding-top:calc(var(--st) + 60px)}
+@media (max-height:720px){
+  .logo{font-size:clamp(40px,12.5vw,58px)}
+  .hero{margin:6px 0 2px}.hero>div{width:50px;height:50px}
+  .tag{margin-bottom:14px}
+  .tgoal{margin:-8px auto 10px}
+  .soff{margin-bottom:8px;padding:4px 12px}
+  button.big.go span{font-size:28px}
+  #title .menu{gap:10px;margin-bottom:44px}
+}
+/* 帯: 名前が長くても1行に（自己ベストがある面で3行にならないように） */
+.btop{flex-wrap:nowrap}
+.bname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.bbest,.bopt,.bst{flex:none}

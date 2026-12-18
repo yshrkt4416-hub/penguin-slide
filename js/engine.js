@@ -53,6 +53,13 @@ export const clone = s => s.dyn
 
 export const penAt = (s, r, j) => s.pens.find(p => p.r === r && p.j === j);
 
+// 落ちる手でも、その手で通ったひびの氷は割れが進む（出発マスは元に戻ってくるので割れない）。何か割れたら true。
+function crackAll(s, cells) {
+  let any = false;
+  for (const [cr, cj] of cells) { const nx = TILES[s.t[cr][cj]].crack; if (nx) { s.t[cr][cj] = nx; any = true; } }
+  return any;
+}
+
 // Moves penguin `id` in `dir`. Mutates s. Returns {id, cells, home} or null if it can't move.
 // On a 'sea' stage, sliding off the rim returns {id, cells, fall: true}: the penguin stays where it was.
 export function slide(s, id, dir) {
@@ -66,11 +73,11 @@ export function slide(s, id, dir) {
     if (nr < 0 || nj < 0 || nr >= s.R || nj >= s.C) {
       if (!s.sea) break;
       s.moves++;
-      return { id, cells, fall: true };
+      return { id, cells, fall: true, cracked: crackAll(s, cells) };
     }
     const tile = TILES[s.t[nr][nj]];
     if (tile.solid || penAt(s, nr, nj)) break;
-    if (tile.hole) { s.moves++; return { id, cells: [...cells, [nr, nj]], fall: true, hole: true }; }
+    if (tile.hole) { s.moves++; const cracked = crackAll(s, cells); return { id, cells: [...cells, [nr, nj]], fall: true, hole: true, cracked }; }
     const ev = tile.onEnter?.(s, p, nr, nj);
     if (ev === 'block') break;
     r = nr; j = nj; cells.push([r, j]);
@@ -105,7 +112,7 @@ export function solveState(s0, cap = 400000) {
       for (const p of s.pens) if (!p.home) for (const dir in DIRS) {
         const t = clone(s);
         const res = slide(t, p.id, dir);
-        if (!res || res.fall) continue; // falling only wastes a move
+        if (!res || (res.fall && !res.cracked)) continue; // falling only wastes a move (unless it cracked some ice)
         const k = key(t);
         if (seen.has(k)) continue;
         seen.set(k, [ks, { id: p.id, dir }]); nx.push(t);
@@ -158,10 +165,16 @@ function fastSolve(s0, cap) {
             r = nr; j = nj; path.push(q);
             if (nest[q] === col[i]) break;
           }
-          if (!path.length || fall) continue;
-          const b = a.slice();
-          crack(b, a[i]); for (let x = 0; x < path.length - 1; x++) crack(b, path[x]);
-          b[i] = r * C + j;
+          let b;
+          if (fall) { // 落ちる手: 位置は戻るが、通ったひびの氷は割れる。何も割れないならムダな手なので調べない
+            if (!path.some(q => crackAt.has(q) && a[N + crackAt.get(q)] < 2)) continue;
+            b = a.slice(); for (const q of path) crack(b, q);
+          } else {
+            if (!path.length) continue;
+            b = a.slice();
+            crack(b, a[i]); for (let x = 0; x < path.length - 1; x++) crack(b, path[x]);
+            b[i] = r * C + j;
+          }
           const kb = enc(b);
           if (seen.has(kb)) continue;
           seen.set(kb, ka); mv.set(kb, { id: ids[i], dir }); nx.push(b);

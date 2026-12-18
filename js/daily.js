@@ -23,3 +23,17 @@ export function dailyStage(ymd) {
   while (!st) st = generate(seed++, { R, C, pens, min: 8, max: 12, sea }, 3000, true);
   return { id: 'd' + ymd, daily: ymd, name: `きょうの1問 ${label(ymd)}`, map: st.map, opt: st.opt, ...(sea ? { edge: 'sea' } : {}) };
 }
+
+// エンドレス「どこまでもペンギン」: k 面目（0から）の盤面。だんだん難しく（2匹・4手 → 4匹・14手）。
+export function endlessParams(k) {
+  const pens = k < 4 ? 2 : k < 10 ? 3 : 4;
+  const min = pens === 4 ? Math.min(12, 9 + Math.floor((k - 10) / 4)) : 4 + Math.floor(k * 0.8);
+  const max = min + 2;
+  return { R: pens === 3 ? 7 : 6, C: 6, pens, min, max, sea: k >= 6 && k % 4 === 2 };
+}
+export function endlessStage(k, seed) {
+  const o = endlessParams(k);
+  let st = null, s = seed;
+  while (!st) st = generate(s++, o, 2000, true);
+  return { id: 'e', endless: k + 1, name: `どこまでも ${k + 1}面目`, map: st.map, opt: st.opt, ...(o.sea ? { edge: 'sea' } : {}) };
+}
