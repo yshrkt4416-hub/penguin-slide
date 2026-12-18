@@ -825,3 +825,9 @@ body:has(#app[data-ch="6"]){background:#3a8f4a}
 .items>.weekly{grid-column:1/-1}
 .item b{text-align:center;word-break:keep-all;overflow-wrap:anywhere}
 .hintmsg.top{bottom:auto;top:10px;transform:translateX(-50%);white-space:nowrap;width:max-content;max-width:90%}
+/* P26 ★3まであと何手（クリア画面）。「もう一度」は .push で目立たせる */
+.more3{margin:4px auto 0;display:inline-block;background:#fff4c2;color:#6b4a00;border-radius:999px;padding:3px 14px;font-weight:800;font-size:14px}
+.more3 b{font:400 20px "Lilita One";color:#ff4f8b;margin:0 2px}
+.more3 i{font-style:normal;color:#e0a400}
+.more3[hidden]{display:none}
+#oRetry.push{background:#fff;color:#ff4f8b;box-shadow:0 4px 0 #ffb3cd,inset 0 0 0 3px #ff4f8b;animation:pop .45s .6s cubic-bezier(.3,1.8,.5,1) backwards}

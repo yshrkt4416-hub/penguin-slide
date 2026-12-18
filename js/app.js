@@ -8,7 +8,7 @@ import { OPERATOR, HOME_SHORTCUT } from './config.js';
 import * as M from './monetize.js';
 import { policyHTML } from './policy.js';
 
-const VERSION = '0.24.0';
+const VERSION = '0.25.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -1084,6 +1084,10 @@ async function end() {
   $('oSel').textContent = daily || endless || xmas ? 'もどる' : 'えらぶ';
   $('oNext').classList.toggle('long', daily || all);
   $('oRetry').hidden = endless; // エンドレスはやり直さず先へ
+  // P26 ★3まであと何手か。「もう一度」を目立たせる（「次へ」は大きいまま）
+  const d3 = !endless && s.opt > 0 && n < 3 ? s.moves - s.opt : 0;
+  $('o3').hidden = !d3; if (d3) $('o3').innerHTML = `あと<b>${d3}</b>手へらすと<i>★3</i>！`;
+  $('oRetry').classList.toggle('push', !!d3);
   $('oShare').hidden = !Line.canShare() && !daily; // デイリーは LINE の外でも（共有シート／コピー）
   $('oShare').textContent = daily ? '結果をシェア（ネタバレなし）' : '友だちに挑戦状をおくる';
   const rk = $('oRank');
