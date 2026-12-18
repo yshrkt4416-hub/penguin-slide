@@ -263,3 +263,4 @@ button.daily.done::after{content:"クリア済み";font-size:12px;color:#14b85a}
 .share{margin-top:12px}
 /* 開始表示の上からでもペンギンをスワイプできるように（表示はタッチを通す） */
 .intro{pointer-events:none}
+button.hintb.thinking .hi{animation:blink .6s ease-in-out infinite}

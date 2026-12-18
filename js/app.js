@@ -4,7 +4,7 @@ import * as Line from './line.js';
 import * as Snd from './audio.js';
 import * as Rank from './ranking.js';
 
-const VERSION = '0.3.1';
+const VERSION = '0.4.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const DEV = params.has('dev');
@@ -12,8 +12,8 @@ const DEV = params.has('dev');
 // ---------- data ----------
 let STAGES = [];
 const SAVE_KEY = 'penguin-slide-save-v1';
-let save = { stars: {}, best: {} };
-try { save = { stars: {}, best: {}, ...JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') }; } catch (e) {}
+let save = { stars: {}, best: {}, hints: {} };
+try { save = { stars: {}, best: {}, hints: {}, ...JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') }; } catch (e) {}
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
 const starsOf = st => save.stars[st.id] || 0;
 // クリア済みの面、または1つ前をクリアした面が遊べる（面の並び替えで古いセーブのクリア済み面が鍵にならないように）
@@ -140,6 +140,7 @@ function hideIntro(silent) {
   Snd.play('go');
   startClock();
   pulseNests();
+  if (s.pens.length >= 3 && Hints.left(STAGES[L])) setTimeout(() => ensurePlan(), 600); // 重い面は先に答えを用意しておく
 }
 // 開始表示はタッチを通す。盤面のどこかに触れたら消してスタート（ペンギンに触れたらそのままスワイプできる）
 $('area').addEventListener('pointerdown', () => { if (!$('intro').hidden) hideIntro(); }, true);
@@ -156,7 +157,7 @@ function start(i) {
   s = E.load(st);
   if (st.opt == null) st.opt = E.solve(st); // 開発中にoptを書いていないマップでも遊べるように
   s.opt = st.opt;
-  hist = []; sel = null; busy = false; queued = null;
+  hist = []; sel = null; busy = false; queued = null; hintPlan = null; planning = null; clearHint();
   resetClock();
   $('over').hidden = true;
   $('lvn').textContent = st.id === 'custom' ? '?' : i + 1;
@@ -210,9 +211,86 @@ function hud() {
   $('op').textContent = s.opt > 0 ? s.opt : '-';
   $('mv').parentElement.classList.toggle('over', s.opt > 0 && s.moves > s.opt);
   $('ud').disabled = !hist.length;
+  const st = STAGES[L], left = st ? Hints.left(st) : 0;
+  $('hn').textContent = left; $('hb').classList.toggle('zero', !left);
 }
 $('rs').onclick = () => { if (busy) return; const keep = elapsed(); start(L); hideIntro(true); clock.acc = keep; startClock(); }; // 最初からでもタイムは続く
-$('ud').onclick = () => { if (busy || !hist.length) return; s = hist.pop(); sel = null; Snd.play('undo'); place(); markHomes(); hud(); showArrows(); };
+$('ud').onclick = () => { if (busy || !hist.length) return; clearHint(); s = hist.pop(); sel = null; Snd.play('undo'); place(); markHomes(); hud(); showArrows(); };
+
+// ---------- ヒント「次の一手」 ----------
+// 回数の数え方はここ1か所。あとで「広告を見て+1」「ヒント券」に差し替えるときは Hints だけを変える。
+const Hints = {
+  PER_STAGE: 3,
+  left(st) { return Math.max(0, this.PER_STAGE - (save.hints[st.id] || 0)); },
+  use(st) { if (!this.left(st)) return false; if (st.id !== 'custom') { save.hints[st.id] = (save.hints[st.id] || 0) + 1; persist(); } else this.custom = (this.custom || 0) + 1; return true; },
+  add(st, n = 1) { save.hints[st.id] = Math.max(0, (save.hints[st.id] || 0) - n); persist(); hud(); }, // 広告視聴などで回数を戻す口
+};
+const DIR_MARK = { up: '↑', right: '→', down: '↓', left: '←' };
+const DIR_V = { up: [0, -1], right: [1, 0], down: [0, 1], left: [-1, 0] };
+let hintPlan = null; // { at: 盤面のキー, moves: [...] } 前回の答えを使い回して2回目以降をすぐ出す
+const posKey = st => st.pens.map(p => p.r + ',' + p.j).join(';');
+function clearHint() {
+  boardEl.classList.remove('hinting');
+  boardEl.querySelectorAll('.hintme,.hint').forEach(e => e.classList.remove('hintme', 'hint'));
+  boardEl.querySelectorAll('.hintmsg').forEach(e => e.remove());
+}
+function hintMsg(text) {
+  boardEl.querySelectorAll('.hintmsg').forEach(e => e.remove());
+  const m = document.createElement('div'); m.className = 'hintmsg'; m.textContent = text; boardEl.appendChild(m);
+}
+// 探索は Worker で（使えない環境ではその場で計算）
+let worker = null, wn = 0;
+const waiting = new Map();
+try {
+  worker = new Worker(new URL('./solver-worker.js', import.meta.url), { type: 'module' });
+  worker.onmessage = e => { waiting.get(e.data.n)?.(e.data.path); waiting.delete(e.data.n); };
+  worker.onerror = () => { worker = null; waiting.forEach(f => f(undefined)); waiting.clear(); };
+} catch (e) { worker = null; }
+function solveAsync(state) {
+  const plain = { ...state, pens: state.pens.map(p => ({ ...p })) };
+  if (!worker) return Promise.resolve(E.solveState(state));
+  return new Promise(ok => { const n = ++wn; waiting.set(n, ok); worker.postMessage({ n, s: plain }); })
+    .then(path => path === undefined ? E.solveState(state) : path);
+}
+const planned = () => { const i = hintPlan ? hintPlan.keys.indexOf(posKey(s)) : -1; return i >= 0 ? hintPlan.moves[i] : undefined; };
+let planning = null;
+function ensurePlan() {
+  if (planned() !== undefined) return Promise.resolve(planned());
+  if (planning && planning.k === posKey(s)) return planning.p;
+  const k = posKey(s), from = E.clone(s);
+  const p = solveAsync(from).then(path => {
+    if (planning?.k === k) planning = null;
+    if (!path) return null;
+    const keys = [], t = E.clone(from);
+    for (const m of path) { keys.push(posKey(t)); E.slide(t, m.id, m.dir); }
+    hintPlan = { keys, moves: path };
+    return path[0] || null;
+  });
+  planning = { k, p };
+  return p;
+}
+async function showHint() {
+  if (busy || E.won(s) || !$('over').hidden) return;
+  if (!$('intro').hidden) hideIntro();
+  const st = STAGES[L];
+  clearHint();
+  if (!Hints.left(st)) { hintMsg('このステージのヒントは使い切ったよ'); return; }
+  const k = posKey(s), stage = L;
+  $('hb').classList.add('thinking');
+  const m = await ensurePlan();
+  $('hb').classList.remove('thinking');
+  if (stage !== L || posKey(s) !== k || busy || !$('over').hidden) return; // 考えている間に動かした
+  if (!m) { hintMsg('いったん『戻す』してみよう'); return; }
+  Hints.use(st); hud();
+  sel = m.id; showArrows();
+  const p = s.pens.find(q => q.id === m.id), a = arrows[m.dir];
+  boardEl.classList.add('hinting');
+  els.get(m.id).classList.add('hintme');
+  a.classList.add('hint'); a.style.setProperty('--dx', DIR_V[m.dir][0]); a.style.setProperty('--dy', DIR_V[m.dir][1]);
+  hintMsg(`${A.NAME[p.c]}を ${DIR_MARK[m.dir]} にすべらせよう`);
+  Snd.play('ready');
+}
+$('hb').onclick = showHint;
 
 function showArrows() {
   const p = sel && s.pens.find(q => q.id === sel);
@@ -250,7 +328,7 @@ addEventListener('pointerup', () => {
   if (!d.done) { sel = sel === d.id ? null : d.id; if (sel) Snd.play('tap'); showArrows(); }
 });
 addEventListener('pointercancel', () => { drag = null; });
-boardEl.addEventListener('pointerdown', e => { if (!e.target.closest('.pg,.arw')) { sel = null; showArrows(); } });
+boardEl.addEventListener('pointerdown', e => { if (!e.target.closest('.pg,.arw')) { sel = null; clearHint(); showArrows(); } });
 addEventListener('keydown', e => {
   const m = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.key];
   if (m && sel && !$('game').hidden) { e.preventDefault(); go(sel, m); }
@@ -289,6 +367,7 @@ async function go(id, dir) {
   if (busy) { queued = { id, dir }; return; }
   if (!$('intro').hidden) hideIntro(); // 開始表示中に動かしたら、その場でスタート
   if (!clock.on && !E.won(s)) startClock();
+  clearHint();
   const before = E.clone(s);
   const r = E.slide(s, id, dir);
   const e = els.get(id);
