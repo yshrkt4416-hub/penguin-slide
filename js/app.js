@@ -7,8 +7,9 @@ import * as D from './daily.js';
 import { OPERATOR, HOME_SHORTCUT } from './config.js';
 import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
+import * as Mx from './metrics.js';
 
-const VERSION = '0.30.1';
+const VERSION = '0.31.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -49,7 +50,7 @@ $('tSnd').onclick = $('gSnd').onclick = () => { Snd.unlock(); Snd.toggle(); sndL
 sndLabel();
 
 function show(name) {
-  if (name !== 'game') { stopClock(); hideFinger(); clearResume(); }
+  if (name !== 'game') { mQuit(); stopClock(); hideFinger(); clearResume(); }
   Snd.duck(false);
   for (const s of ['title', 'select', 'game', 'about', 'shop', 'badges', 'editor']) $(s).hidden = s !== name;
   $('over').hidden = true;
@@ -64,7 +65,7 @@ function show(name) {
   if (name === 'title' || name === 'about') setCh(save.lastCh || 1);
   if (name === 'title') { drawTitle(); drawTitleGoal(); drawNews(); drawEvents(); if (evNow()) setCh(evNow().key); }
   checkBadges();
-  if (name === 'shop') drawShop();
+  if (name === 'shop') { drawShop(); Mx.track('shop_open', { from: shopFrom }); }
   if (name === 'badges') drawBadges();
   drawCoins();
 }
@@ -183,7 +184,7 @@ function otoshidama() {
   const t = D.jstDate(), y = t.slice(0, 4);
   const real = t.slice(4) >= '0101' && t.slice(4) <= '0103', check = params.get('event') === 'newyear';
   if (!real && !check) return;
-  if (real) { if (save.otoshi === y) return; save.otoshi = y; addCoins(30); persist(); } // ?event=newyear（期間外）は帯の見た目だけ確認（コインは渡さない）
+  if (real) { if (save.otoshi === y) return; save.otoshi = y; addCoins(30, 'otoshidama'); persist(); } // ?event=newyear（期間外）は帯の見た目だけ確認（コインは渡さない）
   toastQ.push({ ny: true, head: 'お年玉', name: 'あけましておめでとう！', coin: 30 }); setTimeout(nextToast, 500);
 }
 
@@ -269,6 +270,7 @@ function endlessOver() {
   $('oShare').hidden = false; $('oShare').textContent = Line.canShare() ? 'LINEで自慢する' : '結果をシェア';
   const text = `🐧どこまでもペンギン ${got}面までいった！${best && got ? ' さいこう記録！' : ''} 🏆さいこう${save.endless.best}面`;
   $('oShare').onclick = async () => {
+    Mx.track('share', { kind: 'endless' });
     const r = await Line.shareAnywhere(text, '', { image: 'endless', title: `どこまでもペンギン ${got}面までいった！`, sub: best && got ? 'さいこう記録！' : `さいこう ${save.endless.best}面`, rows: [['きろく', `${got}面`], ['さいこう', `${save.endless.best}面`]] });
     if (r === 'copied') { const t = $('oShare').textContent; $('oShare').textContent = 'コピーしたよ！'; setTimeout(() => { $('oShare').textContent = t; }, 1500); }
   };
@@ -280,11 +282,16 @@ function endlessOver() {
 const CHAPTERS = ['こおりのはら', 'ゆきやま', 'うみのきわ', 'ひびわれこおり', 'さかなのうみ', 'こどもペンギン', 'ごちゃまぜ'];
 const chapOf = i => Math.min(CHAPTERS.length, Math.floor(i / 10) + 1);
 const setCh = n => { document.getElementById('app').dataset.ch = n; Snd.style(n); }; // 背景と BGM（P31）は章で変わる
+// P38 計測で使う面の呼び名（マップや名前は送らない）
+const mKind = st => st.daily ? 'daily' : st.endless ? 'endless' : st.ev ? 'event' : st.from ? 'friend' : st.id === 'custom' ? 'custom' : 'main';
+const mSt = st => st.daily ? 'daily' : st.endless ? 'e' + st.endless : st.from ? 'friend' : st.id || 'custom';
+const mPlay = () => CUR && s ? { st: mSt(CUR), kind: mKind(CUR), moves: s.moves, opt: s.opt, sec: Math.round(elapsed() / 1000), hints: hintCount } : {};
+function mQuit() { if (CUR && s && !$('game').hidden && !E.won(s)) Mx.track('quit', mPlay()); }
 const chapStars = c => STAGES.slice((c - 1) * 10, c * 10).reduce((a, st) => a + starsOf(st), 0);
 // ---------- さかなコイン（P15）----------
 // save.coins = { free, paid }。使うときは free から。paid は課金用の口だけ（いまは常に 0）。
 const coinsNow = () => (save.coins.free || 0) + (save.coins.paid || 0);
-function addCoins(n) { if (n > 0) { save.coins.free = (save.coins.free || 0) + n; persist(); drawCoins(true); } }
+function addCoins(n, why = '') { if (n > 0) { save.coins.free = (save.coins.free || 0) + n; persist(); drawCoins(true); Mx.track('coin', { n, why, src: 'free' }); } }
 function spendCoins(n) {
   if (coinsNow() < n) return false;
   const f = Math.min(save.coins.free || 0, n); save.coins.free -= f; save.coins.paid = (save.coins.paid || 0) - (n - f);
@@ -435,7 +442,7 @@ function checkBadges() {
   if (!STAGES.length) return;
   migrateNoHint();
   const got = BADGES.filter(b => !save.badges[b.id] && b.ok());
-  for (const b of got) { save.badges[b.id] = 1; addCoins(b.coin); }
+  for (const b of got) { save.badges[b.id] = 1; addCoins(b.coin, 'badge'); }
   if (got.length) persist();
   // 3つ以上まとめて達成したときは1枚にまとめる（くわしくは一覧で）
   if (got.length >= 3) toastQ.push({ icon: '🏅', tier: 'gold', name: `じっせき${got.length}こ達成！`, coin: got.reduce((a, b) => a + b.coin, 0) });
@@ -555,6 +562,7 @@ $('edSend').onclick = async () => {
   save.mine = [{ map, opt: edOk.opt }, ...(save.mine || []).filter(m => m.map.join() !== map.join())].slice(0, MINE_MAX);
   persist(); edMine();
   const n = (map.join('').match(/[RBYG]/g) || []).length;
+  Mx.track('share', { kind: 'make' });
   const r = await Line.shareAnywhere(`🐧 PENGUIN SLIDE! ${name}さんの問題（最短${edOk.opt}手）\nとけるかな？`, `?q=${qEncode(map)}&by=${encodeURIComponent(name)}`, {
     image: 'stage', title: `${name}さんの問題`, sub: `最短 ${edOk.opt} 手でとけるかな？`, button: 'ときにいく',
     rows: [['大きさ', `${map[0].length}×${map.length}`], ['ペンギン', `${n}わ`]],
@@ -603,14 +611,14 @@ $('shop').addEventListener('click', e => {
   if (b.dataset.home) { save.home = A.HOME.now === b.dataset.home ? null : b.dataset.home; persist(); applyHome(); Snd.play('tap'); drawShop(); return; }
   if (b.dataset.tk) {
     if (tkToday() >= TICKET_DAY || !spendCoins(TICKET_PRICE)) return;
-    save.tkx = { d: D.jstDate(), n: tkToday() + 1 }; save.tickets = (save.tickets || 0) + 1; persist();
+    save.tkx = { d: D.jstDate(), n: tkToday() + 1 }; save.tickets = (save.tickets || 0) + 1; persist(); Mx.track('exchange', { item: 'ticket', price: TICKET_PRICE, type: 'ticket' });
     Snd.play('best'); drawShop(); $('trow').querySelector('em').classList.add('up'); return;
   }
   if (b.dataset.buy) {
     const id = b.dataset.buy, h = HOMES.find(x => x.id === id);
     const price = h ? h.price : isVar(id) ? (A.WEEKLY[weekNow().n].includes(id) ? WPRICE[id.split('@')[0]] : 0) : WEARS.find(x => x.id === id)?.price;
     if (!price || save.own[id] || !spendCoins(price)) return;
-    save.own[id] = 1; persist(); setTimeout(checkBadges, 300);
+    save.own[id] = 1; persist(); setTimeout(checkBadges, 300); Mx.track('exchange', { item: id, price, type: h ? 'home' : isVar(id) ? 'weekly' : 'wear' });
     Snd.play('best'); vib(30);
     if (h) { save.home = id; persist(); applyHome(); drawShop(); } else toggleWear(id); // 買ったらそのままつける
   }
@@ -776,6 +784,7 @@ function start(i, stage) {
   }
   layout(); hud(); markHomes(); paintIce();
   showIntro(st); drawLives(); drawUndo(); saveResume();
+  Mx.track('start', { st: mSt(st), kind: mKind(st), opt: s.opt });
 }
 
 function layout() {
@@ -911,7 +920,7 @@ function saveResume() {
   try { if (ref && s && !E.won(s)) sessionStorage.setItem(RESUME_KEY, JSON.stringify({ ...ref, moves: moveSeq, ms: Math.round(elapsed()), hu: Hints.used, hc: hintCount, hm: moveLog.map(m => m.hint ? 1 : 0) })); } catch { /* 保存できない環境では何もしない */ }
 }
 function clearResume() { try { sessionStorage.removeItem(RESUME_KEY); } catch { } }
-addEventListener('pagehide', () => { if (!$('game').hidden) saveResume(); });
+addEventListener('pagehide', () => { if (!$('game').hidden) { saveResume(); mQuit(); Mx.flush(); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden && !$('game').hidden) saveResume(); });
 async function resumeGame() {
   let r = null;
@@ -1035,6 +1044,7 @@ async function showHint() {
   const st = CUR, paid = paidKey === posKey(s);
   clearHint();
   if (!paid && !Hints.left(st)) {
+    Mx.track('hint', { zero: true, st: mSt(st) });
     if (M.adsOn()) { $('adAsk').hidden = false; return; } // 動画は、見るか聞いてから
 
     hintMsg('ヒント券がないよ。章クリアやきょうの1問でもらえるよ'); return;
@@ -1045,7 +1055,7 @@ async function showHint() {
   $('hb').classList.remove('thinking');
   if (stage !== L || posKey(s) !== k || busy || !$('over').hidden) return; // 考えている間に動かした
   if (!m) { stuck(); return; }
-  if (!paid) { Hints.use(st); paidKey = k; hintCount++; hud(); saveResume(); }
+  if (!paid) { const fr = Hints.free(st) > 0; Hints.use(st); paidKey = k; hintCount++; hud(); saveResume(); Mx.track('hint', { free: fr, tickets: save.tickets || 0, st: mSt(st) }); }
   sel = m.id; showArrows(); lastHint = { k, id: m.id, dir: m.dir };
   const p = s.pens.find(q => q.id === m.id), a = arrows[m.dir];
   boardEl.classList.add('hinting');
@@ -1247,6 +1257,7 @@ function splash(p) {
 
 async function end() {
   stopClock(); clearResume();
+  Mx.track('clear', { ...mPlay(), stars: s.opt > 0 ? E.stars(s.moves, s.opt) : 3 });
   const ms = elapsed();
   $('tm').textContent = (ms / 1000).toFixed(1);
   const st = CUR, daily = !!st.daily, endless = !!st.endless;
@@ -1259,7 +1270,7 @@ async function end() {
     Snd.play('clear'); vib([20, 40, 20]);
     const at = pos((s.R - 1) / 2, (s.C - 1) / 2);
     pop(st.endless % 5 ? `${st.endless}面クリア！` : `${st.endless}面クリア！ さかなコイン+5`, at);
-    if (st.endless % 5 === 0) addCoins(5); // 5面ごとにさかなコイン+5
+    if (st.endless % 5 === 0) addCoins(5, 'endless'); // 5面ごとにさかなコイン+5
     await wait(1100);
     if (CUR === st && !run.over) startEndless(st.endless);
     return;
@@ -1310,7 +1321,7 @@ async function end() {
   $('oFcomp').hidden = !comp;
   if (comp) $('oFcomp').innerHTML = `${A.fish()}コンプリート！${comp === 'new' ? `<span>${A.coin()}+3</span>` : ''}`;
   $('oCoin').hidden = !coins;
-  if (coins) { $('oCoin').innerHTML = `${A.coin()}さかなコイン <b>+${coins}</b>`; addCoins(coins); }
+  if (coins) { $('oCoin').innerHTML = `${A.coin()}さかなコイン <b>+${coins}</b>`; addCoins(coins, mKind(st) === 'daily' ? 'daily' : 'clear'); }
   if (!custom && !daily && !hintCount) { save.nohint[st.id] = 1; persist(); }
   setTimeout(checkBadges, 900);
   // イベントの5面: ★を記録し、5面そろった最初の1回に限定の着せかえ
@@ -1371,6 +1382,7 @@ async function end() {
   }
   const where = daily ? `きょうの1問(${D.label(st.daily)})` : `ステージ${L + 1}`;
   $('oShare').onclick = async () => {
+    Mx.track('share', { kind: mKind(st) });
     if (daily) {
       const marks = markLines(moveMarks()).split('\n');
       const r = await Line.shareAnywhere(dailyShareText(st, n), shareQuery(st, s.moves, ms), {
@@ -1456,6 +1468,12 @@ Line.initLine().then(line => { $('ver').textContent = verText(line); });
   $('play').disabled = false;
   Snd.bgm(true);
   if (!save.first) { save.first = D.jstDate(); persist(); }
+  { // P38 起動: 初回起動から何日目・その日の初回起動か（最後に起動した日だけを保存。IDは保存しない）
+    const t = D.jstDate(), ymd = v => Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8));
+    const day = Math.round((ymd(t) - ymd(save.first)) / 864e5) + 1, firstToday = save.lastOpen !== t;
+    if (firstToday) { save.lastOpen = t; persist(); }
+    Mx.init({ v: VERSION, day }); Mx.track('launch', { first_today: firstToday, cleared: mainClear(), coins: coinsNow() });
+  }
   applyWear(); setCh(save.lastCh || 1); drawTitleGoal(); drawCoins(); streakBrokeNotice();
   if (!save.dailyOpen && (mainClear() >= 3 || Object.keys(save.daily).length)) { save.dailyOpen = 1; persist(); } // 前から遊んでいた人にはお知らせなしでそのまま出す
   drawTitle(); drawNews(); drawEvents(); loadOpenEvents(); if (evNow()) setCh(evNow().key);
