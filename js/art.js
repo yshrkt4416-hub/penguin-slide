@@ -80,7 +80,8 @@ const WEAR_SVG = {
 };
 export const wear = id => (id && WEAR_SVG[id]) || '';
 // 選択画面・タイトルの着せかえ見本アイコン: wearIcon('muffler')
-export const wearIcon = id => `<svg viewBox="14 38 72 46" class="wi">${wear(id)}</svg>`;
+const WEAR_VB = { muffler: '14 38 72 46', hat: '18 -14 64 44', glasses: '22 18 56 32', ribbon: '42 -2 50 32' };
+export const wearIcon = id => `<svg viewBox="${WEAR_VB[id] || WEAR_VB.muffler}" class="wi">${wear(id)}</svg>`;
 
 // ==== デザイン係 v4: js/art.js に追記 ====
 // 割れる氷のマス。hp: 3=ふつう 2=ひび 1=割れそう 0=穴。線は使わず、ひびは細い塗りの形で描く。
@@ -110,3 +111,48 @@ export function crack(hp) {
   <path d="M60 70 L70 74 L66 80 L57 76Z" fill="#94cbe8"/><path d="M26 36 L33 40 L29 45 L23 41Z" fill="#94cbe8"/>` : ''}
  </svg>`;
 }
+// ==== デザイン係 v6: js/art.js に追記 ====
+// 色は色ルール（ピンク・青・黄・オレンジ）と重ならないものだけ: 魚=ミント/シルバー、ぼうし=むらさき、リボン=ラベンダー、めがね=こん色。
+
+// --- 魚マス（盤面）: 氷の上の魚。通ると取れる ---
+export const fish = () => `<svg class="fishi" viewBox="0 0 100 100">
+  <ellipse cx="50" cy="72" rx="22" ry="5" fill="rgba(10,60,120,.15)"/>
+  <path d="M18 50 C26 32 50 28 64 39 L84 27 C81 40 81 58 84 71 L64 59 C50 72 26 68 18 50Z" fill="#3fcfbd" opacity="0"/>
+  <path d="M22 50 C30 34 50 30 64 40 L80 30 C78 40 78 56 80 66 L64 56 C50 68 30 64 22 50Z" fill="#3fcfbd"/>
+  <path d="M22 50 C30 62 50 68 64 56 L80 66 C78 58 78 52 79 48 L64 50 C52 58 36 58 22 50Z" fill="#14907f"/>
+  <path d="M40 38 C46 30 54 30 58 36 C52 35 46 36 40 38Z" fill="#14907f"/>
+  <circle cx="34" cy="47" r="4.5" fill="#fff"/><circle cx="33" cy="47" r="2.6" fill="#0b1638"/>
+  <path d="M44 42 C48 46 48 54 44 58" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".6"/>
+ </svg>`;
+
+// --- さかなコイン（UI用。盤面には置かない） ---
+export const coin = () => `<svg class="coin" viewBox="0 0 40 40">
+  <circle cx="20" cy="21" r="17" fill="#e0a400"/><circle cx="20" cy="19" r="17" fill="#ffd54a"/>
+  <circle cx="20" cy="19" r="12.5" fill="#ffe58a"/>
+  <path d="M11 19 C14 14 21 13 25 17 L30 14 C29 17 29 21 30 24 L25 21 C21 25 14 24 11 19Z" fill="#e0a400"/>
+  <circle cx="15" cy="18" r="1.4" fill="#ffe58a"/>
+ </svg>`;
+
+// --- 着せかえ（v1 の WEAR_SVG に足す。penguin() の viewBox 0..100 にそのまま重なる） ---
+Object.assign(WEAR_SVG, {
+  hat: `<g class="wear">
+    <path d="M25 23 C25 8 37 -2 50 -2 C63 -2 75 8 75 23 Q50 14 25 23Z" fill="#8a63e8"/>
+    <path d="M50 -2 C63 -2 75 8 75 23 Q64 19 54 18 C62 12 60 2 50 -2Z" fill="#6a45c8"/>
+    <path d="M22 22 Q50 13 78 22 L79 28 Q50 20 21 28Z" fill="#6a45c8"/>
+    <path d="M30 20 L31 26 M40 17.5 L40.5 23.5 M50 16.5 V22.5 M60 17.5 L59.5 23.5 M70 20 L69 26" stroke="#8a63e8" stroke-width="2.5"/>
+    <circle cx="50" cy="-4" r="7" fill="#fff"/><circle cx="52.5" cy="-2" r="4" fill="#e3dcff"/>
+  </g>`,
+  glasses: `<g class="wear">
+    <path fill-rule="evenodd" fill="#1d2b4f" d="M28.5 34 a11.5 11.5 0 1 0 23 0 a11.5 11.5 0 1 0 -23 0Z M31.5 34 a8.5 8.5 0 1 0 17 0 a8.5 8.5 0 1 0 -17 0Z
+      M48.5 34 a11.5 11.5 0 1 0 23 0 a11.5 11.5 0 1 0 -23 0Z M51.5 34 a8.5 8.5 0 1 0 17 0 a8.5 8.5 0 1 0 -17 0Z"/>
+    <path d="M33 30 C35 27 38 26 41 26 C38 28 36 30 35 33Z M53 30 C55 27 58 26 61 26 C58 28 56 30 55 33Z" fill="#fff" opacity=".8"/>
+  </g>`,
+  ribbon: `<g class="wear">
+    <path d="M66 14 L52 4 C49 2 46 5 47 8 L52 22Z" fill="#b06cf0"/>
+    <path d="M66 14 L82 6 C85 5 88 8 86 11 L78 26Z" fill="#b06cf0"/>
+    <path d="M66 14 L52 22 L50 16Z M66 14 L78 26 L82 20Z" fill="#8a45d0"/>
+    <circle cx="66" cy="14" r="5.5" fill="#8a45d0"/><circle cx="64.5" cy="12.5" r="2" fill="#d9b6ff"/>
+  </g>`,
+});
+// 複数同時につけるなら: WEAR.now を配列にして  wear = ids => [].concat(ids || []).map(id => WEAR_SVG[id] || '').join('')
+// 重なりの順は muffler → glasses → hat → ribbon（帽子とリボンはどちらか1つ推奨）。

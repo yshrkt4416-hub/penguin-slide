@@ -8,7 +8,7 @@ import { OPERATOR, HOME_SHORTCUT } from './config.js';
 import * as M from './monetize.js';
 import { policyHTML } from './policy.js';
 
-const VERSION = '0.17.0';
+const VERSION = '0.18.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -18,8 +18,8 @@ const DEV = params.has('dev');
 // ---------- data ----------
 let STAGES = [];
 const SAVE_KEY = 'penguin-slide-save-v1';
-let save = { stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 }, tickets: 0, chapAward: {}, first: '', wear: null, lastCh: 1, endless: { best: 0 } };
-try { save = { stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 }, tickets: 0, chapAward: {}, first: '', wear: null, lastCh: 1, endless: { best: 0 }, ...JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') }; } catch (e) {}
+let save = { stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 }, tickets: 0, chapAward: {}, first: '', wear: null, lastCh: 1, endless: { best: 0 }, coins: { free: 0, paid: 0 }, fish: {}, fcomp: {}, own: {} };
+try { save = { stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 }, tickets: 0, chapAward: {}, first: '', wear: null, lastCh: 1, endless: { best: 0 }, coins: { free: 0, paid: 0 }, fish: {}, fcomp: {}, own: {}, ...JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') }; } catch (e) {}
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
 const starsOf = st => save.stars[st.id] || 0;
 // クリア済みの面、または1つ前をクリアした面が遊べる（面の並び替えで古いセーブのクリア済み面が鍵にならないように）
@@ -49,7 +49,7 @@ sndLabel();
 function show(name) {
   if (name !== 'game') { stopClock(); hideFinger(); }
   Snd.duck(false);
-  for (const s of ['title', 'select', 'game', 'about']) $(s).hidden = s !== name;
+  for (const s of ['title', 'select', 'game', 'about', 'shop']) $(s).hidden = s !== name;
   $('over').hidden = true;
   if (name === 'select') {
     drawSelect(); M.bannerSlot($('banner'));
@@ -58,6 +58,8 @@ function show(name) {
   }
   if (name === 'title' || name === 'about') setCh(save.lastCh || 1);
   if (name === 'title') { drawTitle(); drawTitleGoal(); }
+  if (name === 'shop') drawShop();
+  drawCoins();
 }
 
 // 見ている章で背景を変える（ステージ選択のスクロール）
@@ -218,36 +220,92 @@ function endlessOver() {
 }
 
 // ---------- 章（10面ごと）と着せかえ ----------
-const CHAPTERS = ['こおりのはら', 'ゆきやま', 'うみのきわ', 'ひびわれこおり'];
+const CHAPTERS = ['こおりのはら', 'ゆきやま', 'うみのきわ', 'ひびわれこおり', 'さかなのうみ'];
 const chapOf = i => Math.min(CHAPTERS.length, Math.floor(i / 10) + 1);
 const setCh = n => { document.getElementById('app').dataset.ch = n; };
 const chapStars = c => STAGES.slice((c - 1) * 10, c * 10).reduce((a, st) => a + starsOf(st), 0);
-// 着せかえ: こおりのはらで★20こ集めるとマフラー
-const WEARS = [{ id: 'muffler', name: 'マフラー', need: () => chapStars(1) >= 20, how: 'こおりのはらで★20こ' }];
+// ---------- さかなコイン（P15）----------
+// save.coins = { free, paid }。使うときは free から。paid は課金用の口だけ（いまは常に 0）。
+const coinsNow = () => (save.coins.free || 0) + (save.coins.paid || 0);
+function addCoins(n) { if (n > 0) { save.coins.free = (save.coins.free || 0) + n; persist(); drawCoins(true); } }
+function spendCoins(n) {
+  if (coinsNow() < n) return false;
+  const f = Math.min(save.coins.free || 0, n); save.coins.free -= f; save.coins.paid = (save.coins.paid || 0) - (n - f);
+  persist(); drawCoins(); return true;
+}
+function drawCoins(up) {
+  for (const id of ['tCoin', 'sCoin', 'shCoin']) {
+    const e = $(id); if (!e) continue;
+    e.innerHTML = `${A.coin()}<b>${coinsNow()}</b>`;
+    if (up) { e.classList.remove('up'); void e.offsetWidth; e.classList.add('up'); }
+  }
+  $('tCoin').hidden = !coinsNow() && !Object.keys(save.own).length;
+}
+
+// 着せかえ: マフラーは「こおりのはらで★20こ」、ほかはさかなコインと交換（P16）。つけられるのは1つ。
+const WEARS = [
+  { id: 'muffler', name: 'マフラー', need: () => chapStars(1) >= 20, how: '★20でゲット' },
+  { id: 'hat', name: 'ニットぼう', price: 30 },
+  { id: 'ribbon', name: 'リボン', price: 50 },
+  { id: 'glasses', name: 'まるめがね', price: 80 },
+];
+const owns = w => w.price ? !!save.own[w.id] : w.need();
 function applyWear() {
   const w = WEARS.find(x => x.id === save.wear);
-  A.WEAR.now = w && w.need() ? w.id : null;
+  A.WEAR.now = w && owns(w) ? w.id : null;
   $('hero').innerHTML = ['r', 'b', 'y', 'g'].map(c => `<div>${A.penguin(c)}</div>`).join('');
 }
 const wearOk = () => WEARS[0].need();
+const penguinWith = (c, id) => { const keep = A.WEAR.now; A.WEAR.now = id; const h = A.penguin(c); A.WEAR.now = keep; return h; };
 function drawTitleGoal() {
   const w = WEARS[0], have = chapStars(1), ok = w.need();
   $('tgoal').hidden = ok || !STAGES.some(st => starsOf(st));
   $('tgoal').innerHTML = `<span class="gi">${A.wearIcon(w.id)}</span>★20で${w.name}<b>あと★${Math.max(0, 20 - have)}</b>`;
-  $('ward').hidden = !ok; $('ward').innerHTML = A.wearIcon(w.id);
+  $('ward').hidden = !ok && !coinsNow() && !Object.keys(save.own).length; // ショップの入り口
+  $('ward').innerHTML = A.wearIcon(A.WEAR.now || w.id);
   $('ward').classList.toggle('new', !!save.wearNew);
 }
-function toggleWear(id) { save.wear = A.WEAR.now === id ? null : id; save.wearNew = false; persist(); applyWear(); drawWear(); drawTitleGoal(); }
-$('ward').onclick = () => toggleWear(WEARS[0].id);
+function toggleWear(id) { save.wear = A.WEAR.now === id ? null : id; save.wearNew = false; persist(); applyWear(); drawWear(); drawTitleGoal(); if (!$('shop').hidden) drawShop(); }
+$('ward').onclick = () => { save.wearNew = false; persist(); shopFrom = 'title'; show('shop'); };
+
+// ---------- 着せかえショップ（P16）----------
+let pvColor = 'b';
+function drawShop() {
+  $('pv').innerHTML = `<div>${A.penguin(pvColor)}</div><div class="pvc">${['r', 'b', 'y', 'g'].map(c => `<button type="button" data-c="${c}" style="background:${A.COL[c]}" aria-label="${A.NAME[c]}" aria-pressed="${c === pvColor}"></button>`).join('')}</div>`;
+  $('items').innerHTML = WEARS.map(w => {
+    const have = owns(w), on = A.WEAR.now === w.id, can = w.price && coinsNow() >= w.price;
+    const cls = on ? 'on' : have ? 'own' : w.price && !can ? 'lock' : '';
+    const btn = on ? `<button type="button" class="eq ghost" data-eq="${w.id}">はずす</button>`
+      : have ? `<button type="button" class="eq" data-eq="${w.id}">つける</button>`
+      : w.price ? `<button type="button" class="buy" data-buy="${w.id}"${can ? '' : ' disabled'}>${A.coin()}${w.price}</button>`
+      : `<p class="note">${w.how}<br><small>こおりのはら ★${chapStars(1)}/20</small></p>`;
+    return `<div class="item ${cls}"><div class="ip">${penguinWith('b', w.id)}</div><b>${w.name}</b>${btn}</div>`;
+  }).join('');
+}
+$('shop').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.c) { pvColor = b.dataset.c; drawShop(); return; }
+  if (b.dataset.eq) { toggleWear(b.dataset.eq); Snd.play('tap'); return; }
+  if (b.dataset.buy) {
+    const w = WEARS.find(x => x.id === b.dataset.buy);
+    if (!w || save.own[w.id] || !spendCoins(w.price)) return;
+    save.own[w.id] = 1; persist();
+    Snd.play('best'); vib(30);
+    toggleWear(w.id); // 買ったらそのままつける
+  }
+});
+$('shopBack').onclick = () => show(shopFrom);
+let shopFrom = 'title';
 // P13 ステージ選択の上の目標帯: 「マフラーまで あと★n」とゲージ。届いたら「つける／はずす」
 function drawWear() {
-  const w = WEARS[0], have = chapStars(1), ok = w.need(), on = A.WEAR.now === w.id;
+  const w = WEARS[0], have = chapStars(1), ok = w.need();
   $('wearbar').innerHTML = ok
-    ? `<div class="goal got"><span class="gi">${A.wearIcon(w.id)}</span><p><b>${w.name}</b>${on ? 'をつけているよ' : 'をゲットしたよ'}</p><button type="button" class="gget${save.wearNew ? ' new' : ''}" data-w="${w.id}">${on ? 'はずす' : 'つける'}</button></div>`
+    ? `<div class="goal got"><span class="gi">${A.wearIcon(A.WEAR.now || w.id)}</span><p><b>きせかえ</b>${A.WEAR.now ? `${WEARS.find(x => x.id === A.WEAR.now).name}をつけているよ` : 'さかなコインで交換できるよ'}</p><button type="button" class="gget${save.wearNew ? ' new' : ''}" data-shop="1">えらぶ</button></div>`
     : `<div class="goal"><span class="gi">${A.wearIcon(w.id)}</span><p><b>${w.name}</b>まで あと<em>★${20 - have}</em><br><small>こおりのはら（1〜10面）で★20</small></p><i class="gbar"><i style="width:${Math.round(have / 20 * 100)}%"></i></i></div>`;
 }
 $('wearbar').onclick = e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.shop) { shopFrom = 'select'; return show('shop'); }
   toggleWear(b.dataset.w);
 };
 
@@ -366,6 +424,8 @@ function start(i, stage) {
     const n = E.TILES[t].nest;
     return `<div class="cell${t === '#' ? ' rock' : ''}"${n ? ` data-c="${n}"` : ''}>${t === '#' ? '<i></i>' : n ? A.home(t) : ''}</div>`;
   }).join('')).join('');
+  fishAll = s.fish.map(f => [...f]);
+  for (const [r, j] of fishAll) { const c = cellEl(r, j); c.classList.add('fish'); c.innerHTML = A.fish(); }
   els.forEach(e => e.remove()); els.clear();
   for (const p of s.pens) {
     const e = document.createElement('div');
@@ -414,6 +474,23 @@ function paintIce() {
     if (hit) { c.classList.remove('hit'); void c.offsetWidth; c.classList.add('hit'); }
   }));
 }
+// 魚（P15）: 取ったら .got でぴょんと消える。戻す・最初からでは戻ってくる。
+let fishAll = [];
+const hasFish = (st, r, j) => st.fish.some(f => f[0] === r && f[1] === j);
+function gotFish(r, j) {
+  const c = cellEl(r, j);
+  if (hasFish(s, r, j) || !c.classList.contains('fish') || c.classList.contains('got')) return;
+  c.classList.add('got'); Snd.play('fish');
+  setTimeout(() => { if (!hasFish(s, r, j) && c.classList.contains('got')) { c.classList.remove('fish', 'got'); c.innerHTML = ''; } }, 450);
+}
+function paintFish() {
+  for (const [r, j] of fishAll) {
+    const c = cellEl(r, j);
+    if (hasFish(s, r, j)) { if (!c.classList.contains('fish') || c.classList.contains('got')) { c.classList.remove('got'); c.classList.add('fish'); c.innerHTML = A.fish(); } }
+    else gotFish(r, j);
+  }
+}
+const fishGot = () => s.fish0 - s.fish.length;
 // おうちに帰ったペンギンのマスを「うまった」見た目にする（戻すにも対応）
 function markHomes() {
   grid.querySelectorAll('.cell.done').forEach(c => c.classList.remove('done'));
@@ -424,6 +501,8 @@ function hud() {
   $('op').textContent = s.opt > 0 ? s.opt : '-';
   $('mv').parentElement.classList.toggle('excess', s.opt > 0 && s.moves > s.opt);
   $('ud').disabled = !hist.length;
+  $('bFish').hidden = !s.fish0;
+  if (s.fish0) { $('bFish').innerHTML = `${A.fish()}<b>${fishGot()}</b>/${s.fish0}`; $('bFish').classList.toggle('all', !s.fish.length); }
   const st = CUR, free = st ? Hints.free(st) : 0, left = st ? Hints.left(st) : 0;
   $('hn').textContent = free ? free : left ? '🎟' + left : '0';
   $('hb').classList.toggle('zero', !left); $('hb').classList.toggle('ticket', !free && !!left);
@@ -432,7 +511,7 @@ $('rs').onclick = () => {
   if (busy) return;
   if (CUR?.endless && s.moves > 0) { if (loseLife()) return void setTimeout(endlessOver, 700); }
   const keep = elapsed(), was = keep > 0; start(L, L < 0 ? CUR : undefined); clock.acc = keep; if (was) startClock(); }; // 最初からでもタイムは続く
-$('ud').onclick = () => { if (busy || !hist.length) return; clearHint(); s = hist.pop(); sel = null; moveLog.pop(); Snd.play('undo'); place(); markHomes(); paintIce(); hud(); showArrows(); afterMove(); };
+$('ud').onclick = () => { if (busy || !hist.length) return; clearHint(); s = hist.pop(); sel = null; moveLog.pop(); Snd.play('undo'); place(); markHomes(); paintIce(); paintFish(); hud(); showArrows(); afterMove(); };
 
 // ---------- ヒント「次の一手」 ----------
 // 回数の数え方はここ1か所。あとで「広告を見て+1」「ヒント券」に差し替えるときは Hints だけを変える。
@@ -656,6 +735,7 @@ async function go(id, dir) {
   const p0 = before.pens.find(q => q.id === id);
   const pts = [pos(p0.r, p0.j), ...r.cells.map(c => pos(...c))];
   Snd.play('slide', r.cells.length + (r.fall ? 1 : 0));
+  for (const [fr, fj] of r.fish || []) { const k = r.cells.findIndex(c => c[0] === fr && c[1] === fj); setTimeout(() => { gotFish(fr, fj); hud(); }, sp(70 * (k + 1))); }
 
   if (r.fall) {
     // 海に落ちる: はしの外まで滑って沈み、元の場所に泳いで戻る（1手はカウント）
@@ -712,13 +792,15 @@ async function end() {
   const ms = elapsed();
   $('tm').textContent = (ms / 1000).toFixed(1);
   const st = CUR, daily = !!st.daily, endless = !!st.endless;
-  let earned = 0, gotWear = false; // もらったヒント券、着せかえ
+  let earned = 0, gotWear = false, coins = 0; // もらったヒント券、着せかえ、さかなコイン
   const n = s.opt > 0 ? E.stars(s.moves, s.opt) : 3;
+  const starsBefore = st.id && !st.daily && !st.endless ? starsOf(st) : 0;
   if (endless) { // 途中の面では結果を出さずに次の面へ（記録は終わったときにまとめて）
     if (st.endless > (save.endless.best || 0)) { save.endless.best = st.endless; persist(); }
     Snd.play('clear'); vib([20, 40, 20]);
     const at = pos((s.R - 1) / 2, (s.C - 1) / 2);
-    pop(`${st.endless}面クリア！`, at);
+    pop(st.endless % 5 ? `${st.endless}面クリア！` : `${st.endless}面クリア！ コイン+5`, at);
+    if (st.endless % 5 === 0) addCoins(5); // 5面ごとにさかなコイン+5
     await wait(1100);
     if (CUR === st && !run.over) startEndless(st.endless);
     return;
@@ -736,7 +818,7 @@ async function end() {
   if (daily) {
     if (n > (dsave.stars || 0)) dsave.stars = n;
     if (isBest) dsave.best = Math.round(ms);
-    if (st.daily === D.jstDate()) { if (save.streak.last !== st.daily) earned += 1; bumpStreak(st.daily); }
+    if (st.daily === D.jstDate()) { if (save.streak.last !== st.daily) { earned += 1; coins += 10; } bumpStreak(st.daily); }
     $('oStreak').innerHTML = `<b>🔥${streakNow()}日連続</b><small>あしたもまってるよ</small>`;
     persist();
   } else if (!custom) {
@@ -754,6 +836,21 @@ async function end() {
     if (chap.length === 10 && chap.every(x => starsOf(x)) && !save.chapAward[c]) { save.chapAward[c] = 1; earned += 3; chapterDone = true; }
   }
   if (earned) { save.tickets = (save.tickets || 0) + earned; persist(); }
+  // さかなコイン: 魚は「その面でいちばん多く取れた数」を超えた分だけ（くり返しでは増えない）、全部取ったら初回だけ+3、はじめての★3で+5
+  let comp = false;
+  if (!custom && !daily) {
+    if (s.fish0) {
+      const got = fishGot(), prevF = save.fish[st.id] || 0;
+      if (got > prevF) { coins += got - prevF; save.fish[st.id] = got; }
+      comp = !s.fish.length;
+      if (comp && !save.fcomp[st.id]) { save.fcomp[st.id] = 1; coins += 3; comp = 'new'; }
+    }
+    if (n === 3 && starsBefore < 3) coins += 5;
+  }
+  $('oFcomp').hidden = !comp;
+  if (comp) $('oFcomp').innerHTML = `${A.fish()}コンプリート！${comp === 'new' ? `<span>${A.coin()}+3</span>` : ''}`;
+  $('oCoin').hidden = !coins;
+  if (coins) { $('oCoin').innerHTML = `${A.coin()}さかなコイン <b>+${coins}</b>`; addCoins(coins); }
   $('getb').hidden = !gotWear;
   if (gotWear) { const keep = A.WEAR.now; A.WEAR.now = WEARS[0].id; $('getb').querySelector('.gp').innerHTML = A.penguin('r'); A.WEAR.now = keep; }
   $('oTicket').hidden = !earned; $('oTicket').textContent = `🎟 ヒント券 +${earned}`;

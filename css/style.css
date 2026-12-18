@@ -560,3 +560,88 @@ button.daily[hidden]{display:none}
 .ebest{font-weight:800;color:#3a6aa3;margin:0 0 14px!important}
 .lives[hidden],#quit[hidden]{display:none}
 .homeask h2{font:800 22px "M PLUS Rounded 1c",sans-serif;color:#0b2d5c}
+/* ==== デザイン係 v6（2026-12-18 18:15）: v5 の後ろに追記 ==== */
+
+/* ---- 第5章「さかなのうみ」: 明るいエメラルドの海 ---- */
+#app[data-ch="5"]{--sky:#19c2c9;--sky2:#b5fff0;--sea:#0a6f86}
+body:has(#app[data-ch="5"]){background:#0a6f86}
+#app[data-ch="5"] .logo,#app[data-ch="5"] .bar h2{text-shadow:0 6px 0 #0e8f95}
+#app[data-ch="5"] .tag,#app[data-ch="5"] .sname{color:#07505e}
+#app[data-ch="5"] .berg path:last-child{fill:#c8fff4}
+/* 海面の泡（下の海の帯に、ゆっくり上がる丸） */
+#app[data-ch="5"]::before{content:"";position:absolute;left:0;right:0;top:64%;bottom:0;pointer-events:none;opacity:.5;
+  background:radial-gradient(circle,#b5fff0 0 4px,transparent 5px) 12% 80%/120px 140px,radial-gradient(circle,#b5fff0 0 3px,transparent 4px) 70% 40%/90px 110px;
+  animation:bub 6s linear infinite}
+@keyframes bub{to{background-position:12% -60%,70% -100%}}
+
+/* ---- 魚マス ----
+   HTML: <div class="cell fish">${A.fish()}</div>  取ったら .got を付けて 450ms 後に中身を消し、ふつうの氷に。 */
+.cell .fishi{position:absolute;inset:0;width:100%;height:100%;z-index:1;animation:fbob 1.4s ease-in-out infinite}
+.cell:nth-child(odd) .fishi{animation-delay:.4s}
+@keyframes fbob{50%{transform:translateY(-6%) rotate(-4deg)}}
+.cell.fish.got .fishi{animation:fgot .45s cubic-bezier(.3,1.4,.5,1) forwards}
+@keyframes fgot{40%{transform:translateY(-40%) scale(1.2)}to{transform:translateY(-90%) scale(.4);opacity:0}}
+
+/* 帯に魚の数: <span class="bfish">${A.fish()}<b>1</b>/3</span>（.btop の中、bopt の後） */
+.bfish{display:inline-flex;align-items:center;gap:2px;font-weight:800;font-size:13px;color:#07505e;background:#d9fff8;border-radius:999px;padding:0 9px 0 3px}
+.bfish svg{width:24px;height:24px}
+.bfish b{font:400 18px/1 "Lilita One";color:#0e8f95}
+.bfish.all{background:#5fe0d0;color:#fff}.bfish.all b{color:#fff}
+
+/* クリア画面: 魚を全部取ったとき（.res の上）
+   <p class="fcomp">${A.fish()}コンプリート！<span>${A.coin()}+3</span></p> */
+.fcomp{display:flex;align-items:center;justify-content:center;gap:6px;background:#d9fff8;border-radius:14px;padding:4px 10px;font-weight:800;color:#07505e;margin:0 0 10px!important;animation:pop .45s .9s cubic-bezier(.3,1.6,.5,1) backwards}
+.fcomp>svg{width:30px;height:30px}
+.fcomp span{display:inline-flex;align-items:center;gap:2px;color:#a77700}
+.fcomp .coin{width:22px;height:22px}
+
+/* ---- さかなコインの数（タイトル・ステージ選択・ショップの上に） ----
+   <span class="cpill">${A.coin()}<b>128</b></span> */
+.cpill{display:inline-flex;align-items:center;gap:4px;background:#fff;border:3px solid #0b3f7a;border-radius:999px;padding:1px 10px 1px 3px;font:400 18px "Lilita One";color:#0b2d5c}
+.cpill .coin{width:24px;height:24px}
+.cpill.up{animation:pop .4s cubic-bezier(.3,1.8,.5,1)}
+
+/* ---- 着せかえショップ（新しい画面 #shop） ----
+   <section class="screen" id="shop" hidden>
+     <header class="bar"><button class="ghost sm">もどる</button><h2>きせかえ</h2><span class="cpill">…</span></header>
+     <div class="pv" id="pv">（いま選んでいる色のペンギン＝A.penguin(c) を大きく。下に4色の切り替え .pvc）</div>
+     <div class="items">
+       <div class="item on|own|lock"><div class="ip">A.penguin('b') に該当の着せかえ</div><b>ニットぼう</b>
+         <button class="buy">${A.coin()}50</button> | <button class="eq">つける</button> | <button class="eq ghost">はずす</button></div> …
+     </div>
+   </section>
+   状態: lock=コイン不足（ボタンは灰色・押せない）、own=持っている、on=つけている（枠がミント）。マフラーは「★20でゲット」と表示。 */
+.pv{display:flex;flex-direction:column;align-items:center;margin:8px 0 4px}
+.pv>div:first-child{width:130px;height:130px;animation:bob 1.6s ease-in-out infinite}
+.pv svg{width:100%;height:100%;overflow:visible}
+.pvc{display:flex;gap:10px;margin-top:6px}
+.pvc button{width:34px;min-height:34px;height:34px;padding:0;border-radius:50%;border:3px solid #fff;box-shadow:0 3px 0 rgba(11,45,92,.25)}
+.pvc button[aria-pressed=true]{outline:3px solid #0b2d5c;outline-offset:2px}
+.items{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:8px 2px 12px;align-content:start}
+.item{background:#fff;border-radius:20px;padding:8px 8px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:0 5px 0 #8cc9ec;position:relative}
+.item .ip{width:72px;height:72px}.item .ip svg{width:100%;height:100%;overflow:visible}
+.item b{font-weight:800;font-size:14px;color:#0b2d5c}
+.item button{width:100%;min-height:38px;font-size:15px;padding:4px 8px}
+.item .buy{background:#ffd54a;color:#5a3d00;box-shadow:0 4px 0 #e0a400;display:flex;align-items:center;justify-content:center;gap:4px;font:400 18px "Lilita One"}
+.item .buy .coin{width:22px;height:22px}
+.item .eq{background:#16a58d;box-shadow:0 4px 0 #0c7563}
+.item .eq.ghost{background:#e6eef7;color:#3a6aa3;box-shadow:0 4px 0 #b9cde3}
+.item.on{box-shadow:0 0 0 4px #2ed3b7,0 5px 0 4px #16a58d}
+.item.on::after{content:"つけてる";position:absolute;top:-8px;left:50%;transform:translateX(-50%);background:#16a58d;color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:1px 8px}
+.item.lock .buy{background:#e6eef7;color:#7e9fc0;box-shadow:0 4px 0 #b9cde3}
+.item.lock .ip{filter:grayscale(.2) opacity(.85)}
+.item .note{font-size:12px;font-weight:800;color:#3a6aa3}
+
+/* ---- 31面: 穴ができた瞬間の帯 ----
+   JS: hp が 0 になった最初の1回だけ #bRule の文字を「穴になった！入ると落ちるよ」にして .alert（3秒後に元の文に戻して外す）。 */
+.brule.alert{background:#ffe3e3;color:#c42b2b;animation:wig .45s ease-in-out 2}
+.brule.alert::before{content:"";display:inline-block;width:18px;height:18px;margin:0 4px -3px 0;border-radius:50%;background:radial-gradient(circle,#0b5bb5 0 55%,#2f9cf0 56%)}
+/* P15/P16 つなぎ（エンジニア係）: タイトルのコイン、クリア画面のコイン行 */
+.tcoin{position:absolute;top:calc(var(--st, 0px) + 16px);left:12px;z-index:2}
+.tcoin[hidden],.bfish[hidden],.fcomp[hidden],.rcoin[hidden]{display:none}
+.rcoin{display:flex;align-items:center;justify-content:center;gap:4px;font-weight:800;color:#a77700;margin:2px 0!important}
+.rcoin .coin{width:22px;height:22px}.rcoin b{font:400 20px "Lilita One"}
+.item .buy[disabled]{cursor:default}
+.item .note{text-align:center;line-height:1.4}
+#shop{display:flex;flex-direction:column}
+#shop[hidden]{display:none}
