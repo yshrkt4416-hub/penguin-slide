@@ -1155,3 +1155,14 @@ body:has(#app[data-ch="8"]){background:#2b1d74}
 .cinfo .cplay{grid-column:2;grid-row:1/3;min-height:44px;padding:6px 16px;background:#14b85a;box-shadow:0 5px 0 #0d7f3e}
 .cinfo .cplay.ghost{background:#fff;color:#0b2d5c;box-shadow:0 5px 0 #8cc9ec}
 @media (max-width:374px){.cweek{gap:3px}.cd b{width:24px;height:24px;font-size:11px}.cd.done b{font-size:10.5px}.cd .lv{width:18px}.cd small{font-size:10px}}
+/* お正月・クリスマスのボタンが出ている間は、高さ760px以下でバージョン表記を消して説明の下を少し詰める（デザイン係の見回り 01:35。帯はイベント中は出さない） */
+@media (max-height:760px){
+  #title:has(#xmas:not([hidden]),#newyear:not([hidden])) .ver{display:none}
+  #title:has(#xmas:not([hidden]),#newyear:not([hidden])) .tag{margin-bottom:12px}
+}
+@media (max-height:700px){
+  #title:has(#xmas:not([hidden]),#newyear:not([hidden])) .logo{font-size:clamp(40px,12vw,54px)}
+  #title:has(#xmas:not([hidden]),#newyear:not([hidden])) .hero{margin:6px 0 0}
+  #title:has(#xmas:not([hidden]),#newyear:not([hidden])) .hero>div{width:50px;height:50px}
+}
+@media (max-height:660px){#title:has(#xmas:not([hidden]),#newyear:not([hidden])) .tprog{display:none}}
