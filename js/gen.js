@@ -9,7 +9,7 @@ export function rng(seed) { // mulberry32
 }
 
 // 1つ候補を作る。条件に合わなければ null。
-export function candidate(rand, { R, C, pens, min, max, sea = false, rock = 0.18 }) {
+export function candidate(rand, { R, C, pens, min, max, sea = false, rock = 0.18, crack = 0 }) {
   const g = Array.from({ length: R }, () => Array(C).fill('.'));
   const cells = []; for (let r = 0; r < R; r++) for (let j = 0; j < C; j++) cells.push([r, j]);
   for (let i = cells.length - 1; i > 0; i--) { const k = Math.floor(rand() * (i + 1)); [cells[i], cells[k]] = [cells[k], cells[i]]; }
@@ -20,6 +20,7 @@ export function candidate(rand, { R, C, pens, min, max, sea = false, rock = 0.18
   for (const c of colors) { const [r, j] = cells[n++]; g[r][j] = c; const [r2, j2] = cells[n++]; g[r2][j2] = c.toUpperCase(); }
   const rocks = Math.round(R * C * rock);
   for (let k = 0; k < rocks; k++) { const [r, j] = cells[n++]; g[r][j] = '#'; }
+  for (let k = 0; k < crack; k++) { const [r, j] = cells[n++]; g[r][j] = 'x'; } // 割れる氷
   const st = { map: g.map(r => r.join('')), ...(sea ? { edge: 'sea' } : {}) };
   const s = load(st);
   // はじめから1手でおうちに入れるペンギンがいると簡単すぎるので、やさしい面以外は外す

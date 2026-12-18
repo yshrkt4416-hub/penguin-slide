@@ -81,3 +81,32 @@ const WEAR_SVG = {
 export const wear = id => (id && WEAR_SVG[id]) || '';
 // 選択画面・タイトルの着せかえ見本アイコン: wearIcon('muffler')
 export const wearIcon = id => `<svg viewBox="14 38 72 46" class="wi">${wear(id)}</svg>`;
+
+// ==== デザイン係 v4: js/art.js に追記 ====
+// 割れる氷のマス。hp: 3=ふつう 2=ひび 1=割れそう 0=穴。線は使わず、ひびは細い塗りの形で描く。
+const CRACK = {
+  a: 'M18 30 L40 45 L35 54 L58 64 L82 80 L80 83 L56 68 L31 56 L36 47 L16 33Z',
+  b: 'M50 50 L66 34 L70 18 L73 19 L69 36 L53 53Z',
+  c: 'M48 52 L34 70 L22 74 L21 71 L32 67 L45 50Z',
+  d: 'M52 50 L76 52 L86 44 L88 47 L77 56 L52 54Z',
+};
+export function crack(hp) {
+  const base = hp === 1 ? ['#a6d6f0', '#86c2e6'] : ['#bfe6fb', '#9ad0ee'];
+  if (hp <= 0) return `<svg class="ice" viewBox="0 0 100 100">
+  <rect x="4" y="4" width="92" height="92" rx="12" fill="#cdeefe"/>
+  <path d="M50 14 C74 14 88 28 88 50 C88 72 72 88 50 88 C28 88 12 74 12 52 C12 28 28 14 50 14Z" fill="#2f9cf0"/>
+  <path d="M50 22 C70 22 80 34 80 51 C80 68 68 80 50 80 C32 80 20 70 20 53 C20 34 32 22 50 22Z" fill="#0b5bb5"/>
+  <path d="M34 46 C38 38 46 35 54 36 C46 39 40 43 37 49Z" fill="#fff" opacity=".7"/>
+  <path d="M58 66 C64 64 68 60 70 55 C70 62 66 67 60 69Z" fill="#fff" opacity=".45"/>
+  <path d="M10 18 L20 14 L22 22 L13 25Z" fill="#fff"/><path d="M80 82 L90 80 L88 90 L80 89Z" fill="#fff"/>
+ </svg>`;
+  return `<svg class="ice" viewBox="0 0 100 100">
+  <rect x="4" y="4" width="92" height="92" rx="12" fill="${base[0]}"/>
+  <path d="M96 40 V84 C96 91 91 96 84 96 H40 C70 90 90 70 96 40Z" fill="${base[1]}"/>
+  <path d="M14 22 C14 17 17 14 22 14 H44 C30 18 20 26 15 40Z" fill="#fff" opacity=".85"/>
+  <circle cx="78" cy="22" r="4" fill="#fff" opacity=".8"/><circle cx="86" cy="30" r="2.5" fill="#fff" opacity=".8"/>
+  ${hp <= 2 ? `<path d="${CRACK.a}" fill="#4f9fd0"/>` : ''}
+  ${hp <= 1 ? `<path d="${CRACK.b}" fill="#3d8cc0"/><path d="${CRACK.c}" fill="#3d8cc0"/><path d="${CRACK.d}" fill="#3d8cc0"/>
+  <path d="M60 70 L70 74 L66 80 L57 76Z" fill="#94cbe8"/><path d="M26 36 L33 40 L29 45 L23 41Z" fill="#94cbe8"/>` : ''}
+ </svg>`;
+}
