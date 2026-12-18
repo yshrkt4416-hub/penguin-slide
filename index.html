@@ -200,6 +200,15 @@
     </div>
   </div>
 
+  <!-- P46 最短の手順を見る: 券を使う確認／券がないときはショップへ -->
+  <div class="over homeask" id="watchAsk" hidden>
+    <div class="card">
+      <h2 id="wAskT">最短の手順を見る？</h2>
+      <p id="wAskP"></p>
+      <div class="row"><button type="button" id="wYes">1まい使って見る</button><div class="sub"><button type="button" class="ghost" id="wNo">やめる</button></div></div>
+    </div>
+  </div>
+
   <!-- クリア -->
   <div class="over" id="over" hidden>
     <div class="card">
@@ -234,6 +243,7 @@
           <button type="button" class="ghost" id="oSel">えらぶ</button>
         </div>
       </div>
+      <button type="button" class="ghost watch" id="oWatch" hidden>最短の手順を見る<span class="tk1"></span></button>
       <button type="button" class="share" id="oShare" hidden>ともだちに挑戦状をおくる</button>
     </div>
   </div>
