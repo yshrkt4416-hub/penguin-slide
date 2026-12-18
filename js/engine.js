@@ -18,6 +18,8 @@ export const TILES = {
   r: { nest: 'r' }, b: { nest: 'b' }, y: { nest: 'y' }, g: { nest: 'g' },
   // 割れる氷: ペンギンが通りすぎる（または離れる）たびに x → z → _（穴）。穴に入ると落ちる（海と同じく1手ムダ）。
   x: { crack: 'z' }, z: { crack: '_' }, _: { hole: true },
+  // 雪の結晶（クリスマスイベント）: 乗ると止まる
+  '*': { stop: true },
 };
 // 魚 'f': 氷の上の魚。通ると取れる（止まらない）。ルールの上ではただの氷なので、load で '.' にして
 // 場所だけ s.fish に持つ（最短手数・★・ヒントの計算は魚を無視する）。
@@ -90,7 +92,7 @@ export function slide(s, id, dir) {
     const ev = tile.onEnter?.(s, p, nr, nj);
     if (ev === 'block') break;
     r = nr; j = nj; cells.push([r, j]);
-    if (tile.nest === p.c || ev === 'stop') break;
+    if (tile.nest === p.c || ev === 'stop' || tile.stop) break;
   }
   if (!cells.length) return null;
   // 通りすぎたマス（出発マスと途中のマス）にひびを入れる
@@ -139,7 +141,7 @@ const LEVEL = { x: 0, z: 1, _: 2 };
 function fastSolve(s0, cap) {
   const { R, C, t, sea } = s0, N = s0.pens.length, ids = s0.pens.map(p => p.id);
   const flat = t.flat();
-  const solid = flat.map(ch => !!TILES[ch].solid), nest = flat.map(ch => TILES[ch].nest);
+  const solid = flat.map(ch => !!TILES[ch].solid), nest = flat.map(ch => TILES[ch].nest), stopAt = flat.map(ch => !!TILES[ch].stop);
   const crackAt = new Map(); flat.forEach((ch, q) => { if (ch in LEVEL) crackAt.set(q, crackAt.size); });
   const K = crackAt.size;
   const col = s0.pens.map(p => p.c);
@@ -172,7 +174,7 @@ function fastSolve(s0, cap) {
             const k = crackAt.get(q);
             if (k !== undefined && a[N + k] === 2) { fall = true; break; } // hole
             r = nr; j = nj; path.push(q);
-            if (nest[q] === col[i]) break;
+            if (nest[q] === col[i] || stopAt[q]) break;
           }
           let b;
           if (fall) { // 落ちる手: 位置は戻るが、通ったひびの氷は割れる。何も割れないならムダな手なので調べない

@@ -20,7 +20,7 @@ FONTS = [  # (元ファイル, 出力, ファミリー, 太さ)
 LILITA = 'lilitaone/LilitaOne-Regular.ttf'
 
 def used_text():
-    files = ['index.html', 'privacy.html', 'stages/stages.json'] + glob.glob(os.path.join(ROOT, 'js', '*.js'))
+    files = ['index.html', 'privacy.html'] + glob.glob(os.path.join(ROOT, 'stages', '*.json')) + glob.glob(os.path.join(ROOT, 'js', '*.js'))
     text = ''
     for f in files:
         with open(os.path.join(ROOT, f), encoding='utf-8') as fh: text += fh.read()

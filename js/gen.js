@@ -9,7 +9,7 @@ export function rng(seed) { // mulberry32
 }
 
 // 1つ候補を作る。条件に合わなければ null。
-export function candidate(rand, { R, C, pens, min, max, sea = false, rock = 0.18, crack = 0 }) {
+export function candidate(rand, { R, C, pens, min, max, sea = false, rock = 0.18, crack = 0, snow = 0 }) {
   const g = Array.from({ length: R }, () => Array(C).fill('.'));
   const cells = []; for (let r = 0; r < R; r++) for (let j = 0; j < C; j++) cells.push([r, j]);
   for (let i = cells.length - 1; i > 0; i--) { const k = Math.floor(rand() * (i + 1)); [cells[i], cells[k]] = [cells[k], cells[i]]; }
@@ -21,6 +21,7 @@ export function candidate(rand, { R, C, pens, min, max, sea = false, rock = 0.18
   const rocks = Math.round(R * C * rock);
   for (let k = 0; k < rocks; k++) { const [r, j] = cells[n++]; g[r][j] = '#'; }
   for (let k = 0; k < crack; k++) { const [r, j] = cells[n++]; g[r][j] = 'x'; } // 割れる氷
+  for (let k = 0; k < snow; k++) { const [r, j] = cells[n++]; g[r][j] = '*'; } // 雪の結晶（止まる）
   const st = { map: g.map(r => r.join('')), ...(sea ? { edge: 'sea' } : {}) };
   const s = load(st);
   // はじめから1手でおうちに入れるペンギンがいると簡単すぎるので、やさしい面以外は外す
