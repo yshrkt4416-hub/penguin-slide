@@ -18,9 +18,13 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: 版の上げ忘れ（sw.js にしまうファイルを変えたら VERSION も上げる）
+        run: node tests/version.mjs
       - name: stages.json の検査（opt がずれていないか）
         run: node tools/stages.mjs --check
       - name: 別の素直なBFSで全面を解き直す
