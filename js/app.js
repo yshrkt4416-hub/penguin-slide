@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.37.0';
+const VERSION = '0.37.1';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -274,9 +274,13 @@ async function startEndless(k = 0, course = null) {
   run.k = k; run.next = endlessOf(k + 1); // 次の面を先に作っておく
   start(-1, st);
 }
-function openEMode() {
+// old: リンクの日付がすぎていて、どこまでもペンギンがまだ開いていない人（企画係: ランダムには入れない）
+function openEMode(old = false) {
   const t = D.jstDate(), cb = courseBest(), played = save.course?.d === t, rb = save.endless.best || 0;
-  $('eCourseBtn').innerHTML = `<i>📅</i><span><b>きょうのコース</b><small>みんな同じ面・${D.label(t)}</small></span>${played && cb ? `<em>きょう ${cb}面</em>` : ''}`;
+  $('eMode').querySelector('h2').textContent = old ? 'そのコースはおわったよ' : 'どこまでもペンギン';
+  $('eRandBtn').style.display = old ? 'none' : ''; // button.emb は display:flex なので hidden では消えない
+  $('eModeClose').textContent = old ? 'タイトルへ' : 'とじる';
+  $('eCourseBtn').innerHTML = `<i>${A.calIcon(+t.slice(6))}</i><span><b>${old ? 'きょうのコースへ' : 'きょうのコース'}</b><small>みんな同じ面・${D.label(t)}</small></span>${played && cb ? `<em>きょう ${cb}面</em>` : ''}`;
   $('eCourseBtn').classList.toggle('new', !played);
   $('eRandBtn').innerHTML = `<i>🎲</i><span><b>いつものランダム</b><small>毎回ちがう面</small></span>${rb ? `<em>さいこう ${rb}面</em>` : ''}`;
   $('eMode').hidden = false;
@@ -345,10 +349,12 @@ function endlessOver() {
   $('eNew').hidden = !best || !got;
   $('eNew').textContent = course ? 'きょうのさいこう！' : 'さいこう記録！';
   $('eBest').hidden = !$('eNew').hidden; $('eBest').textContent = `${course ? 'きょうのさいこう' : 'さいこう'} ${top}面`;
-  $('eCourse').hidden = !course; if (course) $('eCourse').textContent = `📅 きょうのコース ${D.label(course)}`;
+  $('eCourse').hidden = !course; if (course) $('eCourse').innerHTML = `${A.calIcon(+course.slice(6))}きょうのコース ${D.label(course)}`;
+  const go1 = VIA_LINK && !endlessOpen() && !!STAGES[0] && !starsOf(STAGES[0]); // P29 と同じ: まだ開いていない人がリンクから来たら1面へ
   for (const id of ['getb', 'oTicket', 'oVs', 'oStreak', 'oBest']) $(id).hidden = true;
   $('oRank').textContent = '';
-  $('oNext').hidden = false; $('oNext').textContent = 'もう一度'; $('oNext').classList.remove('long');
+  $('oNext').hidden = false; $('oNext').dataset.go1 = go1 ? '1' : '';
+  $('oNext').textContent = go1 ? 'ペンギンスライドを1面からあそぶ' : 'もう一度'; $('oNext').classList.toggle('long', go1);
   $('oRetry').hidden = false; $('oRetry').textContent = 'もどる';
   $('oSel').hidden = true;
   $('oShare').hidden = false; $('oShare').textContent = Line.canShare() ? 'LINEで自慢する' : '結果をシェア';
@@ -1602,7 +1608,7 @@ Line.initLine().then(line => { $('ver').textContent = verText(line); });
   if (params.has('map')) start(0);
   else if (!VIA_LINK && await resumeGame()) { /* P34 続きから */ }
   else if (params.get('q') && (fst = friendStage())) start(-1, fst);
-  else if (params.get('course')) { if (params.get('course') === D.jstDate()) startEndless(0, D.jstDate()); else { show('title'); openEMode(); } } // P40 シェアからきょうのコースへ（日がかわっていたら選ぶシート）
+  else if (params.get('course')) { if (params.get('course') === D.jstDate()) startEndless(0, D.jstDate()); else { show('title'); openEMode(!endlessOpen()); } } // P40 シェアからきょうのコースへ（日がかわっていたら選ぶシート。まだ開いていない人は「おわったよ」）
   else if (D.isYmd(params.get('daily')) && params.get('daily') <= D.jstDate()) { challenge = readChallenge(); startDaily(params.get('daily')); }
   else if (params.get('st')) {
     const i = STAGES.findIndex(st => st.id === params.get('st'));

@@ -370,3 +370,12 @@ export const turn = dir => `<svg class="trn" viewBox="0 0 100 100">
     <path d="M50 22 L76 50 H60 V78 H40 V50 H24Z" fill="#fff"/>
   </g>
  </svg>`;
+// ==== デザイン係 v27: きょうのコースのアイコン（📅 の代わり）。js/art.js の末尾に追記 ====
+// 📅 は端末によって「JUL 17」など決まった日付が描かれるため、当日の日付を入れたSVGにする。
+//   A.calIcon(19)  → 上が紅、下が白、まん中に 19。色ルール4色は使わない。
+export const calIcon = day => `<svg class="cal" viewBox="0 0 40 40" aria-hidden="true">
+  <rect x="4" y="6" width="32" height="30" rx="6" fill="#fff"/>
+  <path d="M4 12 C4 8.7 6.7 6 10 6 H30 C33.3 6 36 8.7 36 12 V15 H4Z" fill="#c8203a"/>
+  <rect x="11" y="3" width="4" height="8" rx="2" fill="#0b2d5c"/><rect x="25" y="3" width="4" height="8" rx="2" fill="#0b2d5c"/>
+  <text x="20" y="31" text-anchor="middle" font-family="Lilita One, sans-serif" font-size="15" fill="#0b2d5c">${Number(day)}</text>
+ </svg>`;
