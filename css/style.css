@@ -220,3 +220,46 @@ body:has(#app[data-ch="2"]){background:#3c33a8}body:has(#app[data-ch="3"]){backg
   .bottom button{padding:8px 6px;font-size:14px}
   button.hintb .hi{display:none}
 }
+
+/* ==== デザイン係 v2（2026-12-18）: v1 の後ろに追記 ==== */
+
+/* ---- P3 タイトルのボタン群 ----
+   HTML（#play を置きかえ）:
+   <div class="menu">
+     <button type="button" class="big go" id="play"><small id="playSub">つづきから</small><span id="playMain">STAGE 7</span></button>
+     <button type="button" class="ghost pick" id="pick">ステージをえらぶ</button>
+   </div>
+   はじめての人（セーブなし）は small を消して main を「あそぶ」。全クリア後は「ステージをえらぶ」だけを大きく。 */
+.menu{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%}
+button.big.go{display:flex;flex-direction:column;align-items:center;line-height:1.05;min-width:230px;padding:10px 34px 12px}
+button.big.go small{font:800 14px "M PLUS Rounded 1c";letter-spacing:2px;opacity:.9}
+button.big.go span{font:400 34px "Lilita One","M PLUS Rounded 1c";letter-spacing:2px}
+button.big.go:not(:has(small)) span{font:800 28px "M PLUS Rounded 1c";letter-spacing:4px}
+button.pick{min-width:200px;font-size:15px}
+/* P5 で使う「きょうの1問」ボタン（先に形だけ決めておく）
+   <button type="button" class="daily" id="daily"><b>きょうの1問</b><span class="fire">🔥3日</span></button> */
+button.daily{display:flex;align-items:center;gap:10px;min-width:230px;justify-content:center;background:#fff;color:#0b2d5c;box-shadow:0 5px 0 #8cc9ec}
+button.daily:active{box-shadow:0 2px 0 #8cc9ec}
+button.daily .fire{background:#ff5d5d;color:#fff;font-size:13px;border-radius:999px;padding:1px 9px}
+button.daily.done{opacity:.75}
+button.daily.done::after{content:"クリア済み";font-size:12px;color:#14b85a}
+
+/* ---- クリア画面: 「次へ」を一番大きく、★を1つずつ出す ----
+   JS: $('ost').innerHTML = [0,1,2].map(k => `<i class="${k < n ? 'on' : ''}">★</i>`).join('');
+   HTML の並び: .row の中を <button id="oNext"> → <button id="oRetry" class="ghost"> の順に（下の order でも可） */
+.card .st{display:flex;justify-content:center;align-items:flex-end;gap:2px;font-size:50px;letter-spacing:0;margin:2px 0 8px}
+.st i{font-style:normal;color:#d6e3f2;display:inline-block}
+.st i:nth-child(2){font-size:62px;transform:translateY(-6px)}
+.st i.on{color:#ffc61a;text-shadow:0 4px 0 #d39a00;animation:spop .45s cubic-bezier(.3,1.8,.5,1) backwards}
+.st i.on:nth-child(1){animation-delay:.25s}.st i.on:nth-child(2){animation-delay:.45s}.st i.on:nth-child(3){animation-delay:.65s}
+@keyframes spop{from{transform:scale(0) rotate(-30deg);opacity:0}}
+.st i.on:nth-child(2){animation-name:spop2}
+@keyframes spop2{from{transform:translateY(-6px) scale(0) rotate(-30deg);opacity:0}}
+.card .row{flex-direction:column;align-items:stretch;gap:12px}
+#oNext{order:-1;font-size:24px;min-height:58px;border-radius:20px;box-shadow:0 7px 0 #b8195a;letter-spacing:4px}
+#oNext:active{box-shadow:0 2px 0 #b8195a}
+#oRetry{min-height:44px;font-size:15px}
+#oNext[hidden]~#oRetry,.row:has(#oNext[hidden]) #oRetry{order:-1}
+.share{margin-top:12px}
+/* 開始表示の上からでもペンギンをスワイプできるように（表示はタッチを通す） */
+.intro{pointer-events:none}

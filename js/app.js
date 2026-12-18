@@ -4,7 +4,7 @@ import * as Line from './line.js';
 import * as Snd from './audio.js';
 import * as Rank from './ranking.js';
 
-const VERSION = '0.3.0';
+const VERSION = '0.3.1';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const DEV = params.has('dev');
@@ -46,13 +46,25 @@ function show(name) {
   for (const s of ['title', 'select', 'game']) $(s).hidden = s !== name;
   $('over').hidden = true;
   if (name === 'select') drawSelect();
+  if (name === 'title') drawTitle();
 }
 
 $('hero').innerHTML = ['r', 'b', 'y', 'g'].map(c => `<div>${A.penguin(c)}</div>`).join('');
-$('play').onclick = () => {
-  const next = STAGES.findIndex(st => !starsOf(st));
-  STAGES.length === 1 ? start(0) : show('select');
-  if (next >= 0 && !DEV && STAGES.length > 1) $('stages').children[next]?.scrollIntoView({ block: 'nearest' });
+// タイトル: 未クリアの面があれば「つづきから STAGE n」で1タップでゲームへ。はじめての人は「あそぶ」で1面へ。
+const nextStage = () => STAGES.findIndex((st, i) => !starsOf(st) && unlocked(i));
+function drawTitle() {
+  if (!STAGES.length) return;
+  const n = nextStage(), played = STAGES.some(st => starsOf(st));
+  $('play').hidden = n < 0;
+  $('play').innerHTML = played ? `<small id="playSub">つづきから</small><span id="playMain">STAGE ${n + 1}</span>` : '<span id="playMain">あそぶ</span>';
+  $('pick').hidden = STAGES.length < 2 || !played;
+  $('pick').classList.toggle('big', n < 0); // 全クリア後は「ステージをえらぶ」が主役
+}
+$('play').onclick = () => { const n = nextStage(); n >= 0 ? start(n) : show('select'); };
+$('pick').onclick = () => {
+  show('select');
+  const n = nextStage();
+  if (n >= 0) $('stages').children[n]?.scrollIntoView({ block: 'nearest' });
 };
 $('selBack').onclick = () => show('title');
 $('gBack').onclick = () => { if (!busy) show(STAGES.length === 1 ? 'title' : 'select'); };
@@ -129,7 +141,8 @@ function hideIntro(silent) {
   startClock();
   pulseNests();
 }
-$('intro').addEventListener('pointerdown', e => { e.preventDefault(); hideIntro(); });
+// 開始表示はタッチを通す。盤面のどこかに触れたら消してスタート（ペンギンに触れたらそのままスワイプできる）
+$('area').addEventListener('pointerdown', () => { if (!$('intro').hidden) hideIntro(); }, true);
 
 // スタート直後に、各ペンギンと同じ色のおうちを一緒にぴょこっと動かして対応を見せる
 function pulseNests() {
@@ -143,7 +156,7 @@ function start(i) {
   s = E.load(st);
   if (st.opt == null) st.opt = E.solve(st); // 開発中にoptを書いていないマップでも遊べるように
   s.opt = st.opt;
-  hist = []; sel = null; busy = false;
+  hist = []; sel = null; busy = false; queued = null;
   resetClock();
   $('over').hidden = true;
   $('lvn').textContent = st.id === 'custom' ? '?' : i + 1;
@@ -219,7 +232,6 @@ function showArrows() {
 // swipe / tap
 let drag = null;
 function down(ev, id) {
-  if (busy) return;
   const p = s.pens.find(q => q.id === id);
   if (p.home) { els.get(id).animate([{ transform: 'none' }, { transform: 'rotate(-8deg)' }, { transform: 'rotate(8deg)' }, { transform: 'none' }], { duration: 300 }); return; }
   ev.preventDefault(); ev.stopPropagation();
@@ -270,8 +282,11 @@ function burst(p, c) {
   ring.animate([{ transform: 'translate(-50%,-50%) scale(.5)', opacity: 1 }, { transform: 'translate(-50%,-50%) scale(1.8)', opacity: 0 }], { duration: 550, easing: 'ease-out' }).finished.then(() => ring.remove());
 }
 
+// アニメ中に来た操作は1つだけ覚えておき、アニメが終わったらすぐ実行する（速いスワイプが消えないように）
+let queued = null;
+function flushQueue() { const q = queued; queued = null; if (q && !E.won(s)) go(q.id, q.dir); }
 async function go(id, dir) {
-  if (busy) return;
+  if (busy) { queued = { id, dir }; return; }
   if (!$('intro').hidden) hideIntro(); // 開始表示中に動かしたら、その場でスタート
   if (!clock.on && !E.won(s)) startClock();
   const before = E.clone(s);
@@ -301,7 +316,7 @@ async function go(id, dir) {
     put(e, pts[0]);
     await e.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: 'ease-out' }).finished;
     e.getAnimations().forEach(a => a.cancel());
-    busy = false; hud(); showArrows();
+    busy = false; hud(); showArrows(); flushQueue();
     return;
   }
 
@@ -322,7 +337,7 @@ async function go(id, dir) {
       { duration: 180 }).finished;
   }
   busy = false; hud(); showArrows();
-  if (E.won(s)) end();
+  if (E.won(s)) { queued = null; end(); } else flushQueue();
 }
 
 function splash(p) {
@@ -341,7 +356,7 @@ async function end() {
   const st = STAGES[L];
   const n = s.opt > 0 ? E.stars(s.moves, s.opt) : 3;
   await wait(250);
-  $('ost').innerHTML = '<b>' + '★'.repeat(n) + '</b>' + '★'.repeat(3 - n);
+  $('ost').innerHTML = [0, 1, 2].map(k => `<i class="${k < n ? 'on' : ''}">★</i>`).join('');
   $('opp').textContent = s.moves <= s.opt ? `最短の ${s.moves}手でクリア！` : `${s.moves}手でクリア（最短は ${s.opt}手）`;
   $('oTime').textContent = Rank.fmt(ms);
   const custom = st.id === 'custom';
@@ -390,6 +405,7 @@ Line.initLine().then(line => { $('ver').textContent = verText(line); });
   catch (e) { console.warn('[stages] load failed', e); $('play').textContent = '読み込みに失敗'; return; }
   $('play').disabled = false;
   Snd.bgm(true);
+  drawTitle();
   if (params.has('map')) start(0);
   window.PS = { E, STAGES, start, save, reset: () => { localStorage.removeItem(SAVE_KEY); location.reload(); } }; // コンソールからいじる用
 })();

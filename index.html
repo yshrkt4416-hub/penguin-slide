@@ -24,7 +24,10 @@
     <div class="logo">PENGUIN<br>SLIDE!</div>
     <div class="hero" id="hero"></div>
     <p class="tag">ペンギンをすべらせて、おうちに帰そう</p>
-    <button type="button" class="big" id="play">あそぶ</button>
+    <div class="menu">
+      <button type="button" class="big go" id="play"><span id="playMain">あそぶ</span></button>
+      <button type="button" class="ghost pick" id="pick" hidden>ステージをえらぶ</button>
+    </div>
     <button type="button" class="ghost sm snd" id="tSnd" aria-label="音のオンオフ">🔊 音あり</button>
     <p class="ver" id="ver"></p>
   </section>
@@ -83,8 +86,8 @@
         <p class="rrank" id="oRank"></p>
       </div>
       <div class="row">
-        <button type="button" class="ghost" id="oRetry">もう一度</button>
         <button type="button" id="oNext">次へ</button>
+        <button type="button" class="ghost" id="oRetry">もう一度</button>
       </div>
       <button type="button" class="share" id="oShare" hidden>LINEで自慢する</button>
     </div>
