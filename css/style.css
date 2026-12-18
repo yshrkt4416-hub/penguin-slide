@@ -1317,3 +1317,53 @@ button.watch[hidden]{display:none}
 }
 /* エンジニア係: じっせきの条件が1字だけ次の行に落ちないように（テスト係 #46） */
 .bi small{display:block;text-wrap:balance;word-break:normal;overflow-wrap:normal}
+
+/* ==== デザイン係 v29 P45「ことしのペンギン」: style.css の末尾に追記 ==== */
+/* 1) タイトルの入口（12/29〜1/3、?event=recap。.menu の一番上。お正月ボタンがあるときはその下）
+   <button type="button" class="recapb" id="recap"><span class="rcy">2026</span><b>ことしのペンギン</b><small>ふりかえり</small></button> */
+button.recapb{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;min-width:250px;max-width:100%;background:#14205a;color:#fff;box-shadow:0 5px 0 #0b1440;padding:8px 18px}
+button.recapb:active{box-shadow:0 2px 0 #0b1440}
+button.recapb .rcy{font:400 18px "Lilita One";color:#ffd9a0}
+button.recapb b{font-size:17px;white-space:nowrap}
+button.recapb small{font-size:12px;font-weight:800;color:#9fb6ff}
+@media (max-width:374px){button.recapb{min-width:0;width:100%;gap:6px;padding:8px 10px}button.recapb b{font-size:15px}button.recapb small{display:none}}
+
+/* 2) ふりかえり画面（シート。既存 .over.homeask ＋ recap）
+   <div class="over homeask recap" id="recapSheet"><div class="card">
+     <p class="rch"><span>2026</span>ことしのペンギン</p>
+     <div class="rhero">${4匹のペンギン。いまのきせかえをつけた1匹を中央に大きく、でもよい}</div>
+     <div class="rgrid">
+       <div class="rs"><i>🏁</i><b>72</b><small>クリアした面</small></div>
+       <div class="rs"><i>⭐</i><b>188</b><small>あつめた★</small></div>
+       <div class="rs"><i>🔥</i><b>9</b><small>さいこう連続</small></div>
+       <div class="rs"><i>🐟</i><b>41</b><small>とった魚</small></div>
+       <div class="rs wide"><i>🧗</i><p><small>いちばん手こずった面</small><b>STAGE 38 こおりのめいろ</b><em>23手（最短 12手）</em></p></div>
+     </div>
+     <button type="button" class="rshare">LINEでシェア</button>
+     <div class="row"><div class="sub"><button type="button" class="ghost">とじる</button></div></div></div></div>
+   欠けたとき: 値が0の項目は数字をうすく（.zero）して「これから！」を小さく添える。手こずった面が無い（クリア0）ときは .wide の中を「まだないよ。まずは1面から！」だけにする。 */
+.recap .card{width:min(92vw,360px)}
+.rch{margin:0 0 4px;font:800 20px "M PLUS Rounded 1c",sans-serif;color:#0b2d5c;display:flex;align-items:center;justify-content:center;gap:8px}
+.rch span{font:400 16px "Lilita One";color:#fff;background:#c8203a;border-radius:999px;padding:1px 10px}
+.rhero{display:flex;justify-content:center;gap:2px;height:64px;margin:0 0 8px}
+.rhero>*{width:58px;height:64px}
+.rhero svg,.rhero img{width:100%;height:100%;overflow:visible}
+.rgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.rs{background:#eef5fc;border-radius:14px;padding:8px 6px 6px;display:flex;flex-direction:column;align-items:center;gap:0}
+.rs i{font-style:normal;font-size:18px;line-height:1.2}
+.rs b{font:400 30px/1.05 "Lilita One";color:#0b2d5c}
+.rs small{font-size:11.5px;font-weight:800;color:#3a6aa3}
+.rs.zero b{color:#b6cbe0}.rs.zero small::after{content:"これから！";display:block;text-align:center;color:#14b85a}
+.rs.wide{grid-column:1/-1;flex-direction:row;gap:10px;padding:8px 12px;text-align:left}
+.rs.wide i{font-size:24px}
+.rs.wide p{margin:0;display:flex;flex-direction:column;line-height:1.3;min-width:0}
+.rs.wide b{font:800 15px "M PLUS Rounded 1c",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rs.wide em{font-style:normal;font-weight:800;font-size:12px;color:#e0663a}
+button.rshare{width:100%;background:var(--line);box-shadow:0 5px 0 #04913d;margin-bottom:10px}
+/* 3) シェアのカード画像: assets/share-recap.png（1040×676, 20:13。もとは assets/share-recap-source.html）。数字はFlexの行で:
+   ['クリアした面','72面'] ['あつめた★','188'] ['さいこう連続','🔥9日'] ['とった魚','41ひき'] ['手こずった面','STAGE 38']  */
+button.recapb[hidden]{display:none}
+/* エンジニア係: 「ことしのペンギン」が出ている間は、低い画面でキャッチコピーを省いて縦に収める（お正月・おしらせの帯と重なる 12/29〜1/3） */
+@media (max-height:700px){#title:has(#recap:not([hidden])) .tag{display:none}#title:has(#recap:not([hidden])) .menu{gap:7px}}
+@media (max-height:660px){#title:has(#recap:not([hidden])):has(.nband:not([hidden]),#newyear:not([hidden])) .tprog{display:none}}
+.rs.wide b.none{white-space:normal;font-size:14px}
