@@ -8,7 +8,7 @@ import { OPERATOR, HOME_SHORTCUT } from './config.js';
 import * as M from './monetize.js';
 import { policyHTML } from './policy.js';
 
-const VERSION = '0.28.3';
+const VERSION = '0.28.4';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -626,7 +626,7 @@ function showIntro(st) {
   const ch = challengeFor(st);
   const kb = save.streak.best || 0;
   const iceTip = s.t.flat().some(t => t === 'x' || t === 'z') ? `🧊 ひびの氷は<wbr>2回通ると<wbr>穴になるよ<span class="cks">${[2, 1, 0].map(A.crack).join('')}</span>` : '';
-  const rule = ch ? `🏁 ともだちの記録 ${ch.m}手・${Rank.fmt(ch.t)} に挑戦！` : L >= 0 && st.id !== 'custom' && TUTORIAL[L] || (st.id === 's51' || (st.id === 'custom' && s.pens.some(p => p.kid)) ? KID_TIP : '') || iceTip || (s.t.flat().includes('*') ? '❄ 雪の結晶に乗ると止まるよ' : '') || (s.sea ? EDGE_TIP.sea : st.daily && kb > 1 ? `🔥 さいこう記録 ${kb}日連続` : st.endless ? (st.endless > 1 ? `いま ${st.endless - 1}面つづけてクリア・さいこう ${save.endless.best}面` : `どこまでつづけられるかな？${save.endless.best ? `さいこう ${save.endless.best}面` : ""}`) : '');
+  const rule = ch ? `🏁 ともだちの記録 ${ch.m}手・${Rank.fmt(ch.t)} に挑戦！` : L >= 0 && st.id !== 'custom' && TUTORIAL[L] || (L === 50 || (st.id === 'custom' && s.pens.some(p => p.kid)) ? KID_TIP : '') || (L === 40 ? FISH_TIP : L === 60 ? '🌀 ごちゃまぜ！海・ひびの氷・さかなが全部出るよ' : '') || iceTip || (s.t.flat().includes('*') ? '❄ 雪の結晶に乗ると止まるよ' : '') || (s.sea ? EDGE_TIP.sea : st.daily && kb > 1 ? `🔥 さいこう記録 ${kb}日連続` : st.endless ? (st.endless > 1 ? `いま ${st.endless - 1}面つづけてクリア・さいこう ${save.endless.best}面` : `どこまでつづけられるかな？${save.endless.best ? `さいこう ${save.endless.best}面` : ""}`) : '');
   $('bRule').classList.remove('alert');
   if (rule && rule === iceTip) $('bRule').innerHTML = rule; else setJa($('bRule'), rule); // 氷の見本だけ絵を入れる
   $('bRule').classList.toggle('sea', s.sea && rule === EDGE_TIP.sea);
@@ -667,7 +667,7 @@ function start(i, stage) {
   s = E.load(st);
   if (st.opt == null) st.opt = E.solve(st); // 開発中にoptを書いていないマップでも遊べるように
   s.opt = st.opt;
-  hist = []; sel = null; busy = false; queue = []; undoQueued = false; Hints.reset(); paidKey = null; holeTold = false; moveLog = []; hintCount = 0; lastHint = null; hintPlan = null; planning = null; clearHint(); $('hb').classList.remove('glow');
+  hist = []; sel = null; busy = false; queue = []; undoQueued = false; hintQueued = false; Hints.reset(); paidKey = null; holeTold = false; moveLog = []; hintCount = 0; lastHint = null; hintPlan = null; planning = null; clearHint(); $('hb').classList.remove('glow');
   resetClock();
   $('over').hidden = true; $('over').classList.remove('endless');
   $('oRetry').textContent = 'もう一度'; $('oSel').hidden = false;
@@ -732,6 +732,7 @@ function paintIce() {
   }));
 }
 // 子ペンギン（第6章）: タップされたら親を小さく光らせて教える。クリアしたら親のおうちへぴょんと入る。
+const FISH_TIP = '🐟 さかなの上をすべると取れるよ。ぜんぶ取るとコンプリート！'; // 第5章のはじめの面（並び順で出す）
 const KID_TIP = 'こどもは親のうしろについてくるよ。ほかのペンギンにとって、こどもはカベになるよ。';
 function kidTap(k) {
   if (busy) return;
@@ -891,7 +892,9 @@ function ensurePlan() {
 }
 // 同じ盤面で何度押しても、払うのは1回だけ（盤面が変わるまでは同じ答えを出し直すだけ）
 let paidKey = null;
+let hintQueued = false; // すべっている間に押された💡は、動きが終わってから1回だけ出す
 async function showHint() {
+  if (busy && !E.won(s)) { hintQueued = true; return; }
   if (busy || E.won(s) || !$('over').hidden) return;
   const st = CUR, paid = paidKey === posKey(s);
   clearHint();
@@ -1026,7 +1029,7 @@ function dailyShareText(st, n) {
 // アニメ中に来た操作は順番にためておき（10手まで）、終わったらすぐ次を実行。ためている間は演出を短くする。
 let queue = [];
 const sp = ms => queue.length ? Math.round(ms * .4) : ms;
-function flushQueue() { if (undoQueued) { undoQueued = false; return $('ud').onclick(); } const q = queue.shift(); if (q && !E.won(s)) go(q.id, q.dir); }
+function flushQueue() { if (undoQueued) { undoQueued = false; hintQueued = false; return $('ud').onclick(); } const q = queue.shift(); if (q && !E.won(s)) return go(q.id, q.dir); if (hintQueued) { hintQueued = false; if (!E.won(s)) showHint(); } }
 async function go(id, dir) {
   if (busy) { if (queue.length < 10) queue.push({ id, dir }); return; }
   if (!clock.on && !E.won(s)) startClock(); // タイマーは最初の1手から
@@ -1050,6 +1053,7 @@ async function go(id, dir) {
   for (const [fr, fj] of r.fish || []) { const k = r.cells.findIndex(c => c[0] === fr && c[1] === fj); setTimeout(() => { gotFish(fr, fj); hud(); }, sp(70 * (k + 1))); }
 
   if (r.fall) {
+    hud(); // 手数は落ちた瞬間に増やして見せる（戻すがすぐ押せるので）
     // 海に落ちる: はしの外まで滑って沈み、元の場所に泳いで戻る（1手はカウント）
     // 穴（割れた氷）に落ちるときは、その穴のマスで沈む
     const last = pts[pts.length - 1], off = r.hole ? last : { x: last.x + dc * cs * .9, y: last.y + dr * cs * .9 };
