@@ -1201,7 +1201,7 @@ async function end() {
   // P29 シェアのリンクから来て、まだ1面をクリアしていない人には本編の1面をすすめる（もう一度・返信は小さく残る）
   const go1 = VIA_LINK && !endless && !xmas && L !== 0 && !!STAGES[0] && !starsOf(STAGES[0]);
   $('oNext').dataset.go1 = go1 ? '1' : '';
-  if (go1) { $('oNext').hidden = false; $('oNext').textContent = 'ペンギンスライドを1面からあそぶ'; $('oNext').classList.add('long'); }
+  if (go1) { $('oNext').hidden = false; $('oNext').textContent = '1面からあそぶ'; $('oNext').classList.add('long'); }
   $('oRetry').hidden = endless; // エンドレスはやり直さず先へ
   // P26 ★3まであと何手か。「もう一度」を目立たせる（「次へ」は大きいまま）
   const d3 = !endless && s.opt > 0 && n < 3 ? s.moves - s.opt : 0;
