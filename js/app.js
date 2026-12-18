@@ -4,8 +4,9 @@ import * as Line from './line.js';
 import * as Snd from './audio.js';
 import * as Rank from './ranking.js';
 import * as D from './daily.js';
+import { OPERATOR } from './config.js';
 
-const VERSION = '0.7.0';
+const VERSION = '0.8.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -46,7 +47,7 @@ sndLabel();
 function show(name) {
   if (name !== 'game') { stopClock(); hideFinger(); }
   Snd.duck(false);
-  for (const s of ['title', 'select', 'game']) $(s).hidden = s !== name;
+  for (const s of ['title', 'select', 'game', 'about']) $(s).hidden = s !== name;
   $('over').hidden = true;
   if (name === 'select') drawSelect();
   if (name === 'title') drawTitle();
@@ -108,6 +109,16 @@ $('pick').onclick = () => {
   if (n >= 0) $('stages').children[n]?.scrollIntoView({ block: 'nearest' });
 };
 $('selBack').onclick = () => show('title');
+// このアプリについて
+$('aboutBtn').onclick = () => {
+  const rows = [['運営者', OPERATOR.name], ['お問い合わせ', OPERATOR.contact]].filter(r => r[1]);
+  $('opInfo').innerHTML = '';
+  for (const [k, v] of rows) { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; $('opInfo').append(dt, dd); }
+  $('opInfo').hidden = !rows.length;
+  $('aboutVer').textContent = 'バージョン ' + $('ver').textContent;
+  show('about');
+};
+$('aboutBack').onclick = () => show('title');
 $('gBack').onclick = () => { if (!busy) show(STAGES.length === 1 || CUR?.daily ? 'title' : 'select'); };
 
 function drawSelect() {
