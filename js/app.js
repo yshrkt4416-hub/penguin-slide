@@ -7,7 +7,7 @@ import * as D from './daily.js';
 import { OPERATOR } from './config.js';
 import * as M from './monetize.js';
 
-const VERSION = '0.10.0';
+const VERSION = '0.11.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -52,7 +52,7 @@ function show(name) {
   $('over').hidden = true;
   if (name === 'select') { drawSelect(); M.bannerSlot($('banner')); setCh(save.lastCh || 1); }
   if (name === 'title' || name === 'about') setCh(save.lastCh || 1);
-  if (name === 'title') drawTitle();
+  if (name === 'title') { drawTitle(); drawTitleGoal(); }
 }
 
 // 見ている章で背景を変える（ステージ選択のスクロール）
@@ -91,8 +91,19 @@ function bumpStreak(today) {
   const k = save.streak;
   if (k.last === today) return;
   k.n = k.last === D.prevDay(today) ? k.n + 1 : 1; k.last = today;
+  k.best = Math.max(k.best || 0, k.n);
 }
 function streakNow() { const k = save.streak, t = D.jstDate(); return k.last === t || k.last === D.prevDay(t) ? k.n : 0; }
+// 連続日数がとぎれた翌日の最初の起動で、タイトルに1回だけ声をかける
+function streakBrokeNotice() {
+  const k = save.streak;
+  if (!k.last || k.n < 2 || streakNow() || k.told === k.last) return;
+  k.told = k.last; persist();
+  const o = document.createElement('p'); o.className = 'soff';
+  o.innerHTML = `<b>🔥${k.n}日の記録がとぎれちゃった…</b><span>きょうからまた！</span>`;
+  $('title').querySelector('.menu').before(o);
+  setTimeout(() => { o.classList.add('bye'); setTimeout(() => o.remove(), 450); }, 4000);
+}
 const dailyCache = {};
 // 日付を受け取って盤面を作る（重いので Worker で。?daily=YYYYMMDD のシェアURLからも使う）
 function dailyOf(ymd) {
@@ -140,15 +151,25 @@ function applyWear() {
   A.WEAR.now = w && w.need() ? w.id : null;
   $('hero').innerHTML = ['r', 'b', 'y', 'g'].map(c => `<div>${A.penguin(c)}</div>`).join('');
 }
+const wearOk = () => WEARS[0].need();
+function drawTitleGoal() {
+  const w = WEARS[0], have = chapStars(1), ok = w.need();
+  $('tgoal').hidden = ok || !STAGES.some(st => starsOf(st));
+  $('tgoal').innerHTML = `<span class="gi">${A.wearIcon(w.id)}</span>★20で${w.name}<b>あと★${Math.max(0, 20 - have)}</b>`;
+  $('ward').hidden = !ok; $('ward').innerHTML = A.wearIcon(w.id);
+  $('ward').classList.toggle('new', !!save.wearNew);
+}
+function toggleWear(id) { save.wear = A.WEAR.now === id ? null : id; save.wearNew = false; persist(); applyWear(); drawWear(); drawTitleGoal(); }
+$('ward').onclick = () => toggleWear(WEARS[0].id);
 function drawWear() {
   $('wearbar').innerHTML = WEARS.map(w => {
     const ok = w.need(), on = A.WEAR.now === w.id;
-    return `<button type="button" class="wearb${on ? ' on' : ''}" data-w="${w.id}" ${ok ? '' : 'disabled'}>${A.wearIcon(w.id)}<span>${ok ? (on ? `${w.name}をはずす` : `${w.name}をつける`) : `${w.how}でもらえる`}</span></button>`;
+    return `<button type="button" class="wearb${on ? ' on' : ''}${ok && save.wearNew ? ' new' : ''}" data-w="${w.id}" ${ok ? '' : 'disabled'}>${A.wearIcon(w.id)}<span>${ok ? (on ? `${w.name}をはずす` : `${w.name}をつける`) : `${w.how}でもらえる`}</span></button>`;
   }).join('');
 }
 $('wearbar').onclick = e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
-  save.wear = A.WEAR.now === b.dataset.w ? null : b.dataset.w; persist(); applyWear(); drawWear();
+  toggleWear(b.dataset.w);
 };
 
 function drawSelect() {
@@ -211,7 +232,9 @@ function showIntro(st) {
   const b = save.best[st.id];
   $('bBest').hidden = !b; $('bBest').textContent = b ? `最速 ${Rank.fmt(b)}` : '';
   const ch = challengeFor(st);
-  const rule = ch ? `🏁 ともだちの記録 ${ch.m}手・${Rank.fmt(ch.t)} に挑戦！` : L >= 0 && st.id !== 'custom' && TUTORIAL[L] || (s.sea ? EDGE_TIP.sea : '');
+  const kb = save.streak.best || 0;
+  if (st.daily && !ch && kb > 1) { $('bRule').classList.remove('sea'); }
+  const rule = ch ? `🏁 ともだちの記録 ${ch.m}手・${Rank.fmt(ch.t)} に挑戦！` : L >= 0 && st.id !== 'custom' && TUTORIAL[L] || (s.sea ? EDGE_TIP.sea : st.daily && kb > 1 ? `🔥 さいこう記録 ${kb}日連続` : '');
   $('bRule').textContent = rule; $('bRule').classList.toggle('sea', s.sea && rule === EDGE_TIP.sea);
   const band = $('band'); band.classList.remove('in'); void band.offsetWidth; band.classList.add('in');
   Snd.play('ready');
@@ -248,7 +271,7 @@ function start(i, stage) {
   s = E.load(st);
   if (st.opt == null) st.opt = E.solve(st); // 開発中にoptを書いていないマップでも遊べるように
   s.opt = st.opt;
-  hist = []; sel = null; busy = false; queue = []; Hints.reset(); hintPlan = null; planning = null; clearHint(); $('hb').classList.remove('glow');
+  hist = []; sel = null; busy = false; queue = []; Hints.reset(); paidKey = null; hintPlan = null; planning = null; clearHint(); $('hb').classList.remove('glow');
   resetClock();
   $('over').hidden = true;
   $('lvn').textContent = st.id === 'custom' ? '?' : st.daily ? D.label(st.daily) : i + 1;
@@ -373,11 +396,13 @@ function ensurePlan() {
   planning = { k, p };
   return p;
 }
+// 同じ盤面で何度押しても、払うのは1回だけ（盤面が変わるまでは同じ答えを出し直すだけ）
+let paidKey = null;
 async function showHint() {
   if (busy || E.won(s) || !$('over').hidden) return;
-  const st = CUR;
+  const st = CUR, paid = paidKey === posKey(s);
   clearHint();
-  if (!Hints.left(st)) {
+  if (!paid && !Hints.left(st)) {
     if (M.adsOn()) { if (await M.showRewarded()) { Hints.addTickets(1); hintMsg('ヒント券を1枚もらったよ！もう一度押してね'); } return; }
     hintMsg('ヒント券がないよ。章クリアやきょうの1問でもらえるよ'); return;
   }
@@ -387,7 +412,7 @@ async function showHint() {
   $('hb').classList.remove('thinking');
   if (stage !== L || posKey(s) !== k || busy || !$('over').hidden) return; // 考えている間に動かした
   if (!m) { stuck(); return; }
-  Hints.use(st); hud();
+  if (!paid) { Hints.use(st); paidKey = k; hud(); }
   sel = m.id; showArrows();
   const p = s.pens.find(q => q.id === m.id), a = arrows[m.dir];
   boardEl.classList.add('hinting');
@@ -554,7 +579,7 @@ async function end() {
   const ms = elapsed();
   $('tm').textContent = (ms / 1000).toFixed(1);
   const st = CUR, daily = !!st.daily;
-  let earned = 0; // もらったヒント券
+  let earned = 0, gotWear = false; // もらったヒント券、着せかえ
   const n = s.opt > 0 ? E.stars(s.moves, s.opt) : 3;
   await wait(250);
   $('ost').innerHTML = [0, 1, 2].map(k => `<i class="${k < n ? 'on' : ''}">★</i>`).join('');
@@ -573,7 +598,10 @@ async function end() {
     $('oStreak').innerHTML = `<b>🔥${streakNow()}日連続</b><small>あしたもまってるよ</small>`;
     persist();
   } else if (!custom) {
+    const hadWear = wearOk();
     if (n > starsOf(st)) save.stars[st.id] = n;
+    gotWear = !hadWear && wearOk();
+    if (gotWear) save.wearNew = true;
     if (isBest) save.best[st.id] = Math.round(ms);
     persist();
   }
@@ -583,6 +611,8 @@ async function end() {
     if (chap.length === 10 && chap.every(x => starsOf(x)) && !save.chapAward[c]) { save.chapAward[c] = 1; earned += 3; }
   }
   if (earned) { save.tickets = (save.tickets || 0) + earned; persist(); }
+  $('getb').hidden = !gotWear;
+  if (gotWear) { const keep = A.WEAR.now; A.WEAR.now = WEARS[0].id; $('getb').querySelector('.gp').innerHTML = A.penguin('r'); A.WEAR.now = keep; }
   $('oTicket').hidden = !earned; $('oTicket').textContent = `🎟 ヒント券 +${earned}`;
   const next = L >= 0 && L < STAGES.length - 1;
   $('oNext').hidden = !next;
@@ -597,8 +627,10 @@ async function end() {
     const cs = ['r', 'b', 'y', 'g'];
     for (let k = 0; k < 12; k++) $('over').insertAdjacentHTML('beforeend', `<i class="conf" style="--x:${(k * 8.3 + 3) % 96}%;--d:${(k * .23) % 2.6}s">${A.markSvg(cs[k % 4])}</i>`);
   }
-  $('oNext').hidden = !next && !all;
-  $('oNext').textContent = all ? '★をあつめなおす' : '次へ';
+  const ns = nextStage();
+  $('oNext').hidden = !next && !all && !daily;
+  $('oNext').textContent = all ? '★をあつめなおす' : daily ? (ns >= 0 ? `つづきの STAGE ${ns + 1} へ` : 'ステージをえらぶ') : '次へ';
+  $('oSel').textContent = daily ? 'もどる' : 'えらぶ';
   $('oShare').hidden = !Line.canShare();
   const rk = $('oRank');
   rk.className = 'rrank'; rk.textContent = '';
@@ -628,8 +660,13 @@ async function end() {
     rk.classList.add('in');
   }
 }
+$('getb').querySelector('.gget').onclick = () => { if (A.WEAR.now !== WEARS[0].id) toggleWear(WEARS[0].id); $('getb').hidden = true; els.forEach((e, id) => { e.innerHTML = A.penguin(s.pens.find(p => p.id === id).c); }); };
 $('oRetry').onclick = () => start(L, L < 0 ? CUR : undefined);
-$('oNext').onclick = () => $('over').classList.contains('all') ? show('select') : start(L + 1);
+$('oNext').onclick = () => {
+  if ($('over').classList.contains('all')) return show('select');
+  if (CUR?.daily) { const ns = nextStage(); return ns >= 0 ? start(ns) : show('select'); }
+  start(L + 1);
+};
 // 割り込み広告はステージ選択へ戻るこの1か所だけ（ADS オフの間は何もしない）
 async function toSelectWithAd() {
   await M.maybeInterstitial({ cleared: STAGES.filter(x => starsOf(x)).length, firstDay: save.first === D.jstDate() });
@@ -651,10 +688,10 @@ Line.initLine().then(line => { $('ver').textContent = verText(line); });
   $('play').disabled = false;
   Snd.bgm(true);
   if (!save.first) { save.first = D.jstDate(); persist(); }
-  applyWear(); setCh(save.lastCh || 1);
+  applyWear(); setCh(save.lastCh || 1); drawTitleGoal(); streakBrokeNotice();
   drawTitle();
   if (params.has('map')) start(0);
-  else if (D.isYmd(params.get('daily'))) { challenge = readChallenge(); startDaily(params.get('daily')); }
+  else if (D.isYmd(params.get('daily')) && params.get('daily') <= D.jstDate()) { challenge = readChallenge(); startDaily(params.get('daily')); }
   else if (params.get('st')) {
     const i = STAGES.findIndex(st => st.id === params.get('st'));
     if (i >= 0) { challenge = readChallenge(); start(i); }

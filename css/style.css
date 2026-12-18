@@ -298,8 +298,8 @@ button.hintb.glow{animation:hbglow 1.4s ease-in-out infinite}
 .brule.sea{background:#d9ecff;color:#0b5bb5}
 
 /* ---- 下の説明文: 濃い海の上でも読めるように白い帯に ---- */
-.hint{align-self:center;margin:10px auto 0;max-width:100%;background:rgba(255,255,255,.92);color:#0b2d5c;font-weight:800;font-size:12.5px;border-radius:14px;padding:3px 12px;text-align:center;text-wrap:balance}
-.hint:empty{display:none}
+p.hint{align-self:center;margin:10px auto 0;max-width:100%;background:rgba(255,255,255,.92);color:#0b2d5c;font-weight:800;font-size:12.5px;border-radius:14px;padding:3px 12px;text-align:center;text-wrap:balance}
+p.hint:empty{display:none}
 
 /* ---- 鍵の面: 半透明をやめて不透明に（button:disabled の opacity を打ち消す） ---- */
 .stages button.lock,.stages button.lock:disabled{opacity:1;background:#c4dcf1;box-shadow:0 5px 0 #94b6d6}
@@ -384,3 +384,44 @@ button.hintb.ticket .hn{min-width:38px;font-size:13px;padding:0 4px}
 .wearb.on{background:#d8fff7;box-shadow:0 5px 0 #16a58d}
 .wearb:disabled{opacity:1;background:#e6eef7;color:#6f8fb0;box-shadow:0 5px 0 #b9cde3}
 .wearb:disabled .wi{filter:grayscale(1);opacity:.5}
+.brule{text-wrap:balance}
+/* ==== デザイン係 v5（2026-12-18 17:55）: v4 の後ろに追記 ==== */
+
+/* ---- タイトル: 着せかえの目標（小さな表示） ----
+   HTML（.tag の直後）: <p class="tgoal"><span class="gi">A.wearIcon('muffler')</span>★20でマフラー<b>あと★6</b></p>
+   達成後は出さない（または .tgoal.got「マフラー着用中」）。 */
+.tgoal{display:inline-flex;align-items:center;gap:6px;margin:-12px auto 16px;background:rgba(255,255,255,.92);border-radius:999px;padding:3px 12px 3px 4px;font-weight:800;font-size:13px;color:#0b2d5c}
+.tgoal .gi{width:34px;height:24px;background:#e6fbf6;border-radius:999px;display:flex;align-items:center;justify-content:center}
+.tgoal .gi svg{width:30px;height:21px}
+.tgoal b{color:#d39a00}
+
+/* ---- タイトル: 連続日数が途切れたときのやさしい一言 ----
+   HTML（.menu の直前、その日の初回起動だけ）: <p class="soff"><b>🔥3日の記録がとぎれちゃった…</b><span>きょうからまた！</span></p>
+   4秒で .bye を付けて消す（または次のタップで）。 */
+.soff{margin:0 auto 12px;max-width:300px;background:#fff;color:#3a6aa3;border-radius:16px;padding:6px 14px;font-weight:800;font-size:13px;box-shadow:0 4px 0 #8cc9ec;text-wrap:balance;animation:bdrop .45s cubic-bezier(.3,1.6,.5,1)}
+.soff b,.soff span{display:block}.soff span{color:#ff5d5d}
+.soff.bye{transition:opacity .4s,transform .4s;opacity:0;transform:translateY(-8px)}
+
+/* ---- 着せかえボタンと NEW バッジ ----
+   HTML（タイトル右上、音ボタンの左）: <button type="button" class="ghost sm wardb new" id="ward" aria-label="着せかえ">A.wearIcon('muffler')</button>
+   NEW は解放後まだ開いていない間だけ .new。どのボタンにも .new で付く。 */
+button.wardb{position:absolute;top:calc(var(--st) + 12px);right:118px;width:52px;padding:4px;display:flex;align-items:center;justify-content:center;background:#fff;box-shadow:0 5px 0 #8cc9ec}
+button.wardb svg{width:38px;height:27px}
+button.new{position:relative}
+button.wardb.new{position:absolute}
+button.new::after{content:"NEW";position:absolute;top:-8px;right:-8px;font:400 12px/1 "Lilita One";letter-spacing:.5px;color:#fff;background:var(--r);border-radius:999px;padding:4px 6px 3px;box-shadow:0 2px 0 #b8195a;animation:nbob 1.2s ease-in-out infinite}
+@keyframes nbob{50%{transform:translateY(-3px)}}
+
+/* ---- クリア画面: 「マフラーをゲット！」の帯 ----
+   HTML（.card の h2 の直後、★20に届いたクリアのときだけ）:
+   <div class="getb"><div class="gp">A.penguin('r') をマフラー付きで</div><p><b>マフラーをゲット！</b><small>着せかえでつけられるよ</small></p><button type="button" class="gget">つける</button></div>
+   （マフラー付きの絵は、WEAR.now を一時的に 'muffler' にして penguin() を呼ぶか、penguin(c, 'muffler') の引数を足す） */
+.getb{display:flex;align-items:center;gap:8px;background:#e6fbf6;border-radius:16px;padding:6px 8px;margin:2px 0 10px;box-shadow:0 4px 0 #16a58d;animation:pop .45s .8s cubic-bezier(.3,1.6,.5,1) backwards;text-align:left}
+.getb .gp{width:52px;height:52px;flex:none;animation:bob 1.2s ease-in-out infinite}
+.getb .gp svg{width:100%;height:100%}
+.getb p{margin:0!important;flex:1;display:flex;flex-direction:column;line-height:1.25}
+.getb b{font-size:15px;color:#0c7563;white-space:nowrap}
+.getb small{font-size:12px;color:#3a6aa3;font-weight:800}
+.getb .gget{min-height:38px;padding:2px 14px;font-size:14px;background:#16a58d;box-shadow:0 4px 0 #0c7563}
+
+.tgoal[hidden],.getb[hidden],button.wardb[hidden]{display:none}
