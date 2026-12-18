@@ -8,7 +8,7 @@ import { OPERATOR, HOME_SHORTCUT } from './config.js';
 import * as M from './monetize.js';
 import { policyHTML } from './policy.js';
 
-const VERSION = '0.25.0';
+const VERSION = '0.26.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -49,8 +49,9 @@ sndLabel();
 function show(name) {
   if (name !== 'game') { stopClock(); hideFinger(); }
   Snd.duck(false);
-  for (const s of ['title', 'select', 'game', 'about', 'shop', 'badges']) $(s).hidden = s !== name;
+  for (const s of ['title', 'select', 'game', 'about', 'shop', 'badges', 'editor']) $(s).hidden = s !== name;
   $('over').hidden = true;
+  if (name === 'editor') edOpen();
   if (name === 'select') {
     drawSelect(); M.bannerSlot($('banner'));
     if (L >= 0 && CUR) $('stages').querySelector(`button[data-i="${L}"]`)?.scrollIntoView({ block: 'center' }); // 遊んでいた面のあたりを見せる
@@ -80,6 +81,7 @@ function drawTitle() {
   $('play').hidden = n < 0;
   $('play').innerHTML = played ? `<small id="playSub">つづきから</small><span id="playMain">STAGE ${n + 1}</span>` : '<span id="playMain">あそぶ</span>';
   $('pick').hidden = STAGES.length < 2 || !played;
+  $('make').hidden = !makeOpen(); // P27 30面クリアで「つくって出題」
   $('pick').classList.toggle('big', n < 0); // 全クリア後は「ステージをえらぶ」が主役
   const t = D.jstDate(), done = !!save.daily[t]?.stars, k = streakNow();
   // P21 はじめての人は「あそぶ」だけ。3面クリアで「きょうの1問」が出る（出た日に1回だけお知らせ）
@@ -381,6 +383,116 @@ function drawBadges() {
 $('bdgBtn').onclick = () => show('badges');
 $('bdgBack').onclick = () => show('title');
 
+// ---------- マップをつくって友だちに出題（P27）----------
+// 30面クリアで解放。マップは URL の ?q= に入れて送る（行を '-' でつなぎ、岩 '#' は 'o'）。名前は本人が入れるニックネーム（10文字まで）。
+const makeOpen = () => DEV || mainClear() >= 30;
+const MINE_MAX = 3;
+const qEncode = map => map.join('-').replace(/#/g, 'o');
+function qDecode(q) {
+  const rows = String(q || '').split('-').map(r => r.replace(/o/g, '#'));
+  if (rows.length < 3 || rows.length > 8 || rows.some(r => r.length !== rows[0].length || !/^[.#rbygRBYG]+$/.test(r))) return null;
+  return rows;
+}
+// 解けるか・最短何手か。出題できないときは理由つき
+function edJudge(map) {
+  const cols = ['r', 'b', 'y', 'g'], flat = map.join('');
+  const pens = cols.filter(c => flat.includes(c.toUpperCase())), homes = cols.filter(c => flat.includes(c));
+  if (!pens.length) return { ng: 'まだ遊べないよ', why: 'ペンギンを置いてね' };
+  if (pens.some(c => !homes.includes(c))) return { ng: 'まだ遊べないよ', why: 'おうちがないペンギンがいるよ' };
+  if (homes.some(c => !pens.includes(c))) return { ng: 'まだ遊べないよ', why: 'ペンギンがいないおうちがあるよ' };
+  const path = E.solveState(E.load({ map }), 300000);
+  if (!path) return { ng: '解けないよ', why: 'おうちに入れないペンギンがいるよ' };
+  if (path.length <= 2) return { ng: 'かんたんすぎるよ', why: '最短3手以上にしてね', opt: path.length };
+  if (path.length >= 20) return { ng: 'むずかしすぎるよ', why: '最短19手までにしてね', opt: path.length };
+  return { opt: path.length };
+}
+const TOOLS = ['R', 'B', 'Y', 'G', '#', 'r', 'b', 'y', 'g', '.'];
+let ed = null, edOk = null;
+function edOpen() {
+  if (!ed) ed = { g: (save.ed?.map || Array(6).fill('......')).map(r => [...r]), tool: 'R' };
+  $('edName').value = save.nick || '';
+  edDraw(); edMine();
+}
+function edMap() { return ed.g.map(r => r.join('')); }
+function edDraw() {
+  const n = ed.g.length, w = Math.min($('edArea').clientWidth || 320, 440) - 28;
+  const c = Math.max(30, Math.min(56, Math.floor(w / n)));
+  $('edBoard').style.setProperty('--cs', c + 'px');
+  $('edGrid').style.gridTemplateColumns = `repeat(${n}, ${c}px)`;
+  $('edGrid').innerHTML = ed.g.map((row, r) => row.map((t, j) => {
+    const at = `data-r="${r}" data-j="${j}"`;
+    if (t === '#') return `<div class="cell rock" ${at}><i></i></div>`;
+    if (/[rbyg]/.test(t)) return `<div class="cell" data-c="${t}" ${at}>${A.home(t)}</div>`;
+    if (/[RBYG]/.test(t)) return `<div class="cell epen" ${at}>${A.penguin(t.toLowerCase())}</div>`;
+    return `<div class="cell" ${at}></div>`;
+  }).join('')).join('');
+  const flat = edMap().join('');
+  $('pal').innerHTML = TOOLS.map(t => `<button type="button" class="tool${t === '.' ? ' erase' : ''}${/[RBYG]/.test(t) && flat.includes(t) ? ' used' : ''}" data-t="${t}" aria-pressed="${ed.tool === t}" aria-label="${t === '#' ? '岩' : t === '.' ? 'けす' : A.NAME[t.toLowerCase()] + (t === t.toUpperCase() ? 'のペンギン' : 'のおうち')}">${t === '#' ? '<i class="rk"></i>' : t === '.' ? '<span>けす</span>' : t === t.toUpperCase() ? A.penguin(t.toLowerCase()) : A.home(t)}</button>`).join('');
+  for (const b of $('edSz').children) b.setAttribute('aria-pressed', +b.dataset.n === n);
+  $('eChk').hidden = !edOk; $('edSend').disabled = !edOk || !!edOk.ng;
+  if (edOk) { $('eChk').className = 'echk ' + (edOk.ng ? 'ng' : 'ok'); $('eChk').innerHTML = edOk.ng ? `${edOk.ng}<small></small>` : `解けた！最短<b>${edOk.opt}</b>手`; if (edOk.ng) $('eChk').querySelector('small').textContent = edOk.why; }
+}
+function edMine() {
+  const mine = save.mine || [];
+  $('edMine').hidden = !mine.length;
+  $('edMine').innerHTML = `<small>つくった面</small>${mine.map((m, i) => `<button type="button" class="ghost sm" data-m="${i}">${i + 1}（${m.opt}手）</button>`).join('')}`;
+}
+function edPut(r, j, drag) {
+  const t = ed.tool, cur = ed.g[r][j];
+  if (drag && t !== '#' && t !== '.') return; // なぞって置けるのは岩とけすだけ
+  if (cur === t) { if (drag) return; ed.g[r][j] = '.'; }
+  else {
+    if (t !== '#' && t !== '.') ed.g.forEach(row => row.forEach((x, k) => { if (x === t) row[k] = '.'; })); // ペンギンとおうちは1色1つ
+    ed.g[r][j] = t;
+  }
+  edOk = null; save.ed = { map: edMap() }; persist();
+  edDraw();
+  const c = $('edGrid').children[r * ed.g.length + j]; c?.classList.add('tap');
+}
+let edDown = false;
+$('edGrid').addEventListener('pointerdown', e => { const c = e.target.closest('.cell'); if (!c) return; edDown = true; edPut(+c.dataset.r, +c.dataset.j, false); });
+$('edGrid').addEventListener('pointermove', e => {
+  if (!edDown) return;
+  const c = document.elementFromPoint(e.clientX, e.clientY)?.closest('#edGrid .cell');
+  if (c && ed.g[+c.dataset.r][+c.dataset.j] !== ed.tool) edPut(+c.dataset.r, +c.dataset.j, true);
+});
+addEventListener('pointerup', () => { edDown = false; });
+$('pal').onclick = e => { const b = e.target.closest('.tool'); if (!b) return; ed.tool = b.dataset.t; edDraw(); };
+$('edSz').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const n = +b.dataset.n; if (n === ed.g.length) return;
+  ed.g = Array.from({ length: n }, (_, r) => Array.from({ length: n }, (_, j) => ed.g[r]?.[j] ?? '.'));
+  edOk = null; save.ed = { map: edMap() }; persist(); edDraw();
+};
+$('edMine').onclick = e => { const b = e.target.closest('button'); if (!b) return; ed.g = save.mine[+b.dataset.m].map.map(r => [...r]); edOk = null; edDraw(); };
+$('edCheck').onclick = () => {
+  $('eChk').hidden = false; $('eChk').className = 'echk'; $('eChk').textContent = 'しらべています…';
+  setTimeout(() => { edOk = edJudge(edMap()); edDraw(); Snd.play(edOk.ng ? 'nope' : 'best'); }, 30);
+};
+$('edBack').onclick = () => show('title');
+$('make').onclick = () => show('editor');
+$('edSend').onclick = async () => {
+  if (!edOk || edOk.ng) return;
+  const name = $('edName').value.trim().slice(0, 10) || 'ともだち', map = edMap();
+  save.nick = $('edName').value.trim().slice(0, 10);
+  save.mine = [{ map, opt: edOk.opt }, ...(save.mine || []).filter(m => m.map.join() !== map.join())].slice(0, MINE_MAX);
+  persist(); edMine();
+  const n = (map.join('').match(/[RBYG]/g) || []).length;
+  const r = await Line.shareAnywhere(`🐧 PENGUIN SLIDE! ${name}さんの問題（最短${edOk.opt}手）\nとけるかな？`, `?q=${qEncode(map)}&by=${encodeURIComponent(name)}`, {
+    image: 'stage', title: `${name}さんの問題`, sub: `最短 ${edOk.opt} 手でとけるかな？`, button: 'ときにいく',
+    rows: [['大きさ', `${map[0].length}×${map.length}`], ['ペンギン', `${n}わ`]],
+  });
+  if (r === 'copied') { $('edSend').textContent = 'コピーしたよ！'; setTimeout(() => { $('edSend').textContent = '出題する'; }, 1500); }
+};
+// 受け取った問題を遊ぶ
+function friendStage() {
+  const map = qDecode(params.get('q')); if (!map) return null;
+  const st = { id: 'custom', name: '', map, from: (params.get('by') || '').slice(0, 10) || 'ともだち' };
+  if (E.check(st).length) return null;
+  const path = E.solveState(E.load(st), 300000); if (!path || path.length < 1) return null;
+  return { ...st, opt: path.length };
+}
+
 // ---------- 着せかえショップ（P16）----------
 let pvColor = 'b';
 function drawShop() {
@@ -496,7 +608,8 @@ const TUTORIAL = [
   '同じ色のおうちでだけ止まるよ（ちがう色は通りぬける）',
 ];
 function showIntro(st) {
-  $('bSt').textContent = st.id === 'custom' ? 'おためし' : st.daily ? 'DAILY' : st.endless ? 'ENDLESS' : st.xmas ? `XMAS ${st.xmas}/5` : `STAGE ${L + 1}`;
+  $('bSt').classList.toggle('bfrom', !!st.from);
+  $('bSt').textContent = st.from ? `${st.from}さんの問題` : st.id === 'custom' ? 'おためし' : st.daily ? 'DAILY' : st.endless ? 'ENDLESS' : st.xmas ? `XMAS ${st.xmas}/5` : `STAGE ${L + 1}`;
   $('bName').textContent = st.name || '';
   $('bOpt').textContent = s.opt > 0 ? s.opt : '?';
   const b = save.best[st.id];
@@ -1088,8 +1201,8 @@ async function end() {
   const d3 = !endless && s.opt > 0 && n < 3 ? s.moves - s.opt : 0;
   $('o3').hidden = !d3; if (d3) $('o3').innerHTML = `あと<b>${d3}</b>手へらすと<i>★3</i>！`;
   $('oRetry').classList.toggle('push', !!d3);
-  $('oShare').hidden = !Line.canShare() && !daily; // デイリーは LINE の外でも（共有シート／コピー）
-  $('oShare').textContent = daily ? '結果をシェア（ネタバレなし）' : '友だちに挑戦状をおくる';
+  $('oShare').hidden = !Line.canShare() && !daily && !st.from; // デイリーと友だちの問題は LINE の外でも（共有シート／コピー）
+  $('oShare').textContent = daily ? '結果をシェア（ネタバレなし）' : st.from ? 'クリアしたよ！と返信' : '友だちに挑戦状をおくる';
   const rk = $('oRank');
   rk.className = 'rrank'; rk.textContent = '';
   let shareRank = '';
@@ -1109,6 +1222,14 @@ async function end() {
         rows: [['1手ずつ', marks.join('\n')], ['ヒント', `💡${hintCount}`]],
       });
       if (r === 'copied') { $('oShare').textContent = 'コピーしたよ！'; setTimeout(() => { $('oShare').textContent = '結果をシェア（ネタバレなし）'; }, 1500); }
+      return;
+    }
+    if (st.from) { // 出題してくれた友だちに「クリアしたよ」を返す
+      const r = await Line.shareAnywhere(`🐧 ${st.from}さんの問題を${s.moves}手でクリアしたよ！ ${'★'.repeat(n)}`, `?q=${qEncode(st.map)}&by=${encodeURIComponent(st.from)}`, {
+        image: 'stage', title: `${st.from}さんの問題をクリア！`, sub: `${'★'.repeat(n)}${'☆'.repeat(3 - n)}　${s.moves}手（最短${s.opt}手）`, button: 'ぼくもとく',
+        rows: [['手数', `${s.moves}手（最短${s.opt}手）`], ['タイム', Rank.fmt(ms)]],
+      });
+      if (r === 'copied') { $('oShare').textContent = 'コピーしたよ！'; setTimeout(() => { $('oShare').textContent = 'クリアしたよ！と返信'; }, 1500); }
       return;
     }
     Line.shareResult(`🐧 PENGUIN SLIDE! ${where}を${s.moves}手・${Rank.fmt(ms)}でクリア ${'★'.repeat(n)}${shareRank}\nこの記録に挑戦してね！`, custom ? '' : shareQuery(st, s.moves, ms), {
@@ -1183,6 +1304,7 @@ Line.initLine().then(line => { $('ver').textContent = verText(line); });
   drawTitle(); drawXmas(); if (xmasOn()) loadXmas().then(drawXmas);
   setTimeout(checkBadges, 600); // 前から遊んでいた人のじっせきも、ここでさかのぼって達成
   if (params.has('map')) start(0);
+  else if (params.get('q') && friendStage()) start(-1, friendStage());
   else if (D.isYmd(params.get('daily')) && params.get('daily') <= D.jstDate()) { challenge = readChallenge(); startDaily(params.get('daily')); }
   else if (params.get('st')) {
     const i = STAGES.findIndex(st => st.id === params.get('st'));

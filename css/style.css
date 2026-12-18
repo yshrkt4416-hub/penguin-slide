@@ -831,3 +831,80 @@ body:has(#app[data-ch="6"]){background:#3a8f4a}
 .more3 i{font-style:normal;color:#e0a400}
 .more3[hidden]{display:none}
 #oRetry.push{background:#fff;color:#ff4f8b;box-shadow:0 4px 0 #ffb3cd,inset 0 0 0 3px #ff4f8b;animation:pop .45s .6s cubic-bezier(.3,1.8,.5,1) backwards}
+/* P27 エディタのつなぎ（デザイン v14 の補足） */
+#editor{display:flex;flex-direction:column}
+#editor[hidden]{display:none}
+#editor .stage-area{flex:none}
+#edGrid .cell{border-radius:8px;background:#eaf6ff;box-shadow:inset 0 0 0 1px #d4ebfa}
+#edGrid .cell.epen svg{width:100%;height:100%;display:block;position:relative;z-index:2}
+#edGrid .cell.epen .heart{display:none}
+.edmine{display:flex;align-items:center;gap:6px;justify-content:center;margin-top:6px;flex-wrap:wrap}
+.edmine small{font-weight:800;color:#fff}
+.edmine[hidden]{display:none}
+.ednick{display:flex;align-items:center;gap:8px;margin:10px auto 0;font-weight:800;color:#fff}
+.ednick input{font:800 16px "M PLUS Rounded 1c";border:0;border-radius:12px;padding:8px 12px;width:12em;color:#0b2d5c}
+#make[hidden]{display:none}
+.weekly .item.on::before{display:none}
+svg.home{overflow:visible}
+/* ==== デザイン係 v14（2026-12-18 19:50）: マップエディタ P27・第7章 P28。v13 の後ろに追記 ==== */
+
+/* ---- 第7章「ごちゃまぜ」: 空が1〜6章の色の帯でななめに混ざる（白でやわらげる）＋深い夜の海 ---- */
+#app[data-ch="7"]{--sea:#1a2b6b;background:
+  linear-gradient(rgba(255,255,255,.42),rgba(255,255,255,.42)) top/100% 62% no-repeat,
+  linear-gradient(115deg,#5fd3ff 0 17%,#8f86ff 17% 34%,#ff9e6e 34% 50%,#6fd6cf 50% 66%,#19c2c9 66% 83%,#8fe08a 83%) top/100% 62% no-repeat,
+  linear-gradient(180deg,transparent 62%,#ffffff 62% 62.6%,#1a2b6b 62.6%)}
+body:has(#app[data-ch="7"]){background:#1a2b6b}
+#app[data-ch="7"] .logo,#app[data-ch="7"] .bar h2{text-shadow:0 6px 0 #1a2b6b}
+#app[data-ch="7"] .tag,#app[data-ch="7"] .sname{color:#1a2b6b}
+#app[data-ch="7"] .berg path:last-child{fill:#e0e6ff}
+
+/* ---- マップエディタ #editor ----
+   <section class="screen" id="editor" hidden>
+     <header class="bar"><button class="ghost sm" id="edBack">もどる</button><h2>つくる</h2>
+       <div class="edsz" role="group"><button aria-pressed="true">6×6</button><button aria-pressed="false">7×7</button></div></header>
+     <div class="stage-area"><div id="edBoard" class="wall"><div class="grid">（.cell を並べる。中身は本番と同じ絵）</div></div></div>
+     <p class="echk" id="eChk" hidden></p>
+     <div class="pal" id="pal">  ← 2段×5。上の段=ペンギン4色＋岩、下の段=おうち4色＋けす。同じ色が縦にならぶ
+       <button class="tool" data-t="R" aria-pressed="true">${A.penguin('r')}</button> … <button class="tool" data-t="#"><i class="rk"></i></button>
+       <button class="tool" data-t="r">${A.home('r')}</button> … <button class="tool erase" data-t="."><span>けす</span></button></div>
+     <div class="edact"><button class="ghost" id="edCheck">チェック</button><button id="edSend" disabled>出題する</button></div>
+   </section>
+   置き方: マスをタップ＝今の道具を置く／同じものをもう一度タップ＝氷に戻す。指でなぞると続けて置ける（岩・けすだけ）。
+   ペンギンは1色1匹: 置いたら .tool に .used（右上に✓、もう一度選ぶと盤面のその子を動かす）。 */
+#editor .stage-area{margin-top:6px}
+#edBoard{position:relative;border-radius:24px;padding:14px;touch-action:none}
+#edBoard .cell{cursor:pointer}
+#edBoard .cell.tap::after{content:"";position:absolute;inset:3px;border-radius:12px;box-shadow:inset 0 0 0 3px #ffc61a;animation:pop .25s ease-out}
+.edsz{display:flex;background:#0b3f7a;border-radius:14px;padding:3px;gap:2px}
+.edsz button{min-height:36px;padding:2px 10px;font:400 16px "Lilita One";background:transparent;box-shadow:none;color:#9ec3ea;border-radius:11px}
+.edsz button[aria-pressed=true]{background:#fff;color:#0b2d5c}
+.pal{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0 0;padding:10px;background:rgba(255,255,255,.92);border-radius:22px;box-shadow:0 5px 0 rgba(11,45,92,.25)}
+.tool{position:relative;aspect-ratio:1;min-height:52px;padding:4px;border-radius:16px;background:#eef6ff;box-shadow:0 4px 0 #b9d6ee}
+.tool svg{width:100%;height:100%;display:block;overflow:visible}
+.tool .heart{display:none}
+.tool .home{position:static}
+.tool[aria-pressed=true]{background:#fff;box-shadow:0 0 0 4px #ffc61a,0 4px 0 4px #c48e00;transform:translateY(-3px)}
+.tool.used::after{content:"✓";position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:#14b85a;color:#fff;font:800 13px/20px "M PLUS Rounded 1c";box-shadow:0 2px 0 #0a7d3b}
+.tool .rk{display:block;width:78%;height:78%;margin:11%;border-radius:38% 46% 34% 48%;background:linear-gradient(160deg,#5b6f93,#34405e);box-shadow:inset -4px -5px 0 rgba(0,0,0,.2)}
+.tool.erase{background:linear-gradient(150deg,#eefaff,#cdeefe);color:#3a6aa3;font-size:14px}
+.tool.erase span{display:flex;align-items:center;justify-content:center;height:100%}
+.edact{display:flex;gap:10px;margin-top:12px}
+.edact button{flex:1;min-height:50px;font-size:18px}
+#edSend:not(:disabled){animation:hglow2 1.2s ease-in-out infinite;box-shadow:0 5px 0 #b8195a}
+/* チェックの結果（盤面とパレットの間に1行） */
+.echk{margin:8px auto 0;align-self:center;font-weight:800;font-size:15px;border-radius:999px;padding:5px 16px;animation:pop .3s cubic-bezier(.3,1.8,.5,1)}
+.echk.ok{background:#14b85a;color:#fff;box-shadow:0 4px 0 #0a7d3b}
+.echk.ok b{font:400 22px "Lilita One";margin:0 3px}
+.echk.ng{background:#fff;color:#c42b2b;box-shadow:0 4px 0 #ffb3b3}
+.echk small{display:block;font-size:12px;color:#7a5a5a;text-align:center}
+.echk[hidden]{display:none}
+
+/* ---- 出題された面を遊ぶとき: 帯の先頭に「〇〇さんの問題」 ----
+   #bSt の代わりに <b class="bfrom">〇〇さんの問題</b>（名前は textContent で入れる。10文字で切る） */
+.bfrom{font-weight:800;font-size:14px;color:#fff;background:var(--r);border-radius:999px;padding:1px 12px;box-shadow:0 3px 0 #b8195a}
+/* エディタの盤面にも雪のカベのふちを付ける（#board.wall と同じ見た目） */
+#edBoard.wall{background:
+  repeating-linear-gradient(0deg,transparent 0 13px,#a9d8f2 13px 15px),
+  repeating-linear-gradient(90deg,#fff 0 26px,#a9d8f2 26px 28px);
+  box-shadow:inset 0 0 0 3px #7fc1e8,0 10px 0 #7fc1e8,0 16px 30px rgba(4,40,90,.35)}
+#edBoard.wall .grid{border-radius:12px;box-shadow:0 0 0 3px #7fc1e8,inset 0 3px 0 rgba(11,45,92,.12)}
