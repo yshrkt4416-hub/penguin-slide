@@ -7,7 +7,7 @@ import * as D from './daily.js';
 import { OPERATOR, HOME_SHORTCUT } from './config.js';
 import * as M from './monetize.js';
 
-const VERSION = '0.14.0';
+const VERSION = '0.15.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -303,7 +303,7 @@ function start(i, stage) {
   s = E.load(st);
   if (st.opt == null) st.opt = E.solve(st); // 開発中にoptを書いていないマップでも遊べるように
   s.opt = st.opt;
-  hist = []; sel = null; busy = false; queue = []; Hints.reset(); paidKey = null; holeTold = false; hintPlan = null; planning = null; clearHint(); $('hb').classList.remove('glow');
+  hist = []; sel = null; busy = false; queue = []; Hints.reset(); paidKey = null; holeTold = false; moveLog = []; hintCount = 0; lastHint = null; hintPlan = null; planning = null; clearHint(); $('hb').classList.remove('glow');
   resetClock();
   $('over').hidden = true;
   $('lvn').textContent = st.id === 'custom' ? '?' : st.daily ? D.label(st.daily) : st.endless ? '∞' + st.endless : i + 1;
@@ -371,14 +371,14 @@ function markHomes() {
 function hud() {
   $('mv').textContent = s.moves;
   $('op').textContent = s.opt > 0 ? s.opt : '-';
-  $('mv').parentElement.classList.toggle('over', s.opt > 0 && s.moves > s.opt);
+  $('mv').parentElement.classList.toggle('excess', s.opt > 0 && s.moves > s.opt);
   $('ud').disabled = !hist.length;
   const st = CUR, free = st ? Hints.free(st) : 0, left = st ? Hints.left(st) : 0;
   $('hn').textContent = free ? free : left ? '🎟' + left : '0';
   $('hb').classList.toggle('zero', !left); $('hb').classList.toggle('ticket', !free && !!left);
 }
 $('rs').onclick = () => { if (busy) return; const keep = elapsed(), was = keep > 0; start(L, L < 0 ? CUR : undefined); clock.acc = keep; if (was) startClock(); }; // 最初からでもタイムは続く
-$('ud').onclick = () => { if (busy || !hist.length) return; clearHint(); s = hist.pop(); sel = null; Snd.play('undo'); place(); markHomes(); paintIce(); hud(); showArrows(); afterMove(); };
+$('ud').onclick = () => { if (busy || !hist.length) return; clearHint(); s = hist.pop(); sel = null; moveLog.pop(); Snd.play('undo'); place(); markHomes(); paintIce(); hud(); showArrows(); afterMove(); };
 
 // ---------- ヒント「次の一手」 ----------
 // 回数の数え方はここ1か所。あとで「広告を見て+1」「ヒント券」に差し替えるときは Hints だけを変える。
@@ -460,8 +460,8 @@ async function showHint() {
   $('hb').classList.remove('thinking');
   if (stage !== L || posKey(s) !== k || busy || !$('over').hidden) return; // 考えている間に動かした
   if (!m) { stuck(); return; }
-  if (!paid) { Hints.use(st); paidKey = k; hud(); }
-  sel = m.id; showArrows();
+  if (!paid) { Hints.use(st); paidKey = k; hintCount++; hud(); }
+  sel = m.id; showArrows(); lastHint = { k, id: m.id, dir: m.dir };
   const p = s.pens.find(q => q.id === m.id), a = arrows[m.dir];
   boardEl.classList.add('hinting');
   els.get(m.id).classList.add('hintme');
@@ -551,7 +551,27 @@ function burst(p, c) {
   ring.animate([{ transform: 'translate(-50%,-50%) scale(.5)', opacity: 1 }, { transform: 'translate(-50%,-50%) scale(1.8)', opacity: 0 }], { duration: 550, easing: 'ease-out' }).finished.then(() => ring.remove());
 }
 
-// アニメ中に来た操作は1つだけ覚えておき、アニメが終わったらすぐ実行する（速いスワイプが消えないように）
+// 手の記録（P14 デイリーの絵文字シェア用）: 1手ごとに {fall, hint}。戻すで1つ消す。hist[i] がその手の前の盤面。
+// シェアには手順（どのペンギンをどっちへ）は出さず、1手ごとの良し悪しだけを出す:
+//   🟩 最短の残り手数が1へった手 / ⬜ へらなかった手 / 🟥 海や穴に落ちた手 / 💡 ヒントどおりに動かした手
+let moveLog = [], hintCount = 0, lastHint = null;
+function moveMarks() {
+  const states = [...hist, s], memo = new Map();
+  const dist = i => { if (!memo.has(i)) memo.set(i, E.solveState(states[i])?.length ?? Infinity); return memo.get(i); };
+  return moveLog.map((m, i) => m.hint ? '💡' : m.fall ? '🟥' : dist(i) - dist(i + 1) === 1 ? '🟩' : '⬜');
+}
+// 10手ごとに改行、3行まで（それより長い分は「…」）
+function markLines(marks) {
+  const rows = [];
+  for (let i = 0; i < marks.length && rows.length < 3; i += 10) rows.push(marks.slice(i, i + 10).join(''));
+  if (marks.length > 30) rows[2] += '…';
+  return rows.join('\n');
+}
+// 例: 🐧きょうのペンギン 12/18 ⭐⭐⭐ 9手(最短9) 🔥3日 💡0 ／ 🟩🟩⬜🟩…
+function dailyShareText(st, n) {
+  return `🐧きょうのペンギン ${D.label(st.daily)} ${'⭐'.repeat(n)} ${s.moves}手(最短${s.opt}) 🔥${streakNow()}日 💡${hintCount}\n${markLines(moveMarks())}`;
+}
+
 // アニメ中に来た操作は順番にためておき（10手まで）、終わったらすぐ次を実行。ためている間は演出を短くする。
 let queue = [];
 const sp = ms => queue.length ? Math.round(ms * .4) : ms;
@@ -561,6 +581,7 @@ async function go(id, dir) {
   if (!clock.on && !E.won(s)) startClock(); // タイマーは最初の1手から
   if (!save.tut && L === 0) { save.tut = 1; persist(); }
   hideFinger();
+  const hinted = !!lastHint && lastHint.k === posKey(s) && lastHint.id === id && lastHint.dir === dir;
   clearHint();
   const before = E.clone(s);
   const r = E.slide(s, id, dir);
@@ -571,7 +592,7 @@ async function go(id, dir) {
     e.animate([{ transform: 'none' }, { transform: `translate(${dc * 6}px,${dr * 6}px)` }, { transform: 'none' }], { duration: 160 });
     return;
   }
-  hist.push(before); busy = true; showArrows(); paintIce();
+  hist.push(before); moveLog.push({ fall: !!r.fall, hint: hinted }); busy = true; showArrows(); paintIce();
   const p0 = before.pens.find(q => q.id === id);
   const pts = [pos(p0.r, p0.j), ...r.cells.map(c => pos(...c))];
   Snd.play('slide', r.cells.length + (r.fall ? 1 : 0));
@@ -687,7 +708,8 @@ async function end() {
   $('oSel').textContent = daily || endless ? 'もどる' : 'えらぶ';
   $('oNext').classList.toggle('long', daily || all);
   $('oRetry').hidden = endless; // エンドレスはやり直さず先へ
-  $('oShare').hidden = !Line.canShare();
+  $('oShare').hidden = !Line.canShare() && !daily; // デイリーは LINE の外でも（共有シート／コピー）
+  $('oShare').textContent = daily ? '結果をシェア（ネタバレなし）' : '友だちに挑戦状をおくる';
   const rk = $('oRank');
   rk.className = 'rrank'; rk.textContent = '';
   let shareRank = '';
@@ -699,7 +721,14 @@ async function end() {
     $('oVs').classList.toggle('win', win);
   }
   const where = daily ? `きょうの1問(${D.label(st.daily)})` : `ステージ${L + 1}`;
-  $('oShare').onclick = () => Line.shareResult(`🐧 PENGUIN SLIDE! ${where}を${s.moves}手・${Rank.fmt(ms)}でクリア ${'★'.repeat(n)}${shareRank}\nこの記録に挑戦してね！`, custom ? '' : shareQuery(st, s.moves, ms));
+  $('oShare').onclick = async () => {
+    if (daily) {
+      const r = await Line.shareAnywhere(dailyShareText(st, n), shareQuery(st, s.moves, ms));
+      if (r === 'copied') { $('oShare').textContent = 'コピーしたよ！'; setTimeout(() => { $('oShare').textContent = '結果をシェア（ネタバレなし）'; }, 1500); }
+      return;
+    }
+    Line.shareResult(`🐧 PENGUIN SLIDE! ${where}を${s.moves}手・${Rank.fmt(ms)}でクリア ${'★'.repeat(n)}${shareRank}\nこの記録に挑戦してね！`, custom ? '' : shareQuery(st, s.moves, ms));
+  };
   $('over').hidden = false;
   if (L === 2 && !custom && !daily) setTimeout(maybeAskHome, 1200);
   Snd.play('clear'); Snd.duck(true);
@@ -765,5 +794,5 @@ Line.initLine().then(line => { $('ver').textContent = verText(line); });
     const i = STAGES.findIndex(st => st.id === params.get('st'));
     if (i >= 0) { challenge = readChallenge(); start(i); }
   }
-  window.PS = { E, STAGES, start, save, get cur() { return CUR; }, reset: () => { localStorage.removeItem(SAVE_KEY); location.reload(); } }; // コンソールからいじる用
+  window.PS = { E, STAGES, start, save, get cur() { return CUR; }, get s() { return s; }, reset: () => { localStorage.removeItem(SAVE_KEY); location.reload(); } }; // コンソールからいじる用
 })();
