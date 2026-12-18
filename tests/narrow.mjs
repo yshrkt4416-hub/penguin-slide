@@ -91,7 +91,7 @@ try {
       await page.evaluate(i => PS.start(i), i); await page.waitForTimeout(2700);
       await check(page, 'game', `game-${String(i + 1).padStart(2, '0')}`);
     }
-    for (const [btn, root] of [['#bdgBtn', 'badges'], ['#aboutBtn', 'about'], ['#make', 'editor'], ['#daily', 'calSheet'], ['#tSet', 'setSheet']]) {
+    for (const [btn, root] of [['#bdgBtn', 'badges'], ['#aboutBtn', 'about'], ['#make', 'editor'], ['#daily', 'calSheet'], ['#tSet', 'setSheet'], ['#endless', 'eMode']]) {
       await page.goto(srv.url, { waitUntil: 'networkidle' }); await page.waitForTimeout(1200);
       await page.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove()));
       const ok = await page.$eval(btn, e => { if (e.hidden) return false; e.click(); return true; });

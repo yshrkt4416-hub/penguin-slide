@@ -9,13 +9,13 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.35.0';
+const VERSION = '0.36.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
 try { const ls = params.get('liff.state'); if (ls) new URLSearchParams(ls.replace(/^[^?]*\?/, '')).forEach((v, k) => { if (!params.has(k)) params.set(k, v); }); } catch (e) {}
 const DEV = params.has('dev');
-const VIA_LINK = ['q', 'st', 'daily'].some(k => params.has(k)); // シェアのリンク（出題・挑戦状・デイリー）から開いた
+const VIA_LINK = ['q', 'st', 'daily', 'course'].some(k => params.has(k)); // シェアのリンク（出題・挑戦状・デイリー）から開いた
 
 // ---------- data ----------
 let STAGES = [];
@@ -258,20 +258,33 @@ function otoshidama() {
 const endlessOpen = () => DEV || starsOf(STAGES[29] || {}) > 0;
 const LIVES = 3;
 let run = null; // { k: 今の面番号(0から), next: Promise<stage>, lives, over }
+// P40 きょうのコース: 日付と面番号から種を作るので、同じ日ならだれでも同じ面が同じ順で出る。記録は save.course（その日のさいこう）に別で残す
+const courseSeed = (ymd, k) => Math.floor(D.rngOf(+ymd * 131 + k * 7919 + 3)() * 1e9);
+const courseBest = () => save.course?.d === D.jstDate() ? save.course.best || 0 : 0;
 function endlessOf(k) {
-  const seed = Math.floor(Math.random() * 1e9);
+  const seed = run?.course ? courseSeed(run.course, k) : Math.floor(Math.random() * 1e9);
   return worker ? new Promise(ok => { const n = ++wn; waiting.set(n, ok); worker.postMessage({ n, kind: 'endless', k, seed }); }).then(st => st || D.endlessStage(k, seed))
     : Promise.resolve(D.endlessStage(k, seed));
 }
-async function startEndless(k = 0) {
+async function startEndless(k = 0, course = null) {
   const b = $('endless'); b.disabled = true; b.classList.add('wait');
-  if (k === 0) run = { k: 0, next: endlessOf(0), lives: LIVES, over: false, best0: save.endless.best || 0 };
+  if (k === 0) { run = { k: 0, course, lives: LIVES, over: false, best0: course ? courseBest() : save.endless.best || 0 }; run.next = endlessOf(0); }
   const st = await run.next;
   b.disabled = false; b.classList.remove('wait');
   run.k = k; run.next = endlessOf(k + 1); // 次の面を先に作っておく
   start(-1, st);
 }
-$('endless').onclick = () => startEndless(0);
+function openEMode() {
+  const t = D.jstDate(), cb = courseBest(), played = save.course?.d === t, rb = save.endless.best || 0;
+  $('eCourseBtn').innerHTML = `<i>📅</i><span><b>きょうのコース</b><small>みんな同じ面・${D.label(t)}</small></span>${played && cb ? `<em>きょう ${cb}面</em>` : ''}`;
+  $('eCourseBtn').classList.toggle('new', !played);
+  $('eRandBtn').innerHTML = `<i>🎲</i><span><b>いつものランダム</b><small>毎回ちがう面</small></span>${rb ? `<em>さいこう ${rb}面</em>` : ''}`;
+  $('eMode').hidden = false;
+}
+$('endless').onclick = () => openEMode();
+$('eModeClose').onclick = () => { $('eMode').hidden = true; };
+$('eCourseBtn').onclick = () => { $('eMode').hidden = true; startEndless(0, D.jstDate()); };
+$('eRandBtn').onclick = () => { $('eMode').hidden = true; startEndless(0); };
 
 $('play').onclick = () => { const n = nextStage(); n >= 0 ? start(n) : show('select'); };
 $('pick').onclick = () => {
@@ -310,12 +323,19 @@ function loseLife() {
   $('lives').setAttribute('aria-label', `のこり${run.lives}`);
   return run.lives === 0;
 }
+function endlessTip(st) {
+  const c = run?.course, b = c ? courseBest() : save.endless.best || 0, w = c ? 'きょうのさいこう' : 'さいこう';
+  if (st.endless > 1) return `いま ${st.endless - 1}面つづけてクリア・${w} ${b}面`;
+  return c ? `📅 きょうのコース：みんな同じ面だよ${b ? `・${w} ${b}面` : ''}` : `どこまでつづけられるかな？${b ? `${w} ${b}面` : ''}`;
+}
 // エンドレスの終わり: 結果画面を1回だけ
 function endlessOver() {
   if (!run || run.over) return;
   run.over = true; queue = []; stopClock();
-  const got = CUR.endless - 1, best = got > run.best0;
-  if (got > (save.endless.best || 0)) { save.endless.best = got; persist(); }
+  const got = CUR.endless - 1, best = got > run.best0, course = run.course;
+  if (course) { if (save.course?.d !== course) save.course = { d: course, best: 0 }; if (got > save.course.best) save.course.best = got; persist(); }
+  else if (got > (save.endless.best || 0)) { save.endless.best = got; persist(); }
+  const top = course ? save.course.best : save.endless.best;
   setTimeout(checkBadges, 900);
   const o = $('over');
   o.classList.remove('all'); o.classList.add('endless');
@@ -323,17 +343,21 @@ function endlessOver() {
   o.querySelector('h2').textContent = run.lives ? 'おつかれさま！' : 'ライフがなくなった！';
   $('eN').textContent = got;
   $('eNew').hidden = !best || !got;
-  $('eBest').hidden = !$('eNew').hidden; $('eBest').textContent = `さいこう ${save.endless.best}面`;
+  $('eNew').textContent = course ? 'きょうのさいこう！' : 'さいこう記録！';
+  $('eBest').hidden = !$('eNew').hidden; $('eBest').textContent = `${course ? 'きょうのさいこう' : 'さいこう'} ${top}面`;
+  $('eCourse').hidden = !course; if (course) $('eCourse').textContent = `📅 きょうのコース ${D.label(course)}`;
   for (const id of ['getb', 'oTicket', 'oVs', 'oStreak', 'oBest']) $(id).hidden = true;
   $('oRank').textContent = '';
   $('oNext').hidden = false; $('oNext').textContent = 'もう一度'; $('oNext').classList.remove('long');
   $('oRetry').hidden = false; $('oRetry').textContent = 'もどる';
   $('oSel').hidden = true;
   $('oShare').hidden = false; $('oShare').textContent = Line.canShare() ? 'LINEで自慢する' : '結果をシェア';
-  const text = `🐧どこまでもペンギン ${got}面までいった！${best && got ? ' さいこう記録！' : ''} 🏆さいこう${save.endless.best}面`;
+  const text = course ? `🐧きょうのコース ${D.label(course)} ${got}面までいった！ おなじコースで勝負しよう` : `🐧どこまでもペンギン ${got}面までいった！${best && got ? ' さいこう記録！' : ''} 🏆さいこう${save.endless.best}面`;
   $('oShare').onclick = async () => {
     Mx.track('share', { kind: 'endless' });
-    const r = await Line.shareAnywhere(text, '', { image: 'endless', title: `どこまでもペンギン ${got}面までいった！`, sub: best && got ? 'さいこう記録！' : `さいこう ${save.endless.best}面`, rows: [['きろく', `${got}面`], ['さいこう', `${save.endless.best}面`]] });
+    const r = await Line.shareAnywhere(text, course ? `?course=${course}` : '', course
+      ? { image: 'endless', title: `きょうのコース ${got}面までいった！`, sub: `📅 ${D.label(course)} みんな同じ面`, rows: [['きろく', `${got}面`], ['きょうのさいこう', `${top}面`]] }
+      : { image: 'endless', title: `どこまでもペンギン ${got}面までいった！`, sub: best && got ? 'さいこう記録！' : `さいこう ${save.endless.best}面`, rows: [['きろく', `${got}面`], ['さいこう', `${save.endless.best}面`]] });
     if (r === 'copied') { const t = $('oShare').textContent; $('oShare').textContent = 'コピーしたよ！'; setTimeout(() => { $('oShare').textContent = t; }, 1500); }
   };
   o.hidden = false;
@@ -772,7 +796,7 @@ const TUTORIAL = [
 ];
 function showIntro(st) {
   $('bSt').classList.toggle('bfrom', !!st.from);
-  $('bSt').textContent = st.from ? `${st.from}さんの問題` : st.id === 'custom' ? 'おためし' : st.daily ? 'DAILY' : st.endless ? 'ENDLESS' : st.ev ? `${EV[st.ev].tag} ${st.evn}/5` : `STAGE ${L + 1}`;
+  $('bSt').textContent = st.from ? `${st.from}さんの問題` : st.id === 'custom' ? 'おためし' : st.daily ? 'DAILY' : st.endless ? (run?.course ? 'COURSE' : 'ENDLESS') : st.ev ? `${EV[st.ev].tag} ${st.evn}/5` : `STAGE ${L + 1}`;
   $('bName').textContent = st.name || '';
   $('bOpt').textContent = s.opt > 0 ? s.opt : '?';
   const b = save.best[st.id];
@@ -780,7 +804,7 @@ function showIntro(st) {
   const ch = challengeFor(st);
   const kb = save.streak.best || 0;
   const iceTip = s.t.flat().some(t => t === 'x' || t === 'z') ? `🧊 ひびの氷は<wbr>2回通ると<wbr>穴になるよ<span class="cks">${[2, 1, 0].map(A.crack).join('')}</span>` : '';
-  const rule = ch ? `🏁 ともだちの記録 ${ch.m}手・${Rank.fmt(ch.t)} に挑戦！` : L >= 0 && st.id !== 'custom' && TUTORIAL[L] || (L === 50 || (st.id === 'custom' && s.pens.some(p => p.kid)) ? KID_TIP : '') || (L === 40 ? FISH_TIP : L === 60 ? MIX_TIP : L === 70 || L === 71 ? KID8_TIP[L - 70] : '') || iceTip || (s.t.flat().includes('*') ? '❄ 雪の結晶に乗ると止まるよ' : '') || (s.sea ? EDGE_TIP.sea : st.daily && kb > 1 ? `🔥 さいこう記録 ${kb}日連続` : st.endless ? (st.endless > 1 ? `いま ${st.endless - 1}面つづけてクリア・さいこう ${save.endless.best}面` : `どこまでつづけられるかな？${save.endless.best ? `さいこう ${save.endless.best}面` : ""}`) : '');
+  const rule = ch ? `🏁 ともだちの記録 ${ch.m}手・${Rank.fmt(ch.t)} に挑戦！` : L >= 0 && st.id !== 'custom' && TUTORIAL[L] || (L === 50 || (st.id === 'custom' && s.pens.some(p => p.kid)) ? KID_TIP : '') || (L === 40 ? FISH_TIP : L === 60 ? MIX_TIP : L === 70 || L === 71 ? KID8_TIP[L - 70] : '') || iceTip || (s.t.flat().includes('*') ? '❄ 雪の結晶に乗ると止まるよ' : '') || (s.sea ? EDGE_TIP.sea : st.daily && kb > 1 ? `🔥 さいこう記録 ${kb}日連続` : st.endless ? endlessTip(st)  : '');
   $('bRule').classList.remove('alert');
   if (rule && (rule === iceTip || rule === MIX_TIP)) $('bRule').innerHTML = rule; else setJa($('bRule'), rule); // 氷の見本だけ絵を入れる
   $('bRule').classList.toggle('sea', s.sea && rule === EDGE_TIP.sea);
@@ -1344,7 +1368,7 @@ async function end() {
   const starsBefore = st.id && !st.daily && !st.endless ? starsOf(st) : 0;
   await kidsHome();
   if (endless) { // 途中の面では結果を出さずに次の面へ（記録は終わったときにまとめて）
-    if (st.endless > (save.endless.best || 0)) { save.endless.best = st.endless; persist(); }
+    if (!run?.course && st.endless > (save.endless.best || 0)) { save.endless.best = st.endless; persist(); }
     Snd.play('clear'); vib([20, 40, 20]);
     const at = pos((s.R - 1) / 2, (s.C - 1) / 2);
     pop(st.endless % 5 ? `${st.endless}面クリア！` : `${st.endless}面クリア！ さかなコイン+5`, at);
@@ -1522,10 +1546,10 @@ $('homeNo').onclick = () => { $('homeAsk').hidden = true; };
 $('oRetry').onclick = () => $('over').classList.contains('endless') ? show('title') : start(L, L < 0 ? CUR : undefined);
 $('oNext').onclick = () => {
   if ($('oNext').dataset.go1) return start(0); // P29 リンクから来た人は1面へ
-  if ($('over').classList.contains('endless')) return startEndless(0);
-  if ($('over').classList.contains('all')) return endlessOpen() ? startEndless(0) : show('select');
+  if ($('over').classList.contains('endless')) return startEndless(0, run?.course ? D.jstDate() : null); // コースの「もう一度」はきょうのコース
+  if ($('over').classList.contains('all')) return endlessOpen() ? (show('title'), openEMode()) : show('select');
   if (CUR?.endless) return startEndless(CUR.endless);
-  if (CUR?.daily) { const ns = nextStage(); return ns >= 0 ? start(ns) : endlessOpen() ? startEndless(0) : show('select'); }
+  if (CUR?.daily) { const ns = nextStage(); return ns >= 0 ? start(ns) : endlessOpen() ? (show('title'), openEMode()) : show('select'); }
   if (CUR?.ev) return CUR.evn < 5 ? startEvent(EV[CUR.ev], CUR.evn) : show('title');
   start(L + 1);
 };
@@ -1574,6 +1598,7 @@ Line.initLine().then(line => { $('ver').textContent = verText(line); });
   if (params.has('map')) start(0);
   else if (!VIA_LINK && await resumeGame()) { /* P34 続きから */ }
   else if (params.get('q') && (fst = friendStage())) start(-1, fst);
+  else if (params.get('course')) { if (params.get('course') === D.jstDate()) startEndless(0, D.jstDate()); else { show('title'); openEMode(); } } // P40 シェアからきょうのコースへ（日がかわっていたら選ぶシート）
   else if (D.isYmd(params.get('daily')) && params.get('daily') <= D.jstDate()) { challenge = readChallenge(); startDaily(params.get('daily')); }
   else if (params.get('st')) {
     const i = STAGES.findIndex(st => st.id === params.get('st'));

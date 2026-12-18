@@ -102,3 +102,4 @@ export function endlessStage(k, seed) {
   while (!st) st = generate(s++, o, 2000, true);
   return { id: 'e', endless: k + 1, name: `${k + 1}面目`, map: st.map, opt: st.opt, ...(o.sea ? { edge: 'sea' } : {}) };
 }
+export { rng as rngOf };
