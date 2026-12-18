@@ -157,7 +157,7 @@ function start(i) {
   s = E.load(st);
   if (st.opt == null) st.opt = E.solve(st); // 開発中にoptを書いていないマップでも遊べるように
   s.opt = st.opt;
-  hist = []; sel = null; busy = false; queued = null; hintPlan = null; planning = null; clearHint();
+  hist = []; sel = null; busy = false; queued = null; hintPlan = null; planning = null; clearHint(); $('hb').classList.remove('glow');
   resetClock();
   $('over').hidden = true;
   $('lvn').textContent = st.id === 'custom' ? '?' : i + 1;
@@ -215,7 +215,7 @@ function hud() {
   $('hn').textContent = left; $('hb').classList.toggle('zero', !left);
 }
 $('rs').onclick = () => { if (busy) return; const keep = elapsed(); start(L); hideIntro(true); clock.acc = keep; startClock(); }; // 最初からでもタイムは続く
-$('ud').onclick = () => { if (busy || !hist.length) return; clearHint(); s = hist.pop(); sel = null; Snd.play('undo'); place(); markHomes(); hud(); showArrows(); };
+$('ud').onclick = () => { if (busy || !hist.length) return; clearHint(); s = hist.pop(); sel = null; Snd.play('undo'); place(); markHomes(); hud(); showArrows(); afterMove(); };
 
 // ---------- ヒント「次の一手」 ----------
 // 回数の数え方はここ1か所。あとで「広告を見て+1」「ヒント券」に差し替えるときは Hints だけを変える。
@@ -280,7 +280,7 @@ async function showHint() {
   const m = await ensurePlan();
   $('hb').classList.remove('thinking');
   if (stage !== L || posKey(s) !== k || busy || !$('over').hidden) return; // 考えている間に動かした
-  if (!m) { hintMsg('いったん『戻す』してみよう'); return; }
+  if (!m) { stuck(); return; }
   Hints.use(st); hud();
   sel = m.id; showArrows();
   const p = s.pens.find(q => q.id === m.id), a = arrows[m.dir];
@@ -291,6 +291,17 @@ async function showHint() {
   Snd.play('ready');
 }
 $('hb').onclick = showHint;
+// 今の盤面からはもう解けない: 「戻す」をぷるっと揺らして知らせる（ヒント回数は使わない）
+function stuck() {
+  hintMsg('もう解けないかも。「戻す」してみよう');
+  $('ud').animate([{ transform: 'none' }, { transform: 'translateX(-6px) rotate(-3deg)' }, { transform: 'translateX(6px) rotate(3deg)' }, { transform: 'translateX(-4px)' }, { transform: 'none' }], { duration: 450, iterations: 2 });
+}
+// 手数が最短+3を超えたら💡を軽く光らせ、裏で「まだ解けるか」を調べる
+function afterMove() {
+  const over = s.opt > 0 && s.moves > s.opt + 3 && !E.won(s);
+  $('hb').classList.toggle('glow', over && Hints.left(STAGES[L]) > 0);
+  if (over) { const k = posKey(s); ensurePlan().then(m => { if (m === null && posKey(s) === k && !busy) stuck(); }); }
+}
 
 function showArrows() {
   const p = sel && s.pens.find(q => q.id === sel);
@@ -395,7 +406,7 @@ async function go(id, dir) {
     put(e, pts[0]);
     await e.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: 'ease-out' }).finished;
     e.getAnimations().forEach(a => a.cancel());
-    busy = false; hud(); showArrows(); flushQueue();
+    busy = false; hud(); showArrows(); afterMove(); flushQueue();
     return;
   }
 
@@ -416,7 +427,7 @@ async function go(id, dir) {
       { duration: 180 }).finished;
   }
   busy = false; hud(); showArrows();
-  if (E.won(s)) { queued = null; end(); } else flushQueue();
+  if (E.won(s)) { queued = null; end(); } else { afterMove(); flushQueue(); }
 }
 
 function splash(p) {
@@ -449,6 +460,11 @@ async function end() {
   }
   const next = L < STAGES.length - 1;
   $('oNext').hidden = !next;
+  // 最終面: 全クリのお祝い
+  const total = STAGES.reduce((a, x) => a + starsOf(x), 0), all = STAGES.every(x => starsOf(x));
+  $('oAll').hidden = custom || next;
+  $('oAll').innerHTML = all ? `<b>🎉 全${STAGES.length}面クリア！</b><span>★ ${total}/${STAGES.length * 3}</span><small>新しい面は近日！</small>`
+    : `<b>さいごの面までとうちゃく！</b><span>★ ${total}/${STAGES.length * 3}</span><small>まだのこっている面があるよ</small>`;
   $('oShare').hidden = !Line.canShare();
   const rk = $('oRank');
   rk.className = 'rrank'; rk.textContent = '';
@@ -472,6 +488,7 @@ async function end() {
 }
 $('oRetry').onclick = () => start(L);
 $('oNext').onclick = () => start(L + 1);
+$('oSel').onclick = () => show(STAGES.length > 1 ? 'select' : 'title');
 
 // ---------- boot ----------
 // LIFF の読み込み（LINEのサーバー）を待たずに遊べるようにする。LIFF はシェアとバージョン表示にしか使わない。
