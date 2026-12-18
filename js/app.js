@@ -832,7 +832,7 @@ function resumeRef(st) {
 }
 function saveResume() {
   const ref = resumeRef(CUR);
-  try { if (ref && s && !E.won(s)) sessionStorage.setItem(RESUME_KEY, JSON.stringify({ ...ref, moves: moveSeq, ms: Math.round(elapsed()) })); } catch { /* 保存できない環境では何もしない */ }
+  try { if (ref && s && !E.won(s)) sessionStorage.setItem(RESUME_KEY, JSON.stringify({ ...ref, moves: moveSeq, ms: Math.round(elapsed()), hu: Hints.used, hc: hintCount, hm: moveLog.map(m => m.hint ? 1 : 0) })); } catch { /* 保存できない環境では何もしない */ }
 }
 function clearResume() { try { sessionStorage.removeItem(RESUME_KEY); } catch { } }
 addEventListener('pagehide', () => { if (!$('game').hidden) saveResume(); });
@@ -857,6 +857,9 @@ async function resumeGame() {
     if (E.won(s)) { start(i, st || undefined); break; } // 念のため: クリア済みの形なら最初から
   }
   holeTold = s.t.flat().includes('_');
+  // ヒントの使用（無料3回の残り・「じぶんの力で」・シェアの💡）も戻す
+  Hints.used = r.hu || 0; hintCount = r.hc || 0;
+  (r.hm || []).forEach((h, k) => { if (moveLog[k]) moveLog[k].hint = !!h; });
   for (const [fr, fj] of fishAll) if (!hasFish(s, fr, fj)) { const c = cellEl(fr, fj); c.classList.remove('fish', 'got'); c.innerHTML = ''; }
   place(); markHomes(); paintIce(); hud(); hideFinger();
   clock.acc = r.ms || 0; tick();
@@ -966,7 +969,7 @@ async function showHint() {
   $('hb').classList.remove('thinking');
   if (stage !== L || posKey(s) !== k || busy || !$('over').hidden) return; // 考えている間に動かした
   if (!m) { stuck(); return; }
-  if (!paid) { Hints.use(st); paidKey = k; hintCount++; hud(); }
+  if (!paid) { Hints.use(st); paidKey = k; hintCount++; hud(); saveResume(); }
   sel = m.id; showArrows(); lastHint = { k, id: m.id, dir: m.dir };
   const p = s.pens.find(q => q.id === m.id), a = arrows[m.dir];
   boardEl.classList.add('hinting');
