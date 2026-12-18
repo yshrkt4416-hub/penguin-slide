@@ -8,7 +8,7 @@ import { OPERATOR, HOME_SHORTCUT } from './config.js';
 import * as M from './monetize.js';
 import { policyHTML } from './policy.js';
 
-const VERSION = '0.19.1';
+const VERSION = '0.20.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -18,8 +18,8 @@ const DEV = params.has('dev');
 // ---------- data ----------
 let STAGES = [];
 const SAVE_KEY = 'penguin-slide-save-v1';
-let save = { stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 }, tickets: 0, chapAward: {}, first: '', wear: null, lastCh: 1, endless: { best: 0 }, coins: { free: 0, paid: 0 }, fish: {}, fcomp: {}, own: {} };
-try { save = { stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 }, tickets: 0, chapAward: {}, first: '', wear: null, lastCh: 1, endless: { best: 0 }, coins: { free: 0, paid: 0 }, fish: {}, fcomp: {}, own: {}, ...JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') }; } catch (e) {}
+let save = { stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 }, tickets: 0, chapAward: {}, first: '', wear: null, lastCh: 1, endless: { best: 0 }, coins: { free: 0, paid: 0 }, fish: {}, fcomp: {}, own: {}, xmas: {} };
+try { save = { stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 }, tickets: 0, chapAward: {}, first: '', wear: null, lastCh: 1, endless: { best: 0 }, coins: { free: 0, paid: 0 }, fish: {}, fcomp: {}, own: {}, xmas: {}, ...JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') }; } catch (e) {}
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
 const starsOf = st => save.stars[st.id] || 0;
 // クリア済みの面、または1つ前をクリアした面が遊べる（面の並び替えで古いセーブのクリア済み面が鍵にならないように）
@@ -57,7 +57,7 @@ function show(name) {
     chOfScroll();
   }
   if (name === 'title' || name === 'about') setCh(save.lastCh || 1);
-  if (name === 'title') { drawTitle(); drawTitleGoal(); }
+  if (name === 'title') { drawTitle(); drawTitleGoal(); drawXmas(); }
   if (name === 'shop') drawShop();
   drawCoins();
 }
@@ -131,6 +131,28 @@ async function startDaily(ymd = D.jstDate()) {
 }
 $('daily').onclick = () => startDaily();
 
+// ---------- クリスマスイベント（P17）----------
+// 12/20〜12/25（JST）だけタイトルに入口。?event=xmas でいつでも確認できる。特別面5面（雪の結晶＝止まるマス）。
+// 5面ぜんぶクリアで限定の着せかえ「トナカイのつの」（期間が終わっても残る）。進み具合は save.xmas = {面id: ★}。
+const XMAS = { from: '20261220', to: '20261225' };
+const xmasOn = () => params.get('event') === 'xmas' || (D.jstDate() >= XMAS.from && D.jstDate() <= XMAS.to);
+let XSTAGES = null;
+const loadXmas = () => XSTAGES ? Promise.resolve(XSTAGES) : fetch('stages/xmas.json').then(r => r.json()).then(d => (XSTAGES = d.stages.map((st, k) => ({ ...st, xmas: k + 1 }))));
+const xmasDone = () => (XSTAGES || []).filter(st => save.xmas[st.id]).length;
+function drawXmas() {
+  $('xmas').hidden = !xmasOn();
+  if (!xmasOn()) return;
+  const n = XSTAGES ? xmasDone() : Object.keys(save.xmas).length;
+  $('xmas').innerHTML = `<span class="xf">${A.snow()}</span><b>ペンギンのクリスマス</b><span class="xp">${n >= 5 ? 'クリア！' : `${n}/5`}</span><small>12/25まで</small>`;
+  $('xmas').classList.toggle('done', n >= 5);
+}
+async function startXmas(k) {
+  const list = await loadXmas();
+  if (k == null) { k = list.findIndex(st => !save.xmas[st.id]); if (k < 0) k = 0; }
+  start(-1, list[k]);
+}
+$('xmas').onclick = () => startXmas();
+
 // ---------- エンドレス「どこまでもペンギン」（P11）----------
 // 30面クリアで解放。生成器で面を出し続け、だんだん難しく。何面つづけてクリアしたかの自己ベストを残す。
 // ヒントは1面1回だけ（券は使わない）。次の面は遊んでいる間に裏で作っておく。
@@ -172,7 +194,7 @@ $('aboutBtn').onclick = () => {
   show('about');
 };
 $('aboutBack').onclick = () => show('title');
-$('gBack').onclick = () => { if (busy) return; if (CUR?.endless) return endlessOver(); show(STAGES.length === 1 || CUR?.daily ? 'title' : 'select'); };
+$('gBack').onclick = () => { if (busy) return; if (CUR?.endless) return endlessOver(); show(STAGES.length === 1 || CUR?.daily || CUR?.xmas ? 'title' : 'select'); };
 $('quit').onclick = () => { if (!busy && CUR?.endless) endlessOver(); };
 function drawLives() {
   const on = !!CUR?.endless && !!run;
@@ -252,6 +274,7 @@ const WEARS = [
   { id: 'cape', name: 'マント', price: 150 },
   { id: 'phones', name: 'ヘッドホン', price: 180 },
   { id: 'crown', name: 'おうかん', price: 200 },
+  { id: 'antlers', name: 'トナカイのつの', need: () => !!save.own.antlers, how: 'クリスマスの5面で' }, // 限定（買えない）
 ].filter(w => A.hasWear(w.id)); // 絵がまだない着せかえは出さない
 const TICKET_PRICE = 20, TICKET_DAY = 3; // ヒント券1枚 = さかなコイン20、交換は1日3枚まで（JST）
 const tkToday = () => save.tkx?.d === D.jstDate() ? save.tkx.n : 0;
@@ -287,7 +310,7 @@ function drawShop() {
     const btn = on ? `<button type="button" class="eq ghost" data-eq="${w.id}">はずす</button>`
       : have ? `<button type="button" class="eq" data-eq="${w.id}">つける</button>`
       : w.price ? `<button type="button" class="buy" data-buy="${w.id}"${can ? '' : ' disabled'}>${A.coin()}${w.price}</button>`
-      : `<p class="note">${w.how}<br><small>こおりのはら ★${chapStars(1)}/20</small></p>`;
+      : `<p class="note">${w.how}${w.id === 'muffler' ? `<br><small>こおりのはら ★${chapStars(1)}/20</small>` : xmasOn() ? '<br><small>12/25まで</small>' : ''}</p>`;
     return `<div class="item ${cls}"><div class="ip">${penguinWith('b', w.id)}</div><b>${w.name}</b>${btn}</div>`;
   }).join('');
 }
@@ -378,7 +401,7 @@ const TUTORIAL = [
   '同じ色のおうちでだけ止まるよ（ちがう色は通りぬける）',
 ];
 function showIntro(st) {
-  $('bSt').textContent = st.id === 'custom' ? 'おためし' : st.daily ? 'DAILY' : st.endless ? 'ENDLESS' : `STAGE ${L + 1}`;
+  $('bSt').textContent = st.id === 'custom' ? 'おためし' : st.daily ? 'DAILY' : st.endless ? 'ENDLESS' : st.xmas ? `XMAS ${st.xmas}/5` : `STAGE ${L + 1}`;
   $('bName').textContent = st.name || '';
   $('bOpt').textContent = s.opt > 0 ? s.opt : '?';
   const b = save.best[st.id];
@@ -386,7 +409,7 @@ function showIntro(st) {
   const ch = challengeFor(st);
   const kb = save.streak.best || 0;
   const iceTip = s.t.flat().some(t => t === 'x' || t === 'z') ? `🧊 ひびの氷は2回通ると穴になるよ<span class="cks">${[2, 1, 0].map(A.crack).join('')}</span>` : '';
-  const rule = ch ? `🏁 ともだちの記録 ${ch.m}手・${Rank.fmt(ch.t)} に挑戦！` : L >= 0 && st.id !== 'custom' && TUTORIAL[L] || iceTip || (s.sea ? EDGE_TIP.sea : st.daily && kb > 1 ? `🔥 さいこう記録 ${kb}日連続` : st.endless ? (st.endless > 1 ? `いま ${st.endless - 1}面つづけてクリア・さいこう ${save.endless.best}面` : `どこまでつづけられるかな？${save.endless.best ? `さいこう ${save.endless.best}面` : ""}`) : '');
+  const rule = ch ? `🏁 ともだちの記録 ${ch.m}手・${Rank.fmt(ch.t)} に挑戦！` : L >= 0 && st.id !== 'custom' && TUTORIAL[L] || iceTip || (s.t.flat().includes('*') ? '❄ 雪の結晶に乗ると止まるよ' : '') || (s.sea ? EDGE_TIP.sea : st.daily && kb > 1 ? `🔥 さいこう記録 ${kb}日連続` : st.endless ? (st.endless > 1 ? `いま ${st.endless - 1}面つづけてクリア・さいこう ${save.endless.best}面` : `どこまでつづけられるかな？${save.endless.best ? `さいこう ${save.endless.best}面` : ""}`) : '');
   $('bRule').classList.remove('alert');
   if (rule && rule === iceTip) $('bRule').innerHTML = rule; else $('bRule').textContent = rule; // 氷の見本だけ絵を入れる
   $('bRule').classList.toggle('sea', s.sea && rule === EDGE_TIP.sea);
@@ -421,7 +444,7 @@ function start(i, stage) {
   const st = stage || STAGES[i];
   L = stage ? -1 : i; CUR = st; show('game');
   if (L >= 0) { save.lastCh = chapOf(L); persist(); }
-  setCh(L >= 0 ? chapOf(L) : save.lastCh || 1);
+  setCh(L >= 0 ? chapOf(L) : st.xmas ? 'xmas' : save.lastCh || 1);
   s = E.load(st);
   if (st.opt == null) st.opt = E.solve(st); // 開発中にoptを書いていないマップでも遊べるように
   s.opt = st.opt;
@@ -429,14 +452,14 @@ function start(i, stage) {
   resetClock();
   $('over').hidden = true; $('over').classList.remove('endless');
   $('oRetry').textContent = 'もう一度'; $('oSel').hidden = false;
-  $('lvn').textContent = st.id === 'custom' ? '?' : st.daily ? D.label(st.daily) : st.endless ? '∞' + st.endless : i + 1;
+  $('lvn').textContent = st.id === 'custom' ? '?' : st.daily ? D.label(st.daily) : st.endless ? '∞' + st.endless : st.xmas ? '🎄' + st.xmas : i + 1;
   $('hint').textContent = s.sea ? 'ペンギンをスワイプ。🌊はしは海に注意' : 'ペンギンをスワイプ。タップすると矢印が出ます';
   hideFinger();
   boardEl.classList.toggle('sea', s.sea);
   boardEl.classList.toggle('wall', !s.sea);
   grid.innerHTML = s.t.map(r => r.map(t => {
     const n = E.TILES[t].nest;
-    return `<div class="cell${t === '#' ? ' rock' : ''}"${n ? ` data-c="${n}"` : ''}>${t === '#' ? '<i></i>' : n ? A.home(t) : ''}</div>`;
+    return `<div class="cell${t === '#' ? ' rock' : t === '*' ? ' flake' : ''}"${n ? ` data-c="${n}"` : ''}>${t === '#' ? '<i></i>' : n ? A.home(t) : t === '*' ? A.snow() : ''}</div>`;
   }).join('')).join('');
   fishAll = s.fish.map(f => [...f]);
   for (const [r, j] of fishAll) { const c = cellEl(r, j); c.classList.add('fish'); c.innerHTML = A.fish(); }
@@ -787,6 +810,8 @@ async function go(id, dir) {
     sel = null;
   } else {
     Snd.play('bump'); vib(10);
+    const fc = cellEl(...r.cells[r.cells.length - 1]);
+    if (fc.classList.contains('flake')) { fc.classList.remove('stop'); void fc.offsetWidth; fc.classList.add('stop'); }
     await e.animate([{ transform: 'none' }, { transform: `translate(${dc * 5}px,${dr * 5}px) scale(${dc ? .9 : 1.1},${dr ? .9 : 1.1})` }, { transform: 'none' }],
       { duration: sp(180) }).finished;
   }
@@ -825,7 +850,8 @@ async function end() {
   $('ost').innerHTML = [0, 1, 2].map(k => `<i class="${k < n ? 'on' : ''}">★</i>`).join('');
   $('opp').textContent = s.moves <= s.opt ? `最短の ${s.moves}手でクリア！` : `${s.moves}手でクリア（最短は ${s.opt}手）`;
   $('oTime').textContent = Rank.fmt(ms);
-  const custom = st.id === 'custom' || endless;
+  const xmas = !!st.xmas;
+  const custom = st.id === 'custom' || endless || xmas;
   const dsave = daily ? (save.daily[st.daily] ||= {}) : null; // デイリーは日付キーで別に保存（ステージ解放には影響しない）
   const prev = daily ? dsave.best : save.best[st.id];
   const isBest = !custom && (!prev || ms < prev);
@@ -867,8 +893,20 @@ async function end() {
   if (comp) $('oFcomp').innerHTML = `${A.fish()}コンプリート！${comp === 'new' ? `<span>${A.coin()}+3</span>` : ''}`;
   $('oCoin').hidden = !coins;
   if (coins) { $('oCoin').innerHTML = `${A.coin()}さかなコイン <b>+${coins}</b>`; addCoins(coins); }
+  // クリスマスの5面: ★を記録し、5面そろった最初の1回にトナカイのつの
+  if (xmas) {
+    if (n > (save.xmas[st.id] || 0)) save.xmas[st.id] = n;
+    if (xmasDone() >= 5 && !save.own.antlers) { save.own.antlers = 1; gotWear = 'antlers'; }
+    persist();
+  }
+  if (gotWear === true) gotWear = 'muffler';
+  getWearId = gotWear || null;
   $('getb').hidden = !gotWear;
-  if (gotWear) { const keep = A.WEAR.now; A.WEAR.now = WEARS[0].id; $('getb').querySelector('.gp').innerHTML = A.penguin('r'); A.WEAR.now = keep; }
+  if (gotWear) {
+    const w = WEARS.find(x => x.id === gotWear);
+    $('getb').querySelector('b').textContent = `${w ? w.name : ''}をゲット！`;
+    $('getb').querySelector('.gp').innerHTML = penguinWith('r', gotWear);
+  }
   $('oTicket').hidden = !earned; $('oTicket').textContent = `🎟 ヒント券 +${earned}`;
   const next = L >= 0 && L < STAGES.length - 1;
   $('oNext').hidden = !next;
@@ -884,9 +922,10 @@ async function end() {
     for (let k = 0; k < 12; k++) $('over').insertAdjacentHTML('beforeend', `<i class="conf" style="--x:${(k * 8.3 + 3) % 96}%;--d:${(k * .23) % 2.6}s">${A.markSvg(cs[k % 4])}</i>`);
   }
   const ns = nextStage();
-  $('oNext').hidden = !next && !all && !daily && !endless;
+  $('oNext').hidden = !next && !all && !daily && !endless && !xmas;
   $('oNext').textContent = all ? (endlessOpen() ? 'どこまでもペンギンへ' : '★をあつめなおす') : endless ? 'つぎの面へ' : daily ? (ns >= 0 ? `つづきの STAGE ${ns + 1} へ` : endlessOpen() ? 'どこまでもペンギンへ' : 'ステージをえらぶ') : '次へ';
-  $('oSel').textContent = daily || endless ? 'もどる' : 'えらぶ';
+  if (xmas) $('oNext').textContent = st.xmas < 5 ? `つぎの面へ（${st.xmas + 1}/5）` : 'タイトルへ';
+  $('oSel').textContent = daily || endless || xmas ? 'もどる' : 'えらぶ';
   $('oNext').classList.toggle('long', daily || all);
   $('oRetry').hidden = endless; // エンドレスはやり直さず先へ
   $('oShare').hidden = !Line.canShare() && !daily; // デイリーは LINE の外でも（共有シート／コピー）
@@ -927,7 +966,8 @@ async function end() {
     rk.classList.add('in');
   }
 }
-$('getb').querySelector('.gget').onclick = () => { if (A.WEAR.now !== WEARS[0].id) toggleWear(WEARS[0].id); $('getb').hidden = true; els.forEach((e, id) => { e.innerHTML = A.penguin(s.pens.find(p => p.id === id).c); }); };
+let getWearId = null;
+$('getb').querySelector('.gget').onclick = () => { if (getWearId && A.WEAR.now !== getWearId) toggleWear(getWearId); $('getb').hidden = true; els.forEach((e, id) => { e.innerHTML = A.penguin(s.pens.find(p => p.id === id).c); }); };
 // ---------- ホーム画面に追加のおさそい（P12）----------
 // 3面をはじめてクリアしたときに1回だけ。「あとで」なら7日は出さない。LINEの外・未対応・設定オフなら何もしない。
 function maybeAskHome() {
@@ -945,6 +985,7 @@ $('oNext').onclick = () => {
   if ($('over').classList.contains('all')) return endlessOpen() ? startEndless(0) : show('select');
   if (CUR?.endless) return startEndless(CUR.endless);
   if (CUR?.daily) { const ns = nextStage(); return ns >= 0 ? start(ns) : endlessOpen() ? startEndless(0) : show('select'); }
+  if (CUR?.xmas) return CUR.xmas < 5 ? startXmas(CUR.xmas) : show('title');
   start(L + 1);
 };
 // 割り込み広告はステージ選択へ戻るこの1か所だけ（ADS オフの間は何もしない）
@@ -954,7 +995,7 @@ async function toSelectWithAd() {
   await M.maybeInterstitial({ cleared: STAGES.filter(x => starsOf(x)).length, firstDay: save.first === D.jstDate(), chapterDone: ch });
 }
 $('oSel').onclick = async () => {
-  if (CUR?.daily || CUR?.endless || STAGES.length < 2) return show('title');
+  if (CUR?.daily || CUR?.endless || CUR?.xmas || STAGES.length < 2) return show('title');
   await toSelectWithAd(); show('select');
 };
 
@@ -971,7 +1012,7 @@ Line.initLine().then(line => { $('ver').textContent = verText(line); });
   Snd.bgm(true);
   if (!save.first) { save.first = D.jstDate(); persist(); }
   applyWear(); setCh(save.lastCh || 1); drawTitleGoal(); drawCoins(); streakBrokeNotice();
-  drawTitle();
+  drawTitle(); drawXmas(); if (xmasOn()) loadXmas().then(drawXmas);
   if (params.has('map')) start(0);
   else if (D.isYmd(params.get('daily')) && params.get('daily') <= D.jstDate()) { challenge = readChallenge(); startDaily(params.get('daily')); }
   else if (params.get('st')) {

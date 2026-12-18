@@ -81,8 +81,7 @@ const WEAR_SVG = {
 };
 export const wear = id => (id && WEAR_SVG[id]) || '';
 // 選択画面・タイトルの着せかえ見本アイコン: wearIcon('muffler')
-const WEAR_VB = { muffler: '14 38 72 46', hat: '18 -14 64 44', glasses: '22 18 56 32', ribbon: '42 -2 50 32', santa: '16 -6 84 40', crown: '22 -6 56 32', phones: '6 4 88 54', cape: '4 38 92 62' };
-export const wearIcon = id => `<svg viewBox="${WEAR_VB[id] || WEAR_VB.muffler}" class="wi">${wearBack(id)}${wear(id)}</svg>`;
+export const wearIcon = id => `<svg viewBox="${WEAR_VB[id] || '0 0 100 100'}" class="wi">${wearBack(id)}${wear(id)}</svg>`; // WEAR_VB はデザイン v9（下）
 
 // ==== デザイン係 v4: js/art.js に追記 ====
 // 割れる氷のマス。hp: 3=ふつう 2=ひび 1=割れそう 0=穴。線は使わず、ひびは細い塗りの形で描く。
@@ -206,3 +205,44 @@ export const ticket = () => `<svg class="tk" viewBox="0 0 48 32">
   <rect x="13" y="24" width="8" height="3" rx="1.5" fill="#8a63e8"/>
   <path d="M15 12 C15.5 10.5 17 10 18 10" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none"/>
  </svg>`;
+
+// ==== デザイン係 v9: js/art.js に追記（v8 の後ろ） ====
+
+// --- 雪の結晶マス（乗ると止まる）。ラベンダーの台＋白い結晶。色ルール4色は使わない ---
+export const snow = () => `<svg class="flk" viewBox="0 0 100 100">
+  <rect x="6" y="6" width="88" height="88" rx="16" fill="#b9a8ff"/>
+  <path d="M94 40 V78 C94 87 87 94 78 94 H40 C70 88 88 70 94 40Z" fill="#9c88f2"/>
+  <g fill="#fff">
+    <rect x="47" y="18" width="6" height="64" rx="3"/>
+    <rect x="47" y="18" width="6" height="64" rx="3" transform="rotate(60 50 50)"/>
+    <rect x="47" y="18" width="6" height="64" rx="3" transform="rotate(-60 50 50)"/>
+    <g id="br"><path d="M50 27 L42 20 L45 17 L50 22 L55 17 L58 20Z"/><path d="M50 73 L42 80 L45 83 L50 78 L55 83 L58 80Z"/></g>
+    <path d="M50 27 L42 20 L45 17 L50 22 L55 17 L58 20Z M50 73 L42 80 L45 83 L50 78 L55 83 L58 80Z" transform="rotate(60 50 50)"/>
+    <path d="M50 27 L42 20 L45 17 L50 22 L55 17 L58 20Z M50 73 L42 80 L45 83 L50 78 L55 83 L58 80Z" transform="rotate(-60 50 50)"/>
+    <circle cx="50" cy="50" r="8"/>
+  </g>
+  <circle cx="50" cy="50" r="3.5" fill="#9c88f2"/>
+ </svg>`;
+
+export const flake = snow; // 別名
+
+// --- 限定着せかえ: トナカイのつの（茶色＋ひいらぎの葉） ---
+Object.assign(WEAR_SVG, {
+  antlers: `<g class="wear">
+    <path d="M33 18 C30 10 26 4 20 0 L23 -3 C27 0 30 3 32 7 C32 2 30 -3 27 -7 L31 -9 C35 -3 36 4 35 10 C37 7 40 4 43 3 L44 7 C40 9 38 13 38 18Z" fill="#9a6a3c"/>
+    <path d="M67 18 C70 10 74 4 80 0 L77 -3 C73 0 70 3 68 7 C68 2 70 -3 73 -7 L69 -9 C65 -3 64 4 65 10 C63 7 60 4 57 3 L56 7 C60 9 62 13 62 18Z" fill="#7a4f28"/>
+    <path d="M36 16 C40 12 46 12 48 16 C44 18 40 18 36 16Z" fill="#2fa36b"/><path d="M48 16 C50 11 56 10 59 13 C56 16 52 17 48 16Z" fill="#1f7f52"/>
+    <circle cx="48" cy="17" r="2.8" fill="#c8203a"/><circle cx="51.5" cy="18.5" r="2.4" fill="#c8203a"/>
+  </g>`,
+});
+
+// --- じっせきバッジ（メダル）。中身は絵文字1文字、色は段階（bronze/silver/gold）。未達成は CSS でシルエット ---
+//   A.badge('🏠', 'gold')
+export const badge = (icon, tier = 'bronze') => `<span class="bdg ${tier}"><i class="rb"></i><i class="md"><span class="be">${icon}</span></i></span>`;
+
+// --- 着せかえアイコン用の viewBox（v1 の wearIcon をこれに置きかえる） ---
+export const WEAR_VB = {
+  muffler: '14 38 72 46', hat: '18 -14 64 44', glasses: '24 18 52 32', ribbon: '42 -2 50 32',
+  santa: '16 -12 84 46', crown: '22 -12 56 38', phones: '6 2 88 56', cape: '4 38 92 60', antlers: '14 -12 72 38',
+};
+// export const wearIcon = id => `<svg viewBox="${WEAR_VB[id] || '0 0 100 100'}" class="wi">${wearBack(id)}${wear(id)}</svg>`;
