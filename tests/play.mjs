@@ -40,7 +40,7 @@ try {
     const id = await page.evaluate(() => PS.cur.id), opt = await page.evaluate(() => PS.s.opt);
     const lvn = (await page.textContent('#lvn')).trim(); if (lvn !== String(k)) issues.push(`面番号の表示 ${lvn}≠${k}`);
 
-    // 1) タップで矢印が出る
+    // 1) タップで向きの矢印が出る
     const first = (await probe(page))[0];
     await (await page.$$('#board .pg'))[first.id - 1].tap({ force: true }).catch(() => {});
     await page.waitForTimeout(250);

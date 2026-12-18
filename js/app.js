@@ -850,7 +850,7 @@ function start(i, stage) {
   $('over').hidden = true; $('over').classList.remove('endless');
   $('oRetry').textContent = 'もう一度'; $('oSel').hidden = false;
   $('lvn').textContent = st.id === 'custom' ? '?' : st.daily ? D.label(st.daily) : st.endless ? '∞' + st.endless : st.ev ? EV[st.ev].mark + st.evn : i + 1;
-  setJa($('hint'), s.sea ? 'ペンギンをスワイプ。🌊はしは海に注意' : 'ペンギンをスワイプ。タップすると矢印が出るよ');
+  setJa($('hint'), s.sea ? 'ペンギンをスワイプ。🌊はしは海に注意' : 'ペンギンをスワイプ。タップすると向きが出るよ');
   hideFinger();
   boardEl.classList.toggle('sea', s.sea);
   boardEl.classList.toggle('wall', !s.sea);
