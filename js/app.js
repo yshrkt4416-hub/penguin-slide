@@ -587,7 +587,7 @@ function drawSelect() {
     const hasFish = STAGES.slice((c - 1) * 10, c * 10).some(st => st.map.some(r => r.includes('f')));
     return open ? `<button type="button" class="ctab" data-ch="${c}"${c === selCh ? ' aria-current="true"' : ''} aria-label="第${c}章 ${CHAPTERS[c - 1]} ★${chapStars(c)}"><b>${c}</b><span>★${chapStars(c)}</span>${hasFish ? `<span class="cf">🐟${fcompOf(c)}</span>` : ''}</button>`
       : `<button type="button" class="ctab lock" data-ch="${c}" disabled aria-label="第${c}章 まだあそべない"><b>${c}</b></button>`; }).join('');
-  requestAnimationFrame(() => $('ctabs').querySelector('[aria-current]')?.scrollIntoView({ inline: 'center', block: 'nearest' }));
+  requestAnimationFrame(() => { const c = $('ctabs'), t = c.querySelector('[aria-current]'); if (t) c.scrollLeft = t.getBoundingClientRect().left - c.getBoundingClientRect().left + c.scrollLeft - (c.clientWidth - t.offsetWidth) / 2; }); // 章タブの入れ物だけをスクロール（scrollIntoView は #app までずらす。CI係の指摘）
   $('stages').innerHTML = STAGES.map((st, i) => {
     if (nCh > 1 && chapOf(i) !== selCh) return '';
     const n = starsOf(st), open = unlocked(i);
