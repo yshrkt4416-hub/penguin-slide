@@ -1,0 +1,71 @@
+# PRごと（と main への push ごと）に自動で回るテスト。くわしくは tests/README.md
+name: test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bfs:
+    name: 全面のBFS解きなおし
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: stages.json の検査（opt がずれていないか）
+        run: node tools/stages.mjs --check
+      - name: 別の素直なBFSで全面を解き直す
+        run: node tests/bfs.mjs
+
+  play:
+    name: 通しプレイ ${{ matrix.shard }}/7
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: 遠回り・戻す・落ちる手を混ぜて解く
+        run: node tests/play.mjs
+        env:
+          SHARD: ${{ matrix.shard }}/7
+
+  ui:
+    name: 旧セーブ互換と340px表示
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: 旧セーブ互換
+        run: node tests/oldsave.mjs
+      - name: 340px表示
+        if: always()
+        run: node tests/narrow.mjs
+      - name: 340pxのスクリーンショットを保存
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: narrow-340px
+          path: test-results/narrow/
+          retention-days: 14
