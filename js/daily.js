@@ -1,5 +1,6 @@
 // デイリー「きょうの1問」: 日付（JSTの0時で切り替わる）から、だれが開いても同じ盤面を作る。
 import { generate, rng } from './gen.js';
+import * as E from './engine.js';
 
 // 'YYYYMMDD'（日本時間）
 export function jstDate(t = Date.now()) {
@@ -14,8 +15,67 @@ export function prevDay(ymd) {
 }
 export const label = ymd => `${+ymd.slice(4, 6)}/${+ymd.slice(6, 8)}`;
 
-// 日付 → ステージ。最短 8〜12手、ペンギン3〜4匹、4日に1回くらい海の面。
+// P39 曜日カーブ（データ係 data/daily-curve.mjs）。曜日は日本時間、0=日 … 6=土。
+// CURVE_FROM より前の日は今までの作り方のまま（すでに配った盤面を変えないため。過去7日のカレンダーで同じ盤面が出る）。
+export const CURVE_FROM = '20261221';
+export const DAILY_CURVE = {
+  1: { pens: 2, R: 6, C: 6, min: 6, max: 8, sea: 0, crack: 0, dead: 30 },
+  2: { pens: 3, R: 6, C: 6, min: 7, max: 9, sea: 0, crack: 0, dead: 40 },
+  3: { pens: 3, R: 7, C: 6, min: 8, max: 10, sea: 0.3, crack: 0, dead: 50 },
+  4: { pens: 3, R: 7, C: 6, min: 9, max: 11, sea: 0, crack: 2, dead: 60 },
+  5: { pens: 3, R: 7, C: 6, min: 10, max: 12, sea: 0.5, crack: 0, dead: 60 },
+  6: { pens: 4, R: 6, C: 6, min: 11, max: 13, sea: 0.3, crack: 0, dead: 60 },
+  0: { pens: 4, R: 6, C: 6, min: 12, max: 14, sea: 0.3, crack: 0, dead: 70 },
+};
+export const WEEK = '日月火水木金土';
+export const weekday = ymd => new Date(Date.UTC(+ymd.slice(0, 4), +ymd.slice(4, 6) - 1, +ymd.slice(6, 8))).getUTCDay();
+// 難しさ3段（企画係）: 月=やさしい 1 / 火〜金=ふつう 2 / 土日=むずかしい 3。カーブより前の日はふつう。
+export const level = ymd => ymd < CURVE_FROM ? 2 : [3, 1, 2, 2, 2, 2, 3][weekday(ymd)];
+export const LEVEL_NAME = ['', 'やさしい', 'ふつう', 'むずかしい'];
+// ymd から n 日前
+export function daysAgo(ymd, n) { let d = ymd; for (let k = 0; k < n; k++) d = prevDay(d); return d; }
+
+// 行き止まり率（data/daily-curve.mjs の deadRate と同じ数え方）。状態が cap を超えたら null。海の面の生成で上限を見るのに使う。
+export function deadRate(st, cap = 20000) {
+  const s0 = E.load(st);
+  const key = s => s.pens.map(p => p.r + ',' + p.j).join(';') + (s.dyn ? '|' + s.t.map(r => r.join('')).join('') : '');
+  const ids = new Map([[key(s0), 0]]), states = [s0], out = [], won = [];
+  for (let h = 0; h < states.length; h++) {
+    const s = states[h]; won[h] = E.won(s); out[h] = [];
+    if (!won[h]) for (const p of s.pens) if (!p.home && !p.kid) for (const d in E.DIRS) {
+      const t = E.clone(s); const r = E.slide(t, p.id, d);
+      if (!r || (r.fall && !r.cracked)) continue;
+      const k = key(t); let i = ids.get(k);
+      if (i === undefined) { if (states.length >= cap) return null; i = states.length; ids.set(k, i); states.push(t); }
+      out[h].push(i);
+    }
+  }
+  const good = new Uint8Array(states.length); won.forEach((w, i) => { if (w) good[i] = 1; });
+  for (let ch = true; ch;) { ch = false; for (let i = 0; i < states.length; i++) if (!good[i] && out[i].some(j => good[j])) { good[i] = 1; ch = true; } }
+  return 100 * (states.length - good.reduce((a, b) => a + b, 0)) / states.length;
+}
+
 export function dailyStage(ymd) {
+  if (ymd >= CURVE_FROM) return dailyStageCurve(ymd);
+  return dailyStageOld(ymd);
+}
+function dailyStageCurve(ymd) {
+  const o = DAILY_CURVE[weekday(ymd)];
+  const r = rng(+ymd * 31 + 7);
+  const sea = r() < o.sea;
+  let seed = Math.floor(r() * 1e9), st = null;
+  for (;;) {
+    st = generate(seed++, { R: o.R, C: o.C, pens: o.pens, min: o.min, max: o.max, sea, crack: o.crack }, 3000, true);
+    if (!st) continue;
+    if (!sea) break; // 海でない面は行き止まりが低いので見ない
+    const d = deadRate({ map: st.map, edge: 'sea' });
+    if (d !== null && d <= o.dead) break;
+  }
+  return { id: 'd' + ymd, daily: ymd, name: `きょうの1問 ${label(ymd)}`, map: st.map, opt: st.opt, ...(sea ? { edge: 'sea' } : {}) };
+}
+
+// 12/20 までの作り方: 最短 8〜12手、ペンギン3〜4匹、4日に1回くらい海の面。
+function dailyStageOld(ymd) {
   const r = rng(+ymd * 31 + 7);
   const pens = r() < 0.5 ? 3 : 4, sea = r() < 0.25;
   const [R, C] = pens === 3 ? [7, 6] : [6, 6];

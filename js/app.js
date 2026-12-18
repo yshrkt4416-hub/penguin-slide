@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.33.0';
+const VERSION = '0.34.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -143,7 +143,41 @@ async function startDaily(ymd = D.jstDate()) {
   b.disabled = false; b.classList.remove('wait');
   start(-1, st);
 }
-$('daily').onclick = () => startDaily();
+// P39 カレンダー: きょうと過去6日。過去の日は🔥に数えない・はじめてのクリアでコイン+5（券はなし）・ヒントは日付ごと3回
+const CAL_DAYS = 7;
+let calSel = '';
+const calDays = () => { const t = D.jstDate(); return Array.from({ length: CAL_DAYS }, (_, k) => D.daysAgo(t, CAL_DAYS - 1 - k)); };
+const inCal = ymd => calDays().includes(ymd);
+function drawCal() {
+  const t = D.jstDate(), days = calDays(), k = streakNow();
+  $('calStreak').hidden = !k; $('calStreak').textContent = `🔥${k}日連続`;
+  $('cweek').innerHTML = days.map(d => {
+    const n = save.daily[d]?.stars || 0, lv = D.level(d);
+    return `<li><button type="button" class="cd${n ? ' done' : ''}${d === t ? ' today' : ''}${d === calSel ? ' sel' : ''}" data-d="${d}"${d === t ? ' aria-current="date"' : ''} aria-label="${D.label(d)} ${D.LEVEL_NAME[lv]}${n ? ' クリアずみ' : ''}"><small>${d === t ? 'きょう' : D.WEEK[D.weekday(d)]}</small><i class="lv l${lv}"></i>${n ? `<b>★${n}</b>` : '<b class="go">▶</b>'}<em>${+d.slice(6, 8)}</em></button></li>`;
+  }).join('');
+  const d = calSel, n = save.daily[d]?.stars || 0, lv = D.level(d), today = d === t, st = dailyCache[d];
+  $('calDay').innerHTML = `<b>${D.label(d)}（${D.WEEK[D.weekday(d)]}）</b><span class="lvt l${lv}">${D.LEVEL_NAME[lv]}</span><small>最短 ${st ? st.opt : '…'}手</small>`;
+  $('calNote').textContent = today ? (n ? 'きょうはクリアずみ！ あしたもまってるよ' : 'クリアで🔥がつながるよ') : n ? 'クリアずみ・もう一度あそべるよ' : 'コイン+5・🔥はふえないよ';
+  $('calPlay').textContent = n ? 'もう一度' : 'あそぶ';
+  $('calPlay').classList.toggle('ghost', !!n);
+  if (!st) dailyOf(d).then(() => { if (calSel === d && !$('calSheet').hidden) drawCal(); });
+}
+function openCal() {
+  const t = D.jstDate(), days = calDays();
+  // はじめに選ぶ日: きょうがまだならきょう、クリアずみなら いちばん近いまだの日、全部クリアならきょう
+  calSel = !save.daily[t]?.stars ? t : [...days].reverse().find(d => !save.daily[d]?.stars) || t;
+  $('calSheet').hidden = false; drawCal();
+}
+$('cweek').onclick = e => { const b = e.target.closest('.cd'); if (!b) return; calSel = b.dataset.d; drawCal(); };
+$('calClose').onclick = () => { $('calSheet').hidden = true; };
+$('calPlay').onclick = async () => {
+  const b = $('calPlay'); if (b.disabled) return;
+  b.disabled = true; b.classList.add('wait');
+  const st = await dailyOf(calSel);
+  b.disabled = false; b.classList.remove('wait');
+  $('calSheet').hidden = true; start(-1, st);
+};
+$('daily').onclick = () => openCal();
 
 // ---------- 期間限定イベント（P17 クリスマス・P35 お正月）----------
 // イベントはデータで定義する（期間・面のファイル・ごほうび・見た目）。次のイベントはここに1行足し、stages/<key>.json を置くだけ。
@@ -1302,10 +1336,16 @@ async function end() {
   $('oBest').hidden = !isBest || !prev; // 初回は「自己ベスト！」を出さない
   $('oStreak').hidden = !daily && !endless;
   if (daily) {
-    if (n > (dsave.stars || 0)) dsave.stars = n;
+    const prevStars = dsave.stars || 0;
+    if (n > prevStars) dsave.stars = n;
     if (isBest) dsave.best = Math.round(ms);
-    if (st.daily === D.jstDate()) { if (save.streak.last !== st.daily) { earned += 1; coins += 10; } bumpStreak(st.daily); }
-    $('oStreak').innerHTML = `<b>🔥${streakNow()}日連続</b><small>あしたもまってるよ</small>`;
+    if (st.daily === D.jstDate()) {
+      if (save.streak.last !== st.daily) { earned += 1; coins += 10; } bumpStreak(st.daily);
+      $('oStreak').innerHTML = `<b>🔥${streakNow()}日連続</b><small>あしたもまってるよ</small>`;
+    } else { // P39 過去の日: 🔥は数えない。カレンダーの7日のうち、その日付をはじめてクリアしたときだけコイン+5（ヒント券はなし）
+      if (!prevStars && inCal(st.daily)) coins += 5;
+      $('oStreak').innerHTML = `<b>${D.label(st.daily)}の1問 クリア！</b><small>${streakNow() ? `🔥${streakNow()}日連続はそのまま` : 'きょうの1問で🔥をはじめよう'}</small>`;
+    }
     persist();
   } else if (!custom) {
     M.noteClear();
