@@ -16,7 +16,8 @@ let save = { stars: {}, best: {} };
 try { save = { stars: {}, best: {}, ...JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') }; } catch (e) {}
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
 const starsOf = st => save.stars[st.id] || 0;
-const unlocked = i => DEV || i === 0 || starsOf(STAGES[i - 1]) > 0;
+// クリア済みの面、または1つ前をクリアした面が遊べる（面の並び替えで古いセーブのクリア済み面が鍵にならないように）
+const unlocked = i => DEV || i === 0 || starsOf(STAGES[i]) > 0 || starsOf(STAGES[i - 1]) > 0;
 
 async function loadStages() {
   const custom = params.get('map'); // ?map=.....|..R..|r....
@@ -59,9 +60,10 @@ $('gBack').onclick = () => { if (!busy) show(STAGES.length === 1 ? 'title' : 'se
 function drawSelect() {
   const total = STAGES.reduce((a, st) => a + starsOf(st), 0);
   $('starTotal').textContent = `${total}/${STAGES.length * 3}`;
+  const cur = STAGES.findIndex((st, i) => !starsOf(st) && unlocked(i)); // 黄色は「次に遊ぶ面」1つだけ
   $('stages').innerHTML = STAGES.map((st, i) => {
     const n = starsOf(st), open = unlocked(i);
-    const cls = !open ? 'lock' : !n ? 'cur' : 'clear';
+    const cls = !open ? 'lock' : n ? 'clear' : i === cur ? 'cur' : '';
     return `<button type="button" class="${cls}" data-i="${i}" ${open ? '' : 'disabled'} aria-label="ステージ${i + 1}">
       ${open ? i + 1 : '🔒'}<span>${open && n ? '★'.repeat(n) + `<i>${'★'.repeat(3 - n)}</i>` : ''}</span></button>`;
   }).join('');
