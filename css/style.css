@@ -972,3 +972,5 @@ button:not(.ghost):disabled .coin{filter:grayscale(1);opacity:.6}
 #title .menu2:has(>button[hidden]){grid-template-columns:1fr}
 #title button.sub b{font-weight:800}
 #title button.sub .fire{display:block;font-size:11px;color:#e0663a}
+/* 全クリ後は「ステージをえらぶ」が主役（あそぶが出ないのでピンクはこれ1つ） */
+#title .pick.big{background:#ff4f8b;color:#fff;box-shadow:0 6px 0 #b8195a;min-height:58px;font-size:20px}

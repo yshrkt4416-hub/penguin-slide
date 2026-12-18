@@ -8,7 +8,7 @@ import { OPERATOR, HOME_SHORTCUT } from './config.js';
 import * as M from './monetize.js';
 import { policyHTML } from './policy.js';
 
-const VERSION = '0.28.0';
+const VERSION = '0.28.1';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -56,7 +56,7 @@ function show(name) {
   if (name === 'editor') edOpen();
   if (name === 'select') {
     // P30 開いたときは遊んでいた面（なければ「つづき」）の章
-    const n = nextStage(); selCh = chapOf(L >= 0 && CUR ? L : n >= 0 ? n : (save.lastCh || 1) * 10 - 10);
+    const n = nextStage(); selCh = chapOf(L >= 0 && CUR ? L : n >= 0 ? n : save.lastCh > 1 ? save.lastCh * 10 - 10 : STAGES.length - 1); // 全クリでつづきがなければ最後の章
     drawSelect(); M.bannerSlot($('banner'));
     if (L >= 0 && CUR) $('stages').querySelector(`button[data-i="${L}"]`)?.scrollIntoView({ block: 'center' }); // 遊んでいた面のあたりを見せる
     chOfScroll();
