@@ -629,7 +629,7 @@ function markLines(marks) {
 }
 // 例: 🐧きょうのペンギン 12/18 ⭐⭐⭐ 9手(最短9) 🔥3日 💡0 ／ 🟩🟩⬜🟩…
 function dailyShareText(st, n) {
-  return `🐧きょうのペンギン ${D.label(st.daily)} ${'⭐'.repeat(n)} ${s.moves}手(最短${s.opt}) 🔥${streakNow()}日 💡${hintCount}\n${markLines(moveMarks())}`;
+  return `🐧きょうのペンギン ${D.label(st.daily)} ${'⭐'.repeat(n)} ${s.moves}手(最短${s.opt})${streakNow() ? ` 🔥${streakNow()}日` : ''} 💡${hintCount}\n${markLines(moveMarks())}`;
 }
 
 // アニメ中に来た操作は順番にためておき（10手まで）、終わったらすぐ次を実行。ためている間は演出を短くする。
