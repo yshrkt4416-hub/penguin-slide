@@ -779,3 +779,16 @@ body:has(#app[data-ch="6"]){background:#3a8f4a}
 .kidmsg{position:absolute;z-index:9;pointer-events:none;white-space:nowrap;transform:translate(-50%,calc(var(--cs)*-.62 - 100%));
   background:#fff;color:#1f5a2a;font-weight:800;font-size:13px;border-radius:14px;padding:4px 12px;box-shadow:0 4px 0 #3a8f4a;animation:pop .3s cubic-bezier(.3,1.8,.5,1)}
 .kidmsg::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:#fff}
+.brule,.hintmsg,p.hint,.kidmsg,.toast b{word-break:keep-all;overflow-wrap:anywhere}
+/* ==== デザイン係 v11（2026-12-18 19:30）: タイトルの進み具合の1行。v10 の後ろに追記 ==== */
+/* HTML（.tag の直後。セーブが空の人には出さない）:
+   <p class="tprog"><span><small>ST</small>14</span><span><i>★</i>32</span><span><i>🐟</i>12</span><span class="hot"><i>🔥</i>3</span></p>
+   値が0の項目（🐟0、🔥0）は span ごと出さない。🔥はその日まだデイリーをしていなければ .hot を外して灰色。 */
+.tprog{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:-14px 0 16px}
+.tprog span{display:inline-flex;align-items:center;gap:3px;background:rgba(255,255,255,.92);border-radius:999px;padding:1px 10px 1px 8px;font:400 17px "Lilita One","M PLUS Rounded 1c";color:#0b2d5c;box-shadow:0 3px 0 rgba(11,45,92,.18)}
+.tprog small{font:800 11px "M PLUS Rounded 1c";color:#3a6aa3}
+.tprog i{font-style:normal;font-size:14px}
+.tprog span:nth-child(2) i{color:#ffb000}
+.tprog span:not(.hot):last-child{color:#7e9fc0}
+.tprog span:not(.hot):last-child i{filter:grayscale(1);opacity:.6}
+.tprog[hidden],#daily[hidden]{display:none}
