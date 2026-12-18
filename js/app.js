@@ -90,7 +90,7 @@ function drawTitle() {
   const fishN = Object.values(save.fish).reduce((a, x) => a + x, 0);
   $('tprog').hidden = !played;
   $('tprog').innerHTML = [`<span><small>ST</small>${n < 0 ? STAGES.length : n + 1}</span>`, `<span><i>★</i>${STAGES.reduce((a, x) => a + starsOf(x), 0)}</span>`,
-    fishN ? `<span><i>🐟</i>${fishN}</span>` : '', k ? `<span class="${done ? 'hot' : ''}"><i>🔥</i>${k}</span>` : ''].join('');
+    fishN ? `<span><i>🐟</i>${fishN}</span>` : '', k ? `<span class="fire${done ? ' hot' : ''}"><i>🔥</i>${k}</span>` : ''].join('');
   $('daily').classList.toggle('done', done);
   $('daily').innerHTML = `${done ? '' : '<i class="dot" aria-label="未クリア"></i>'}<b>きょうの1問</b>${k ? `<span class="fire">🔥${k}日</span>` : ''}`;
   $('endless').hidden = !endlessOpen();
@@ -682,7 +682,7 @@ const UNDO_ENDLESS = 3; // エンドレスの「戻す」は1面3回まで（ラ
 const undoLeft = () => run && CUR?.endless ? Math.max(0, UNDO_ENDLESS - (run.undo?.[CUR.endless] || 0)) : Infinity;
 function drawUndo() { $('ud').textContent = undoLeft() === Infinity ? '戻す' : `戻す ${undoLeft()}`; }
 $('ud').onclick = () => { if (busy) { if (hist.length && undoLeft() > 0) { undoQueued = true; queue = []; } return; } if (!hist.length) return;
-  if (undoLeft() <= 0) { Snd.play('nope'); hintMsg('この面の「戻す」はもう使えないよ'); return; }
+  if (undoLeft() <= 0) { Snd.play('nope'); hintMsg('この面はもう戻せないよ', true); setTimeout(() => boardEl.querySelector('.hintmsg.top')?.remove(), 2500); return; }
   if (CUR?.endless) { run.undo = run.undo || {}; run.undo[CUR.endless] = (run.undo[CUR.endless] || 0) + 1; drawUndo(); }
   clearHint(); s = hist.pop(); sel = null; moveLog.pop(); Snd.play('undo'); place(); markHomes(); paintIce(); paintFish(); hud(); showArrows(); afterMove(); };
 
@@ -730,9 +730,9 @@ function setJa(el, text) {
   if (cur) parts.push(cur);
   el.innerHTML = parts.map(esc).join('<wbr>');
 }
-function hintMsg(text) {
+function hintMsg(text, top = false) { // top: 盤の上に出す（下のボタンに重ねない）
   boardEl.querySelectorAll('.hintmsg').forEach(e => e.remove());
-  const m = document.createElement('div'); m.className = 'hintmsg'; setJa(m, text); boardEl.appendChild(m);
+  const m = document.createElement('div'); m.className = 'hintmsg' + (top ? ' top' : ''); setJa(m, text); boardEl.appendChild(m);
 }
 // 探索は Worker で（使えない環境ではその場で計算）
 let worker = null, wn = 0;
