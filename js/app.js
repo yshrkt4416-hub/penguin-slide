@@ -667,7 +667,7 @@ function start(i, stage) {
   s = E.load(st);
   if (st.opt == null) st.opt = E.solve(st); // 開発中にoptを書いていないマップでも遊べるように
   s.opt = st.opt;
-  hist = []; sel = null; busy = false; queue = []; undoQueued = false; Hints.reset(); paidKey = null; holeTold = false; moveLog = []; hintCount = 0; lastHint = null; hintPlan = null; planning = null; clearHint(); $('hb').classList.remove('glow');
+  hist = []; sel = null; busy = false; queue = []; undoQueued = false; hintQueued = false; Hints.reset(); paidKey = null; holeTold = false; moveLog = []; hintCount = 0; lastHint = null; hintPlan = null; planning = null; clearHint(); $('hb').classList.remove('glow');
   resetClock();
   $('over').hidden = true; $('over').classList.remove('endless');
   $('oRetry').textContent = 'もう一度'; $('oSel').hidden = false;
@@ -891,7 +891,9 @@ function ensurePlan() {
 }
 // 同じ盤面で何度押しても、払うのは1回だけ（盤面が変わるまでは同じ答えを出し直すだけ）
 let paidKey = null;
+let hintQueued = false; // すべっている間に押された💡は、動きが終わってから1回だけ出す
 async function showHint() {
+  if (busy && !E.won(s)) { hintQueued = true; return; }
   if (busy || E.won(s) || !$('over').hidden) return;
   const st = CUR, paid = paidKey === posKey(s);
   clearHint();
@@ -1026,7 +1028,7 @@ function dailyShareText(st, n) {
 // アニメ中に来た操作は順番にためておき（10手まで）、終わったらすぐ次を実行。ためている間は演出を短くする。
 let queue = [];
 const sp = ms => queue.length ? Math.round(ms * .4) : ms;
-function flushQueue() { if (undoQueued) { undoQueued = false; return $('ud').onclick(); } const q = queue.shift(); if (q && !E.won(s)) go(q.id, q.dir); }
+function flushQueue() { if (undoQueued) { undoQueued = false; hintQueued = false; return $('ud').onclick(); } const q = queue.shift(); if (q && !E.won(s)) return go(q.id, q.dir); if (hintQueued) { hintQueued = false; if (!E.won(s)) showHint(); } }
 async function go(id, dir) {
   if (busy) { if (queue.length < 10) queue.push({ id, dir }); return; }
   if (!clock.on && !E.won(s)) startClock(); // タイマーは最初の1手から
@@ -1050,6 +1052,7 @@ async function go(id, dir) {
   for (const [fr, fj] of r.fish || []) { const k = r.cells.findIndex(c => c[0] === fr && c[1] === fj); setTimeout(() => { gotFish(fr, fj); hud(); }, sp(70 * (k + 1))); }
 
   if (r.fall) {
+    hud(); // 手数は落ちた瞬間に増やして見せる（戻すがすぐ押せるので）
     // 海に落ちる: はしの外まで滑って沈み、元の場所に泳いで戻る（1手はカウント）
     // 穴（割れた氷）に落ちるときは、その穴のマスで沈む
     const last = pts[pts.length - 1], off = r.hole ? last : { x: last.x + dc * cs * .9, y: last.y + dr * cs * .9 };
