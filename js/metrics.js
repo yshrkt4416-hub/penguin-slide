@@ -1,0 +1,42 @@
+// P38 遊ばれ方を知る計測（匿名の集計だけ）。送り先は config.js の METRICS_URL。空なら何もしない（通信ゼロ）。
+// ?metrics=mock を付けると、送る内容をコンソールに出すだけ（送らない）。
+//
+// 法務・審査係の条件（project files legal/review.md B節）:
+//  - 永続の端末IDは持たない。sid は起動ごとにメモリだけで作る（localStorage / sessionStorage に保存しない）。
+//  - かわりに day（初回起動から何日目）と first_today（その日の初回起動か）を送る。
+//  - 送らない: LINEのユーザーID・名前、アクセストークン、location.href、ニックネーム、自作マップ、シェアの送り先。
+//    → このファイルは URL もセーブデータも読まない。呼び出し側が渡した数値・短いidだけを送る。
+import { METRICS_URL } from './config.js';
+
+const MOCK = new URLSearchParams(location.search).get('metrics') === 'mock';
+const URL_ = MOCK ? '' : METRICS_URL;
+export const on = () => !!URL_ || MOCK;
+
+const sid = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); // 起動ごと・メモリだけ
+const t0 = Date.now();
+let base = {}, queue = [], timer = 0;
+
+// ふつうの値だけ通す（数値・真偽・32文字までの文字列）。オブジェクトや長い文字列は落とす。
+const clean = o => Object.fromEntries(Object.entries(o).filter(([, v]) => typeof v === 'number' && isFinite(v) || typeof v === 'boolean' || typeof v === 'string' && v.length <= 32));
+
+export function init(info) { base = clean(info); }
+
+export function track(ev, data = {}) {
+  if (!on()) return;
+  const row = { ev, sid, t: Math.round((Date.now() - t0) / 1000), ...base, ...clean(data) };
+  if (MOCK) { console.info('[metrics]', JSON.stringify(row)); return; }
+  queue.push(row);
+  if (queue.length >= 20) flush(); else if (!timer) timer = setTimeout(flush, 15000);
+}
+
+export function flush() {
+  clearTimeout(timer); timer = 0;
+  if (!URL_ || !queue.length) return;
+  const body = JSON.stringify({ rows: queue.splice(0) });
+  // text/plain で送る（Apps Script は CORS の事前確認に答えられないため）。返事は読まない。
+  try {
+    if (!navigator.sendBeacon?.(URL_, new Blob([body], { type: 'text/plain' }))) fetch(URL_, { method: 'POST', body, keepalive: true, mode: 'no-cors', headers: { 'Content-Type': 'text/plain' } }).catch(() => {});
+  } catch { /* 送れなくても遊びには関係ない */ }
+}
+addEventListener('pagehide', flush);
+document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
