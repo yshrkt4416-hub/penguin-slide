@@ -1250,3 +1250,70 @@ body:has(#app[data-ch="9"]){background:#0d2f5e}
 /* v27（テスト係の指摘 02:30）: 📅 をやめ、日付入りSVG A.calIcon(day) を使う */
 button.emb i svg.cal{width:30px;height:30px}
 .ecourse svg.cal{width:18px;height:18px;vertical-align:-4px;margin-right:4px}
+
+/* ==== デザイン係 v28（P47 次の章の予告 / P46 最短の手順を見る）: style.css の末尾に追記 ==== */
+
+/* ---- P47 章の最終面のクリア画面: 次の章の予告枠（.res の直前に1つ） ----
+   <div class="nextch" data-ch="9"><span class="ncv"><span class="ncg">${その章のギミックの絵}</span></span>
+     <p><small>つぎは 第9章</small><b>くるくるこおり！</b></p></div>
+   ・ギミックの絵: 2 ゆきやま=A.penguin('b') / 3 うみのきわ=海の絵がなければ A.penguin('g') / 4 ひびわれこおり=A.crack(1) / 5 さかなのうみ=A.fish()
+     6 こどもペンギン=A.penguin('r')（小さく2匹でもよい）/ 7 ごちゃまぜ=A.crack(2) / 8 おやこでつるつる=A.crack(1) / 9 くるくるこおり=A.turn('>')
+     （その章で初めて出るマスを1枚。無い章はペンギン1匹）
+   ・最終章: <div class="nextch soon"><span class="ncv"><span class="ncg">🛠</span></span><p><small>つぎの章</small><b>新しい章は準備中！</b></p></div> */
+.nextch{display:flex;align-items:center;gap:10px;margin:2px 0 10px;padding:6px;border-radius:16px;background:#eef5fc;text-align:left}
+.nextch .ncv{flex:none;width:64px;height:64px;border-radius:12px;position:relative;overflow:hidden;
+  background:linear-gradient(180deg,var(--a,#5fd3ff),var(--b,#b8f0ff) 62%,var(--c,#0a63c9) 62.5%)}
+.nextch .ncg{position:absolute;left:12px;top:12px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:26px}
+.nextch .ncg svg,.nextch .ncg img{width:100%;height:100%}
+.nextch p{margin:0;display:flex;flex-direction:column;line-height:1.25;min-width:0}
+.nextch small{font-size:12px;font-weight:800;color:#3a6aa3}
+.nextch b{font-size:18px;font-weight:800;color:#0b2d5c;word-break:keep-all;overflow-wrap:anywhere}
+.nextch{animation:pop .45s .5s cubic-bezier(.3,1.8,.5,1) backwards}
+.nextch[data-ch="2"]{--a:#8f86ff;--b:#e3e0ff;--c:#3c33a8}
+.nextch[data-ch="3"]{--a:#ff9e6e;--b:#ffe2bd;--c:#0b3f9a}
+.nextch[data-ch="4"]{--a:#1f2c78;--b:#6fd6cf;--c:#13235e}
+.nextch[data-ch="5"]{--a:#19c2c9;--b:#b5fff0;--c:#0a6f86}
+.nextch[data-ch="6"]{--a:#8fe08a;--b:#ecffd9;--c:#3a8f4a}
+.nextch[data-ch="7"]{--a:#8f86ff;--b:#ffe2bd;--c:#1a2b6b}
+.nextch[data-ch="8"]{--a:#4b2a8a;--b:#e3c6ff;--c:#2b1d74}
+.nextch[data-ch="9"]{--a:#1d4e89;--b:#a9dcff;--c:#0d2f5e}
+.nextch.soon .ncv{background:#c4dcf1}
+.nextch.soon b{font-size:16px;color:#3a6aa3}
+@media (max-width:374px){.nextch .ncv{width:56px;height:56px}.nextch .ncg{left:10px;top:10px;width:36px;height:36px}.nextch b{font-size:16px}}
+
+/* ---- P46 最短の手順を見る ----
+   1) クリア画面のボタン（★3未満のときだけ。.row の下、#oShare の上）:
+      <button type="button" class="ghost watch" id="oWatch">最短の手順を見る<span class="tk1">${A.ticket()}1</span></button>
+      券が0のときも同じ見た目で出し、押したら P10 の確認カードへ（ボタンはうすくしない）。
+   2) 再生中: 盤の上に帯、下のボタン列は .playing で押せなくする
+      <div class="playbar" id="playBar"><span class="pdot"></span><b>さいせい中</b><em>3/10手</em><button type="button" class="pstop">とめる</button></div>
+      #game に .playing を付ける。再生が終わったら帯は「おわり！もう一度やってみよう」に変えて2秒で消える（.done）。 */
+button.watch{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:10px;min-height:44px;font-size:14px}
+button.watch .tk1{display:inline-flex;align-items:center;gap:2px;font:400 15px "Lilita One";background:#eef0ff;color:#6b4fd6;border-radius:999px;padding:1px 8px 1px 4px}
+button.watch .tk1 svg{width:24px;height:16px}
+.playbar{position:absolute;left:50%;top:-18px;transform:translateX(-50%);z-index:12;display:flex;align-items:center;gap:8px;white-space:nowrap;
+  background:#0b2d5c;color:#fff;border-radius:999px;padding:4px 4px 4px 12px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.playbar .pdot{width:10px;height:10px;border-radius:50%;background:#ff5d5d;animation:pblink 1s steps(2) infinite}
+.playbar b{font-size:14px;font-weight:800}
+.playbar em{font:400 14px "Lilita One";font-style:normal;color:#8cc9ec}
+.playbar .pstop{min-height:32px;padding:2px 12px;font-size:13px;background:#fff;color:#0b2d5c;box-shadow:none;border-radius:999px}
+.playbar.done{background:#14b85a}.playbar.done .pdot,.playbar.done em,.playbar.done .pstop{display:none}.playbar.done{padding-right:14px}
+@keyframes pblink{50%{opacity:.2}}
+#game.playing .bar.bottom button{opacity:.4;pointer-events:none}
+#game.playing #board{box-shadow:0 0 0 4px #0b2d5c}
+@media (prefers-reduced-motion:reduce){.playbar .pdot{animation:none}}
+button.watch[hidden]{display:none}
+/* エンジニア係: 低い画面で章末のクリア画面（予告＋あと何手＋最短の手順）があふれないように */
+@media (max-height:700px){
+  #over .card:has(.nextch){padding-top:14px;padding-bottom:16px}
+  #over .card:has(.nextch) h2{font-size:24px;line-height:1.05}
+  #over .card:has(.nextch) .st{font-size:34px;margin:2px 0 6px}
+  #over .card:has(.nextch) .st i:nth-child(2){font-size:44px;transform:translateY(-4px)}
+  #over .card:has(.nextch) .nextch{padding:4px;margin-bottom:8px}
+  #over .card:has(.nextch) .nextch .ncv{width:48px;height:48px}
+  #over .card:has(.nextch) .nextch .ncg{left:8px;top:8px;width:32px;height:32px}
+  #over .card:has(.nextch) .res{margin-bottom:10px;padding:6px 10px}
+  #over .card:has(.nextch) button.watch{margin-top:8px}
+}
+/* エンジニア係: じっせきの条件が1字だけ次の行に落ちないように（テスト係 #46） */
+.bi small{display:block;text-wrap:balance;word-break:normal;overflow-wrap:normal}
