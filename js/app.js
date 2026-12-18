@@ -353,12 +353,20 @@ function toggleWear(id) { save.wear = A.WEAR.now === id ? null : id; save.wearNe
 // 既読は save.newsRead、帯を×で閉じたものも既読にする。はじめての人（3面クリア前）には出さない。
 const NEWS = [
   { id: 'n4', date: '20261231', to: '20270107', ev: 'newyear', text: 'ペンギンのおしょうがつがはじまったよ！ とくべつな5面は1/7まで', band: 'おしょうがつの5面が登場！', go: 'newyear' },
-  { id: 'n3', date: '20261221', text: 'こんしゅうの品が入れかわったよ', band: 'こんしゅうの品が登場！', go: 'shop' },
   { id: 'n2', date: '20261220', to: '20261225', ev: 'xmas', text: 'ペンギンのクリスマスがはじまったよ！ とくべつな5面は12/25まで', band: 'クリスマスのとくべつ面！', go: 'xmas' },
   { id: 'n1', date: '20261219', text: '第7章「ごちゃまぜ」まで、ぜんぶで70面になったよ！', band: '第7章までぜんぶで70面！', go: 'select' },
 ];
 const newsOpen = () => DEV || mainClear() >= 3;
-const newsList = () => { const t = D.jstDate(); return NEWS.filter(n => (n.ev && params.get('event') === n.ev) || (n.date <= t && (!n.to || t <= n.to))); };
+// 週替わりのおしらせは毎週月曜に自動で作る（その週の7日間だけ。12/21 からの週ごと）
+const ymdOf = t => D.jstDate(t);
+function weeklyNews() {
+  const now = Date.now(), k = Math.floor((now - WEEK0) / WEEK);
+  if (k < 0) return null;
+  const from = WEEK0 + k * WEEK, ids = A.WEEKLY[(k + 1) % 8] || [];
+  return { id: 'w' + k, date: ymdOf(from), to: ymdOf(from + 6 * 864e5), text: `こんしゅうの品：${ids.map(wearLabel).join('と')}`, band: 'こんしゅうの品が登場！', go: 'shop' };
+}
+const daysSince = ymd => (Date.parse(`${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6)}T00:00:00+09:00`) <= Date.now() ? Math.floor((Date.now() - Date.parse(`${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6)}T00:00:00+09:00`)) / 864e5) : 0);
+const newsList = () => { const t = D.jstDate(); return [weeklyNews(), ...NEWS].filter(n => n && ((n.ev && params.get('event') === n.ev) || (n.date <= t && (!n.to || t <= n.to)))).sort((x, y) => y.date.localeCompare(x.date)); };
 const newsUnread = () => newsList().filter(n => !save.newsRead?.[n.id]);
 const readNews = ids => { save.newsRead = save.newsRead || {}; for (const id of ids) save.newsRead[id] = 1; persist(); };
 const goLabel = g => EV[g] ? 'いく' : '見る';
@@ -366,7 +374,7 @@ function drawNews() {
   const open = newsOpen(), un = open ? newsUnread() : [];
   $('news').hidden = !open;
   $('news').querySelector('.dot').hidden = !un.length;
-  const b = un[0];
+  const b = un.find(n => daysSince(n.date) < 14 || (n.ev && params.get('event') === n.ev)); // 帯は出た日から14日以内のものだけ（一覧には残す）
   $('nband').hidden = !b;
   if (b) { $('nband').dataset.id = b.id; $('nband').querySelector('span').textContent = b.band; $('nband').querySelector('b').textContent = b.go ? goLabel(b.go) : '見る'; }
 }
@@ -391,7 +399,7 @@ $('news').onclick = () => {
   $('newsList').hidden = false;
 };
 $('newsClose').onclick = () => { $('newsList').hidden = true; };
-$('nband').querySelector('.ngo').onclick = () => { const n = NEWS.find(x => x.id === $('nband').dataset.id); if (!n) return; readNews([n.id]); drawNews(); if (n.go) newsGo(n.go); else $('news').onclick(); };
+$('nband').querySelector('.ngo').onclick = () => { const n = newsList().find(x => x.id === $('nband').dataset.id); if (!n) return; readNews([n.id]); drawNews(); if (n.go) newsGo(n.go); else $('news').onclick(); };
 $('nband').querySelector('.nx').onclick = () => { readNews([$('nband').dataset.id]); drawNews(); };
 $('ward').onclick = () => { save.wearNew = false; persist(); shopFrom = 'title'; show('shop'); };
 

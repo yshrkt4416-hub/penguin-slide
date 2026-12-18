@@ -508,7 +508,9 @@ button.daily[hidden]{display:none}
 @media (max-height:720px){
   .logo{font-size:clamp(40px,12.5vw,58px)}
   .hero{margin:6px 0 2px}.hero>div{width:50px;height:50px}
-  .tag{margin-bottom:14px}
+  .tag{margin-bottom:12px}
+  #title:has(.nband:not([hidden])):has(#xmas:not([hidden]),#newyear:not([hidden])) .hero>div{width:50px;height:50px}
+  #title:has(.nband:not([hidden])):has(#xmas:not([hidden]),#newyear:not([hidden])) .tprog{display:none}
   .tgoal{margin:-8px auto 10px}
   .soff{margin-bottom:8px;padding:4px 12px}
   button.big.go span{font-size:28px}
@@ -1079,3 +1081,12 @@ button.bell .dot[hidden]{display:none}
 .nlist li.new{background:#fff;box-shadow:inset 0 0 0 2px #8cc9ec}
 .nlist li.new time::after{content:"NEW";margin-left:6px;font-size:11px;color:#fff;background:#ff5d5d;border-radius:999px;padding:0 6px;vertical-align:1px}
 .nnone{margin:18px 0;font-weight:800;font-size:13px;color:#5f7fa0}
+/* P36 おしらせの帯とイベントの入口が両方あるときは、タイトルの上を詰める（小さい画面で下のボタンが外に出ないように。テスト係の指摘） */
+@media (max-height:700px){
+  #title:has(.nband:not([hidden])):has(#xmas:not([hidden]),#newyear:not([hidden])) .logo{font-size:clamp(40px,12vw,54px)}
+  #title:has(.nband:not([hidden])):has(#xmas:not([hidden]),#newyear:not([hidden])) .hero{margin:6px 0 0}
+  #title:has(.nband:not([hidden])):has(#xmas:not([hidden]),#newyear:not([hidden])) .tag{margin-bottom:12px}
+  #title:has(.nband:not([hidden])):has(#xmas:not([hidden]),#newyear:not([hidden])) .hero>div{width:50px;height:50px}
+  #title:has(.nband:not([hidden])):has(#xmas:not([hidden]),#newyear:not([hidden])) .tprog{display:none}
+  #title:has(#xmas:not([hidden])) .ver,#title:has(#newyear:not([hidden])) .ver{display:none}
+}
