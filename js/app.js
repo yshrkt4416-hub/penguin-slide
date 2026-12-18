@@ -8,7 +8,7 @@ import { OPERATOR, HOME_SHORTCUT } from './config.js';
 import * as M from './monetize.js';
 import { policyHTML } from './policy.js';
 
-const VERSION = '0.21.0';
+const VERSION = '0.22.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -245,7 +245,7 @@ function endlessOver() {
 }
 
 // ---------- 章（10面ごと）と着せかえ ----------
-const CHAPTERS = ['こおりのはら', 'ゆきやま', 'うみのきわ', 'ひびわれこおり', 'さかなのうみ'];
+const CHAPTERS = ['こおりのはら', 'ゆきやま', 'うみのきわ', 'ひびわれこおり', 'さかなのうみ', 'こどもペンギン'];
 const chapOf = i => Math.min(CHAPTERS.length, Math.floor(i / 10) + 1);
 const setCh = n => { document.getElementById('app').dataset.ch = n; };
 const chapStars = c => STAGES.slice((c - 1) * 10, c * 10).reduce((a, st) => a + starsOf(st), 0);
@@ -468,7 +468,7 @@ function showIntro(st) {
   const ch = challengeFor(st);
   const kb = save.streak.best || 0;
   const iceTip = s.t.flat().some(t => t === 'x' || t === 'z') ? `🧊 ひびの氷は2回通ると穴になるよ<span class="cks">${[2, 1, 0].map(A.crack).join('')}</span>` : '';
-  const rule = ch ? `🏁 ともだちの記録 ${ch.m}手・${Rank.fmt(ch.t)} に挑戦！` : L >= 0 && st.id !== 'custom' && TUTORIAL[L] || iceTip || (s.t.flat().includes('*') ? '❄ 雪の結晶に乗ると止まるよ' : '') || (s.sea ? EDGE_TIP.sea : st.daily && kb > 1 ? `🔥 さいこう記録 ${kb}日連続` : st.endless ? (st.endless > 1 ? `いま ${st.endless - 1}面つづけてクリア・さいこう ${save.endless.best}面` : `どこまでつづけられるかな？${save.endless.best ? `さいこう ${save.endless.best}面` : ""}`) : '');
+  const rule = ch ? `🏁 ともだちの記録 ${ch.m}手・${Rank.fmt(ch.t)} に挑戦！` : L >= 0 && st.id !== 'custom' && TUTORIAL[L] || (st.id === 's51' || (st.id === 'custom' && s.pens.some(p => p.kid)) ? KID_TIP : '') || iceTip || (s.t.flat().includes('*') ? '❄ 雪の結晶に乗ると止まるよ' : '') || (s.sea ? EDGE_TIP.sea : st.daily && kb > 1 ? `🔥 さいこう記録 ${kb}日連続` : st.endless ? (st.endless > 1 ? `いま ${st.endless - 1}面つづけてクリア・さいこう ${save.endless.best}面` : `どこまでつづけられるかな？${save.endless.best ? `さいこう ${save.endless.best}面` : ""}`) : '');
   $('bRule').classList.remove('alert');
   if (rule && rule === iceTip) $('bRule').innerHTML = rule; else $('bRule').textContent = rule; // 氷の見本だけ絵を入れる
   $('bRule').classList.toggle('sea', s.sea && rule === EDGE_TIP.sea);
@@ -525,9 +525,10 @@ function start(i, stage) {
   els.forEach(e => e.remove()); els.clear();
   for (const p of s.pens) {
     const e = document.createElement('div');
-    e.className = 'pg'; e.innerHTML = A.penguin(p.c); e.dataset.c = p.c;
+    e.className = p.kid ? 'pg kid' : 'pg'; e.innerHTML = A.penguin(p.c); e.dataset.c = p.c;
     e.setAttribute('role', 'button'); e.setAttribute('aria-label', A.NAME[p.c] + 'のペンギン');
-    e.addEventListener('pointerdown', ev => down(ev, p.id));
+    if (!p.kid) e.addEventListener('pointerdown', ev => down(ev, p.id));
+    else e.addEventListener('pointerdown', ev => { ev.stopPropagation(); kidTap(p); }); // 子ペンギンは自分では動かない
     boardEl.appendChild(e); els.set(p.id, e);
   }
   layout(); hud(); markHomes(); paintIce();
@@ -569,6 +570,29 @@ function paintIce() {
     c.classList.add('crack'); c.dataset.hp = hp; c.innerHTML = A.crack(HP[t]);
     if (hit) { c.classList.remove('hit'); void c.offsetWidth; c.classList.add('hit'); }
   }));
+}
+// 子ペンギン（第6章）: タップされたら親を小さく光らせて教える。クリアしたら親のおうちへぴょんと入る。
+const KID_TIP = 'こどもは親のうしろについてくるよ。こどもはカベと同じ';
+function kidTap(k) {
+  if (busy) return;
+  const pe = els.get(k.kid), ke = els.get(k.id); if (!pe) return;
+  pe.classList.add('parent'); setTimeout(() => pe.classList.remove('parent'), 2000);
+  ke.classList.remove('nope'); void ke.offsetWidth; ke.classList.add('nope'); setTimeout(() => ke.classList.remove('nope'), 400);
+  boardEl.querySelector('.kidmsg')?.remove();
+  const m = document.createElement('div'); m.className = 'kidmsg'; m.textContent = '親を動かしてね';
+  const par = s.pens.find(p => p.id === k.kid); put(m, pos(par.r, par.j)); boardEl.appendChild(m);
+  setTimeout(() => m.remove(), 2000);
+  Snd.play('tap');
+}
+async function kidsHome() {
+  const jobs = [];
+  for (const k of s.pens.filter(p => p.kid)) {
+    const par = s.pens.find(p => p.id === k.kid), e = els.get(k.id);
+    const a = pos(k.r, k.j), b = pos(par.r, par.j), mid = { x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) - cs * .6 };
+    jobs.push(e.animate([a, mid, b].map((p, i) => ({ left: p.x + 'px', top: p.y + 'px', transform: i === 2 ? 'scale(.4)' : 'none', opacity: i === 2 ? 0 : 1 })),
+      { duration: 480, easing: 'ease-in-out', fill: 'forwards' }).finished);
+  }
+  if (jobs.length) { Snd.play('home'); await Promise.all(jobs); }
 }
 // 魚（P15）: 取ったら .got でぴょんと消える。戻す・最初からでは戻ってくる。
 let fishAll = [];
@@ -856,6 +880,10 @@ async function go(id, dir) {
     return;
   }
 
+  if (r.kid) { // 子ペンギン: 親のうしろを1マス遅れでついていく
+    const ke = els.get(r.kid.id), kpts = [pos(...r.kid.from), ...pts.slice(0, -1)];
+    ke.animate(kpts.map(p => ({ left: p.x + 'px', top: p.y + 'px' })), { duration: sp(70 * r.cells.length + 160), easing: 'cubic-bezier(.3,.1,.5,1)' }).finished.then(() => put(ke, pos(...r.kid.to)));
+  }
   await e.animate(pts.map(p => ({ left: p.x + 'px', top: p.y + 'px' })),
     { duration: sp(70 * r.cells.length + 90), easing: 'cubic-bezier(.3,.1,.5,1)' }).finished;
   put(e, pts[pts.length - 1]);
@@ -895,6 +923,7 @@ async function end() {
   let earned = 0, gotWear = false, coins = 0; // もらったヒント券、着せかえ、さかなコイン
   const n = s.opt > 0 ? E.stars(s.moves, s.opt) : 3;
   const starsBefore = st.id && !st.daily && !st.endless ? starsOf(st) : 0;
+  await kidsHome();
   if (endless) { // 途中の面では結果を出さずに次の面へ（記録は終わったときにまとめて）
     if (st.endless > (save.endless.best || 0)) { save.endless.best = st.endless; persist(); }
     Snd.play('clear'); vib([20, 40, 20]);
