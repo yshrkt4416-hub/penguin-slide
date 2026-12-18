@@ -1198,3 +1198,5 @@ button.sw[aria-checked="true"] i{transform:translateX(24px)}
 .srows li.na>span::after{content:"この端末ではつかえないよ";display:block;font-size:11px;color:#5f7fa0}
 .srows li.na button.sw{opacity:.45;pointer-events:none}
 @media (max-width:374px){.srows li{padding-left:10px}.srows li>span{font-size:14px}.seg button{padding:2px 9px}}
+/* おしらせの帯が出ているときは、高さ660px以下でバージョン表記を消す（下の「じっせき」の列とかぶるため。テスト係 #41） */
+@media (max-height:660px){#title:has(.nband:not([hidden])) .ver{display:none}}
