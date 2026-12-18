@@ -8,7 +8,7 @@ import { OPERATOR, HOME_SHORTCUT } from './config.js';
 import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 
-const VERSION = '0.30.0';
+const VERSION = '0.30.1';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -62,7 +62,7 @@ function show(name) {
     chOfScroll();
   }
   if (name === 'title' || name === 'about') setCh(save.lastCh || 1);
-  if (name === 'title') { drawTitle(); drawTitleGoal(); drawEvents(); if (evNow()) setCh(evNow().key); }
+  if (name === 'title') { drawTitle(); drawTitleGoal(); drawNews(); drawEvents(); if (evNow()) setCh(evNow().key); }
   checkBadges();
   if (name === 'shop') drawShop();
   if (name === 'badges') drawBadges();
@@ -347,6 +347,52 @@ function drawTitleGoal() {
   $('ward').classList.toggle('new', !!save.wearNew);
 }
 function toggleWear(id) { save.wear = A.WEAR.now === id ? null : id; save.wearNew = false; persist(); applyWear(); drawWear(); drawTitleGoal(); if (!$('shop').hidden) drawShop(); }
+// ---------- P36 おしらせ ----------
+// 中身はこの配列だけ（新しいものを上に足す）。date=出す日（JST）、to=この日まで出す（省略でずっと）、ev=イベント（?event= でも出す）。
+// band=タイトルの帯に出す短い文（340pxで切れないのは13字くらいまで）、go=行き先（select / shop / イベントの key / なし）。
+// 既読は save.newsRead、帯を×で閉じたものも既読にする。はじめての人（3面クリア前）には出さない。
+const NEWS = [
+  { id: 'n4', date: '20261231', to: '20270107', ev: 'newyear', text: 'ペンギンのおしょうがつがはじまったよ！ とくべつな5面は1/7まで', band: 'おしょうがつの5面が登場！', go: 'newyear' },
+  { id: 'n3', date: '20261221', text: 'こんしゅうの品が入れかわったよ', band: 'こんしゅうの品が登場！', go: 'shop' },
+  { id: 'n2', date: '20261220', to: '20261225', ev: 'xmas', text: 'ペンギンのクリスマスがはじまったよ！ とくべつな5面は12/25まで', band: 'クリスマスのとくべつ面！', go: 'xmas' },
+  { id: 'n1', date: '20261219', text: '第7章「ごちゃまぜ」まで、ぜんぶで70面になったよ！', band: '第7章までぜんぶで70面！', go: 'select' },
+];
+const newsOpen = () => DEV || mainClear() >= 3;
+const newsList = () => { const t = D.jstDate(); return NEWS.filter(n => (n.ev && params.get('event') === n.ev) || (n.date <= t && (!n.to || t <= n.to))); };
+const newsUnread = () => newsList().filter(n => !save.newsRead?.[n.id]);
+const readNews = ids => { save.newsRead = save.newsRead || {}; for (const id of ids) save.newsRead[id] = 1; persist(); };
+const goLabel = g => EV[g] ? 'いく' : '見る';
+function drawNews() {
+  const open = newsOpen(), un = open ? newsUnread() : [];
+  $('news').hidden = !open;
+  $('news').querySelector('.dot').hidden = !un.length;
+  const b = un[0];
+  $('nband').hidden = !b;
+  if (b) { $('nband').dataset.id = b.id; $('nband').querySelector('span').textContent = b.band; $('nband').querySelector('b').textContent = b.go ? goLabel(b.go) : '見る'; }
+}
+function newsGo(g) {
+  $('newsList').hidden = true;
+  if (EV[g]) return startEvent(EV[g]);
+  if (g === 'shop') { shopFrom = 'title'; return show('shop'); }
+  if (g === 'select') return show('select');
+}
+$('news').onclick = () => {
+  const list = newsList(), un = new Set(newsUnread().map(n => n.id));
+  $('nlist').innerHTML = list.length ? '' : '<p class="nnone">おしらせはまだないよ</p>';
+  for (const n of list) {
+    const li = document.createElement('li'); if (un.has(n.id)) li.className = 'new';
+    const tm = document.createElement('time'); tm.textContent = `${+n.date.slice(4, 6)}/${+n.date.slice(6)}`;
+    const p = document.createElement('p'); p.textContent = n.text;
+    li.append(tm, p);
+    if (n.go && (!EV[n.go] || evOn(EV[n.go]))) { const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = goLabel(n.go); bt.onclick = () => newsGo(n.go); li.append(bt); }
+    $('nlist').append(li);
+  }
+  readNews(list.map(n => n.id)); drawNews();
+  $('newsList').hidden = false;
+};
+$('newsClose').onclick = () => { $('newsList').hidden = true; };
+$('nband').querySelector('.ngo').onclick = () => { const n = NEWS.find(x => x.id === $('nband').dataset.id); if (!n) return; readNews([n.id]); drawNews(); if (n.go) newsGo(n.go); else $('news').onclick(); };
+$('nband').querySelector('.nx').onclick = () => { readNews([$('nband').dataset.id]); drawNews(); };
 $('ward').onclick = () => { save.wearNew = false; persist(); shopFrom = 'title'; show('shop'); };
 
 // ---------- じっせき（P18）----------
@@ -1404,7 +1450,7 @@ Line.initLine().then(line => { $('ver').textContent = verText(line); });
   if (!save.first) { save.first = D.jstDate(); persist(); }
   applyWear(); setCh(save.lastCh || 1); drawTitleGoal(); drawCoins(); streakBrokeNotice();
   if (!save.dailyOpen && (mainClear() >= 3 || Object.keys(save.daily).length)) { save.dailyOpen = 1; persist(); } // 前から遊んでいた人にはお知らせなしでそのまま出す
-  drawTitle(); drawEvents(); loadOpenEvents(); if (evNow()) setCh(evNow().key);
+  drawTitle(); drawNews(); drawEvents(); loadOpenEvents(); if (evNow()) setCh(evNow().key);
   otoshidama();
   if (!VIA_LINK) setTimeout(checkBadges, 600); // 前から遊んでいた人のじっせきも、ここでさかのぼって達成（リンクから来たときは帯に重ねないよう、クリア時にまとめて）
   if (params.has('map')) start(0);

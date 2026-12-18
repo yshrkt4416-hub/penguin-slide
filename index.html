@@ -28,6 +28,7 @@
     <div class="logo">PENGUIN<br>SLIDE!</div>
     <div class="hero" id="hero"></div>
     <p class="tag">ペンギンをすべらせて、おうちに帰そう</p>
+    <div class="nband" id="nband" hidden><button type="button" class="ngo"><i>🔔</i><span></span><b>見る</b></button><button type="button" class="nx" aria-label="とじる">×</button></div>
     <p class="tprog" id="tprog" hidden></p>
     <p class="tgoal" id="tgoal" hidden></p>
     <div class="menu">
@@ -42,6 +43,7 @@
       </div>
     </div>
     <button type="button" class="ghost sm wardb" id="ward" aria-label="きせかえ" hidden></button>
+    <button type="button" class="ghost sm bell" id="news" aria-label="おしらせ" hidden>🔔<i class="dot" hidden></i></button>
     <span class="cpill tcoin" id="tCoin" hidden></span>
     <button type="button" class="ghost sm snd" id="tSnd" aria-label="音のオンオフ">🔊 音あり</button>
     <div class="links"><button type="button" class="link" id="bdgBtn">🏅 じっせき</button><button type="button" class="link" id="aboutBtn">このアプリについて</button></div>
@@ -147,6 +149,14 @@
       <h2>おうちに置こう</h2>
       <p>ホーム画面にペンギンを置く？<br><small>LINEを開かなくてもすぐあそべるよ</small></p>
       <div class="row"><button type="button" id="homeYes">置く</button><div class="sub"><button type="button" class="ghost" id="homeNo">あとで</button></div></div>
+    </div>
+  </div>
+
+  <!-- P36 おしらせ一覧 -->
+  <div class="over homeask news" id="newsList" hidden>
+    <div class="card"><h2>おしらせ</h2>
+      <ul class="nlist" id="nlist"></ul>
+      <div class="row"><div class="sub"><button type="button" class="ghost" id="newsClose">とじる</button></div></div>
     </div>
   </div>
 

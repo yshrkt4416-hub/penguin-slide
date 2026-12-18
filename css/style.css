@@ -1042,3 +1042,40 @@ button.nyb.done .xp{background:#14b85a;color:#fff}
 .goal.got p b{display:block;font-size:15px;line-height:1.2}
 .goal.got p{font-size:12px;line-height:1.35}
 button.nyb[hidden]{display:none}
+/* ==== デザイン係 v21 P36 タイトルの「おしらせ」: style.css の末尾に追記 ==== */
+/* ---- 1) 🔔 ボタン（タイトル右上。きせかえボタンの左。未読があれば赤い●） ----
+   <button type="button" class="ghost sm bell" id="news" aria-label="おしらせ">🔔<i class="dot" hidden></i></button>
+   index.html では #ward の「後ろ」に置く（下の ~ セレクタのため） */
+button.bell{position:absolute;top:calc(var(--st) + 12px);right:118px;width:44px;min-height:38px;padding:0;display:flex;align-items:center;justify-content:center;font-size:20px;background:#fff;box-shadow:0 5px 0 #8cc9ec}
+#ward:not([hidden]) ~ button.bell{right:178px}
+button.bell .dot{position:absolute;width:12px;height:12px;border-radius:50%;background:#ff5d5d;box-shadow:0 0 0 2px #fff}
+button.bell .dot[hidden]{display:none}
+
+/* ---- 2) タイトル中央の1行の帯（最新の未読1件。× で閉じたら同じものは出さない。出ている間は .tgoal を隠す） ----
+   <div class="nband" id="nband"><button type="button" class="ngo"><i>🔔</i><span>第8章「おやこでつるつる」ができたよ！</span><b>見る</b></button><button type="button" class="nx" aria-label="とじる">×</button></div> */
+.nband{display:flex;align-items:center;gap:4px;width:min(100%,320px);margin:-8px auto 14px;background:rgba(255,255,255,.95);border-radius:999px;padding:3px 4px 3px 3px;box-shadow:0 4px 0 rgba(11,45,92,.18)}
+.nband[hidden]{display:none}
+.nband:not([hidden]) ~ .tgoal,#title:has(.nband:not([hidden])) .tgoal{display:none}
+.nband .ngo{flex:1;min-width:0;display:flex;align-items:center;gap:6px;background:none;box-shadow:none;padding:0;min-height:34px;color:#0b2d5c}
+.nband .ngo i{flex:none;width:30px;height:30px;border-radius:50%;background:#fff4c9;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:16px}
+.nband .ngo span{flex:1;min-width:0;font-weight:800;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.nband .ngo b{flex:none;font-size:12px;font-weight:800;color:#fff;background:#14b85a;border-radius:999px;padding:3px 10px}
+.nband .nx{flex:none;width:30px;height:30px;min-height:0;padding:0;border-radius:50%;background:#eef5fc;color:#5f7fa0;box-shadow:none;font-size:16px;line-height:1}
+
+/* ---- 3) おしらせ一覧（🔔を押したとき。既存のモーダル .over.homeask を使う） ----
+   <div class="over homeask news" id="newsList" hidden><div class="card"><h2>おしらせ</h2>
+     <ul class="nlist">
+       <li class="new"><time>12/31</time><p>ペンギンのおしょうがつ、はじまったよ！ 1/7まで</p><button type="button" data-go="newyear">いく</button></li>
+       <li><time>12/21</time><p>こんしゅうの品が入れかわったよ</p><button type="button" data-go="shop">見る</button></li>
+     </ul>
+     <div class="row"><div class="sub"><button type="button" class="ghost" id="newsClose">とじる</button></div></div></div></div>
+   行き先がないおしらせはボタンを出さない。0件のときは <p class="nnone">おしらせはまだないよ</p> */
+.news .card{width:min(92vw,360px);max-height:min(78dvh,560px);display:flex;flex-direction:column}
+.nlist{list-style:none;margin:6px 0 10px;padding:0;overflow-y:auto;flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;text-align:left}
+.nlist li{position:relative;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;column-gap:8px;align-items:center;background:#eef5fc;border-radius:14px;padding:8px 10px}
+.nlist time{grid-column:1;font:400 13px "Lilita One";color:#3a6aa3}
+.nlist p{grid-column:1;margin:0;font-weight:800;font-size:13px;line-height:1.35;color:#0b2d5c;word-break:normal;line-break:strict;overflow-wrap:anywhere}
+.nlist button{grid-column:2;grid-row:1/3;min-height:36px;padding:4px 14px;font-size:14px;background:#14b85a;box-shadow:0 4px 0 #0d7f3e}
+.nlist li.new{background:#fff;box-shadow:inset 0 0 0 2px #8cc9ec}
+.nlist li.new time::after{content:"NEW";margin-left:6px;font-size:11px;color:#fff;background:#ff5d5d;border-radius:999px;padding:0 6px;vertical-align:1px}
+.nnone{margin:18px 0;font-weight:800;font-size:13px;color:#5f7fa0}
