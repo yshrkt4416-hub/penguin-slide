@@ -18,22 +18,23 @@ export const TILES = {
   r: { nest: 'r' }, b: { nest: 'b' }, y: { nest: 'y' }, g: { nest: 'g' },
   // 割れる氷: ペンギンが通りすぎる（または離れる）たびに x → z → _（穴）。穴に入ると落ちる（海と同じく1手ムダ）。
   x: { crack: 'z' }, z: { crack: '_' }, _: { hole: true },
-  // Example for later (not used by any stage yet):
-  // 'x': { onEnter: (s, p, r, j) => ... }   // cracked ice, fish, etc.
 };
+// 魚 'f': 氷の上の魚。通ると取れる（止まらない）。ルールの上ではただの氷なので、load で '.' にして
+// 場所だけ s.fish に持つ（最短手数・★・ヒントの計算は魚を無視する）。
 
 const PEN = /[RBYG]/;
 
 export function load(stage) {
   const rows = stage.map;
   const R = rows.length, C = Math.max(...rows.map(r => r.length));
-  const t = [], pens = [];
+  const t = [], pens = [], fish = [];
   let id = 0;
   rows.forEach((row, i) => {
     t.push([]);
     for (let j = 0; j < C; j++) {
       const ch = row[j] ?? '#';
-      if (PEN.test(ch)) {
+      if (ch === 'f') { t[i].push('.'); fish.push([i, j]); }
+      else if (PEN.test(ch)) {
         t[i].push('.');
         pens.push({ id: ++id, c: ch.toLowerCase(), r: i, j, home: false });
       } else {
@@ -44,7 +45,7 @@ export function load(stage) {
   });
   // dyn: the board itself can change (gimmick tiles), so the solver must remember it too.
   const dyn = t.flat().some(ch => TILES[ch].onEnter || TILES[ch].crack || TILES[ch].hole);
-  return { t, R, C, pens, moves: 0, opt: stage.opt ?? 0, extra: {}, dyn, sea: stage.edge === 'sea' };
+  return { t, R, C, pens, moves: 0, opt: stage.opt ?? 0, extra: {}, dyn, sea: stage.edge === 'sea', fish, fish0: fish.length };
 }
 
 export const clone = s => s.dyn
@@ -60,6 +61,14 @@ function crackAll(s, cells) {
   return any;
 }
 
+// 通ったマスの魚を取る。s.fish は作り直す（clone が配列を共有していても安全）。取った魚の場所を返す。
+function grab(s, cells) {
+  if (!s.fish?.length) return [];
+  const got = s.fish.filter(([fr, fj]) => cells.some(([cr, cj]) => cr === fr && cj === fj));
+  if (got.length) s.fish = s.fish.filter(f => !got.includes(f));
+  return got;
+}
+
 // Moves penguin `id` in `dir`. Mutates s. Returns {id, cells, home} or null if it can't move.
 // On a 'sea' stage, sliding off the rim returns {id, cells, fall: true}: the penguin stays where it was.
 export function slide(s, id, dir) {
@@ -73,11 +82,11 @@ export function slide(s, id, dir) {
     if (nr < 0 || nj < 0 || nr >= s.R || nj >= s.C) {
       if (!s.sea) break;
       s.moves++;
-      return { id, cells, fall: true, cracked: crackAll(s, cells) };
+      return { id, cells, fall: true, cracked: crackAll(s, cells), fish: grab(s, cells) };
     }
     const tile = TILES[s.t[nr][nj]];
     if (tile.solid || penAt(s, nr, nj)) break;
-    if (tile.hole) { s.moves++; const cracked = crackAll(s, cells); return { id, cells: [...cells, [nr, nj]], fall: true, hole: true, cracked }; }
+    if (tile.hole) { s.moves++; const cracked = crackAll(s, cells); return { id, cells: [...cells, [nr, nj]], fall: true, hole: true, cracked, fish: grab(s, cells) }; }
     const ev = tile.onEnter?.(s, p, nr, nj);
     if (ev === 'block') break;
     r = nr; j = nj; cells.push([r, j]);
@@ -89,7 +98,7 @@ export function slide(s, id, dir) {
   p.r = r; p.j = j;
   p.home = TILES[s.t[r][j]].nest === p.c;
   s.moves++;
-  return { id, cells, home: p.home };
+  return { id, cells, home: p.home, fish: grab(s, cells) };
 }
 
 export const won = s => s.pens.every(p => p.home);

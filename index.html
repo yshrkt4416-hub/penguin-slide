@@ -36,6 +36,7 @@
       <button type="button" class="ghost pick" id="pick" hidden>ステージをえらぶ</button>
     </div>
     <button type="button" class="ghost sm wardb" id="ward" aria-label="着せかえ" hidden></button>
+    <span class="cpill tcoin" id="tCoin" hidden></span>
     <button type="button" class="ghost sm snd" id="tSnd" aria-label="音のオンオフ">🔊 音あり</button>
     <p class="ver"><button type="button" class="link" id="aboutBtn">このアプリについて</button><span id="ver"></span></p>
   </section>
@@ -46,6 +47,7 @@
       <button type="button" class="ghost sm" id="selBack">もどる</button>
       <h2>ステージ</h2>
       <div class="pill"><small>★</small><span id="starTotal">0</span></div>
+      <span class="cpill" id="sCoin"></span>
     </header>
     <div class="wearbar" id="wearbar"></div>
     <div class="stages" id="stages"></div>
@@ -64,7 +66,7 @@
     <!-- ステージの帯（盤面を覆わない）: 面番号・名前・最短手数。下にチュートリアルや海の注意 -->
     <div class="band" id="band">
       <div class="btop"><b class="bst" id="bSt">STAGE 1</b><span class="bname" id="bName"></span><span class="bbest" id="bBest" hidden></span>
-        <span class="bopt">最短<b id="bOpt">3</b>手</span><span class="lives" id="lives" hidden></span></div>
+        <span class="bopt">最短<b id="bOpt">3</b>手</span><span class="bfish" id="bFish" hidden></span><span class="lives" id="lives" hidden></span></div>
       <p class="brule" id="bRule"></p>
     </div>
     <div class="stage-area" id="area">
@@ -79,6 +81,17 @@
       <button type="button" class="hintb" id="hb" aria-label="ヒント"><span class="hi">💡</span>ヒント<b class="hn" id="hn">3</b></button>
     </footer>
     <p class="hint" id="hint">ペンギンをスワイプ。タップすると矢印が出ます</p>
+  </section>
+
+  <!-- 着せかえショップ（P16）: さかなコインと交換。課金はしない -->
+  <section class="screen" id="shop" hidden>
+    <header class="bar">
+      <button type="button" class="ghost sm" id="shopBack">もどる</button>
+      <h2>きせかえ</h2>
+      <span class="cpill" id="shCoin"></span>
+    </header>
+    <div class="pv" id="pv"></div>
+    <div class="items" id="items"></div>
   </section>
 
   <!-- このアプリについて（タイトルから1タップ。ゲーム画面には何も増やさない） -->
@@ -135,11 +148,13 @@
         <p class="atot"><small>あつめた★</small><b id="aTot">0</b><small id="aMax">/ 90</small></p>
         <p class="asoon">新しい面は近日！</p>
       </div>
+      <p class="fcomp" id="oFcomp" hidden></p>
       <div class="res">
         <p class="rtime"><small>クリアタイム</small><b id="oTime">0.0秒</b><span class="nb" id="oBest" hidden>自己ベスト！</span></p>
         <p class="rrank" id="oRank"></p>
         <p class="rstreak" id="oStreak" hidden></p>
         <p class="rticket" id="oTicket" hidden></p>
+        <p class="rcoin" id="oCoin" hidden></p>
         <p class="rvs" id="oVs" hidden></p>
       </div>
       <div class="row">

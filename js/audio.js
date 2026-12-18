@@ -63,6 +63,7 @@ const SFX = {
   nope: t => tone(sfxBus, t, 50, 0.1, { type: 'square', vol: 0.12, slide: -4 }),
   home: t => [76, 79, 84, 88].forEach((m, i) => tone(sfxBus, t + i * 0.07, m, 0.22, { type: 'triangle', vol: 0.45 })),
   fall: t => { tone(sfxBus, t, 79, 0.35, { type: 'square', vol: 0.14, slide: -24 }); noise(sfxBus, t + 0.3, 0.45, { vol: 0.6, freq: 700, to: 250, q: 0.7, type: 'lowpass' }); },
+  fish: t => { tone(sfxBus, t, 88, 0.08, { type: 'triangle', vol: 0.35 }); tone(sfxBus, t + 0.06, 95, 0.12, { type: 'triangle', vol: 0.3 }); },
   undo: t => tone(sfxBus, t, 72, 0.12, { type: 'triangle', vol: 0.35, slide: -5 }),
   ready: t => { tone(sfxBus, t, 72, 0.12, { type: 'square', vol: 0.15 }); tone(sfxBus, t + 0.14, 79, 0.25, { type: 'square', vol: 0.15 }); },
   go: t => [72, 76, 79].forEach((m, i) => tone(sfxBus, t + i * 0.06, m + 12, 0.18, { type: 'square', vol: 0.12 })),
