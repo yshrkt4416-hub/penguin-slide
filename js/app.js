@@ -303,7 +303,7 @@ function start(i, stage) {
   s = E.load(st);
   if (st.opt == null) st.opt = E.solve(st); // 開発中にoptを書いていないマップでも遊べるように
   s.opt = st.opt;
-  hist = []; sel = null; busy = false; queue = []; Hints.reset(); paidKey = null; holeTold = false; moveLog = []; hintCount = 0; hintPlan = null; planning = null; clearHint(); $('hb').classList.remove('glow');
+  hist = []; sel = null; busy = false; queue = []; Hints.reset(); paidKey = null; holeTold = false; moveLog = []; hintCount = 0; lastHint = null; hintPlan = null; planning = null; clearHint(); $('hb').classList.remove('glow');
   resetClock();
   $('over').hidden = true;
   $('lvn').textContent = st.id === 'custom' ? '?' : st.daily ? D.label(st.daily) : st.endless ? '∞' + st.endless : i + 1;
@@ -461,7 +461,7 @@ async function showHint() {
   if (stage !== L || posKey(s) !== k || busy || !$('over').hidden) return; // 考えている間に動かした
   if (!m) { stuck(); return; }
   if (!paid) { Hints.use(st); paidKey = k; hintCount++; hud(); }
-  sel = m.id; showArrows();
+  sel = m.id; showArrows(); lastHint = { k, id: m.id, dir: m.dir };
   const p = s.pens.find(q => q.id === m.id), a = arrows[m.dir];
   boardEl.classList.add('hinting');
   els.get(m.id).classList.add('hintme');
@@ -551,13 +551,25 @@ function burst(p, c) {
   ring.animate([{ transform: 'translate(-50%,-50%) scale(.5)', opacity: 1 }, { transform: 'translate(-50%,-50%) scale(1.8)', opacity: 0 }], { duration: 550, easing: 'ease-out' }).finished.then(() => ring.remove());
 }
 
-// 手の記録（P14 デイリーの絵文字シェア用）: 動かしたペンギンの色を手の順に。戻すで1つ消す。
-let moveLog = [], hintCount = 0;
-const p0c = (st, id) => st.pens.find(q => q.id === id).c;
-const EMOJI = { r: '🩷', b: '💙', y: '💛', g: '🧡' };
-// 例: 🐧きょうのペンギン 12/18 ⭐⭐⭐ 9手(最短9) 🔥3日 💡0 ／ 🩷💙💛…
+// 手の記録（P14 デイリーの絵文字シェア用）: 1手ごとに {fall, hint}。戻すで1つ消す。hist[i] がその手の前の盤面。
+// シェアには手順（どのペンギンをどっちへ）は出さず、1手ごとの良し悪しだけを出す:
+//   🟩 最短の残り手数が1へった手 / ⬜ へらなかった手 / 🟥 海や穴に落ちた手 / 💡 ヒントどおりに動かした手
+let moveLog = [], hintCount = 0, lastHint = null;
+function moveMarks() {
+  const states = [...hist, s], memo = new Map();
+  const dist = i => { if (!memo.has(i)) memo.set(i, E.solveState(states[i])?.length ?? Infinity); return memo.get(i); };
+  return moveLog.map((m, i) => m.hint ? '💡' : m.fall ? '🟥' : dist(i) - dist(i + 1) === 1 ? '🟩' : '⬜');
+}
+// 10手ごとに改行、3行まで（それより長い分は「…」）
+function markLines(marks) {
+  const rows = [];
+  for (let i = 0; i < marks.length && rows.length < 3; i += 10) rows.push(marks.slice(i, i + 10).join(''));
+  if (marks.length > 30) rows[2] += '…';
+  return rows.join('\n');
+}
+// 例: 🐧きょうのペンギン 12/18 ⭐⭐⭐ 9手(最短9) 🔥3日 💡0 ／ 🟩🟩⬜🟩…
 function dailyShareText(st, n) {
-  return `🐧きょうのペンギン ${D.label(st.daily)} ${'⭐'.repeat(n)} ${s.moves}手(最短${s.opt}) 🔥${streakNow()}日 💡${hintCount}\n${moveLog.map(c => EMOJI[c]).join('')}`;
+  return `🐧きょうのペンギン ${D.label(st.daily)} ${'⭐'.repeat(n)} ${s.moves}手(最短${s.opt}) 🔥${streakNow()}日 💡${hintCount}\n${markLines(moveMarks())}`;
 }
 
 // アニメ中に来た操作は順番にためておき（10手まで）、終わったらすぐ次を実行。ためている間は演出を短くする。
@@ -569,6 +581,7 @@ async function go(id, dir) {
   if (!clock.on && !E.won(s)) startClock(); // タイマーは最初の1手から
   if (!save.tut && L === 0) { save.tut = 1; persist(); }
   hideFinger();
+  const hinted = !!lastHint && lastHint.k === posKey(s) && lastHint.id === id && lastHint.dir === dir;
   clearHint();
   const before = E.clone(s);
   const r = E.slide(s, id, dir);
@@ -579,7 +592,7 @@ async function go(id, dir) {
     e.animate([{ transform: 'none' }, { transform: `translate(${dc * 6}px,${dr * 6}px)` }, { transform: 'none' }], { duration: 160 });
     return;
   }
-  hist.push(before); moveLog.push(p0c(before, id)); busy = true; showArrows(); paintIce();
+  hist.push(before); moveLog.push({ fall: !!r.fall, hint: hinted }); busy = true; showArrows(); paintIce();
   const p0 = before.pens.find(q => q.id === id);
   const pts = [pos(p0.r, p0.j), ...r.cells.map(c => pos(...c))];
   Snd.play('slide', r.cells.length + (r.fall ? 1 : 0));
@@ -781,5 +794,5 @@ Line.initLine().then(line => { $('ver').textContent = verText(line); });
     const i = STAGES.findIndex(st => st.id === params.get('st'));
     if (i >= 0) { challenge = readChallenge(); start(i); }
   }
-  window.PS = { E, STAGES, start, save, get cur() { return CUR; }, reset: () => { localStorage.removeItem(SAVE_KEY); location.reload(); } }; // コンソールからいじる用
+  window.PS = { E, STAGES, start, save, get cur() { return CUR; }, get s() { return s; }, reset: () => { localStorage.removeItem(SAVE_KEY); location.reload(); } }; // コンソールからいじる用
 })();
