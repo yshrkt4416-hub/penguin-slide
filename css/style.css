@@ -516,3 +516,46 @@ button.daily[hidden]{display:none}
 .btop{flex-wrap:nowrap}
 .bname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .bbest,.bopt,.bst{flex:none}
+/* ==== デザイン係 v7（2026-12-18 18:20）: エンドレスのライフ制。v6 の後ろに追記 ==== */
+
+/* ---- ライフ表示（エンドレスの帯 .btop の右端） ----
+   <span class="lives" aria-label="のこり3">
+     <i class="lf">${A.penguin('r')}</i><i class="lf">${A.penguin('b')}</i><i class="lf">${A.penguin('y')}</i></span>
+   減ったら右から順に .lost。色は r/b/y の固定でよい（4色目のオレンジは「ペンギンがいない」ように見えるので使わない）。 */
+.lives{display:inline-flex;gap:0;margin-left:2px}
+.lives .lf{width:28px;height:28px;display:block;transition:filter .3s,opacity .3s}
+.lives .lf svg{width:100%;height:100%;overflow:visible}
+.lives .lf .heart{display:none}
+.lives .lf.lost{filter:grayscale(1) brightness(1.25);opacity:.45}
+
+/* ---- ライフが1つ減ったときの演出 ----
+   JS: 減るペンギンに .lose を付ける（.lost は 600ms 後）。#board に .ouch（400ms で外す）。
+   動き: ぴょんと上がる → まっすぐ落ちて小さくはねる → グレーに。盤面は横に2回ゆれる。 */
+.lives .lf.lose{animation:lfhop .6s cubic-bezier(.3,0,.4,1)}
+@keyframes lfhop{
+  0%{transform:translateY(0)}
+  30%{transform:translateY(-14px)}
+  70%{transform:translateY(6px)}
+  85%{transform:translateY(-3px)}
+  100%{transform:translateY(0)}}
+#board.ouch{animation:ouch .4s ease-in-out}
+@keyframes ouch{25%{transform:translateX(-6px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+/* 盤面の上に出す一言（.pop を流用）: <div class="pop bad">🐧 -1</div> */
+
+/* ---- エンドレスの結果画面（#over に .endless。.card を使い回す） ----
+   <div class="endr">
+     <p class="ereach"><b id="eN">23</b><span>面までいった！</span></p>
+     <p class="enew" id="eNew">自己ベスト更新！</p>   ← 更新しなかったら hidden にして代わりに <p class="ebest">自己ベスト 31面</p>
+   </div>
+   ボタン: #oNext を「もう一回」（大）、#oShare「LINEで自慢する」、#oRetry を「もどる」（小）。 */
+.endr{display:none}
+.over.endless .endr{display:block}
+.over.endless .st,.over.endless #opp,.over.endless .res{display:none}
+.over.endless .card h2{font:800 22px "M PLUS Rounded 1c",sans-serif;color:#3a6aa3}
+.ereach{display:flex;align-items:baseline;justify-content:center;gap:4px;margin:4px 0 6px!important}
+.ereach b{font:400 84px/1 "Lilita One";color:var(--b);text-shadow:0 5px 0 #155fc2;animation:pop .5s .2s cubic-bezier(.3,1.8,.5,1) backwards}
+.ereach span{font-weight:800;font-size:20px;color:#0b2d5c}
+.enew{display:inline-block;background:var(--r);color:#fff;font-weight:800;font-size:16px;border-radius:999px;padding:3px 16px;margin:0 0 14px!important;box-shadow:0 4px 0 #b8195a;animation:pop .45s .7s cubic-bezier(.3,1.8,.5,1) backwards}
+.enew[hidden]{display:none}
+.ebest{font-weight:800;color:#3a6aa3;margin:0 0 14px!important}
+.lives[hidden],#quit[hidden]{display:none}

@@ -60,7 +60,7 @@
     <!-- ステージの帯（盤面を覆わない）: 面番号・名前・最短手数。下にチュートリアルや海の注意 -->
     <div class="band" id="band">
       <div class="btop"><b class="bst" id="bSt">STAGE 1</b><span class="bname" id="bName"></span><span class="bbest" id="bBest" hidden></span>
-        <span class="bopt">最短<b id="bOpt">3</b>手</span></div>
+        <span class="bopt">最短<b id="bOpt">3</b>手</span><span class="lives" id="lives" hidden></span></div>
       <p class="brule" id="bRule"></p>
     </div>
     <div class="stage-area" id="area">
@@ -71,6 +71,7 @@
     <footer class="bar bottom">
       <button type="button" class="ghost" id="ud">戻す</button>
       <button type="button" class="ghost" id="rs">最初から</button>
+      <button type="button" class="ghost" id="quit" hidden>おわる</button>
       <button type="button" class="hintb" id="hb" aria-label="ヒント"><span class="hi">💡</span>ヒント<b class="hn" id="hn">3</b></button>
     </footer>
     <p class="hint" id="hint">ペンギンをスワイプ。タップすると矢印が出ます</p>
@@ -112,6 +113,10 @@
     <div class="card">
       <h2>HOME SWEET HOME!</h2>
       <div class="getb" id="getb" hidden><div class="gp"></div><p><b>マフラーをゲット！</b><small>着せかえでつけられるよ</small></p><button type="button" class="gget">つける</button></div>
+      <div class="endr">
+        <p class="ereach"><b id="eN">0</b><span>面までいった！</span></p>
+        <p class="enew" id="eNew" hidden>自己ベスト更新！</p><p class="ebest" id="eBest" hidden></p>
+      </div>
       <div class="st" id="ost"></div>
       <p id="opp"></p>
       <div class="allc">

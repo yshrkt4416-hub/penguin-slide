@@ -25,11 +25,17 @@ export function dailyStage(ymd) {
 }
 
 // エンドレス「どこまでもペンギン」: k 面目（0から）の盤面。だんだん難しく（2匹・4手 → 4匹・14手）。
+// どこまでもペンギン: 1面目から3匹・最短8手前後。5面ごとに一段むずかしく（上限 4匹・最短14手）。
+// 6面目からは海の面、11面目からは割れる氷の面がまざる。k は 0 はじまり。
 export function endlessParams(k) {
-  const pens = k < 4 ? 2 : k < 10 ? 3 : 4;
-  const min = pens === 4 ? Math.min(12, 9 + Math.floor((k - 10) / 4)) : 4 + Math.floor(k * 0.8);
-  const max = min + 2;
-  return { R: pens === 3 ? 7 : 6, C: 6, pens, min, max, sea: k >= 6 && k % 4 === 2 };
+  const tier = Math.floor(k / 5);
+  const pens = tier < 2 ? 3 : 4;
+  const min = Math.min(12, (pens === 3 ? 7 : 8) + tier), max = min + 2;
+  const sea = k >= 5 && k % 3 === 2;
+  const crack = k >= 10 && !sea && k % 3 === 0 ? 2 : 0;
+  // 割れる氷の面は探すのに時間がかかるので、最短は10手までにおさえる
+  const m = crack ? Math.min(min, 10) : min;
+  return { R: pens === 3 ? 7 : 6, C: 6, pens, min: m, max: m + 2, sea, crack };
 }
 export function endlessStage(k, seed) {
   const o = endlessParams(k);
