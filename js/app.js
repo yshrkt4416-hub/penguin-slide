@@ -305,8 +305,14 @@ $('ward').onclick = () => { save.wearNew = false; persist(); shopFrom = 'title';
 const mainClear = () => STAGES.filter(st => starsOf(st) > 0).length;
 const chapDone = c => { const ch = STAGES.slice((c - 1) * 10, c * 10); return ch.length === 10 && ch.every(st => starsOf(st)); };
 const ownCount = () => WEARS.filter(owns).length;
-// ヒントなしのクリア: 記録を始める前のクリアは、その面でヒントを使った記録がなければ数える
-const noHintCount = () => STAGES.filter(st => starsOf(st) && (save.nohint[st.id] || !save.hints?.[st.id])).length;
+// ヒントなしのクリアは save.nohint で数える。この版より前にクリアしていた面は分からないので、
+// 最初の1回だけ「クリア済みの面はヒントなし」として入れる（save.nohintMig）。
+const noHintCount = () => STAGES.filter(st => starsOf(st) && save.nohint[st.id]).length;
+function migrateNoHint() {
+  if (save.nohintMig) return;
+  for (const st of STAGES) if (starsOf(st)) save.nohint[st.id] = 1;
+  save.nohintMig = 1; persist();
+}
 const BADGES = [
   { id: 'first', name: 'はじめてのおかえり', how: '1面をクリア', icon: '🏠', tier: 'bronze', coin: 10, ok: () => mainClear() >= 1 },
   { id: 'nohint10', name: 'じぶんの力で', how: 'ヒントなしで10面クリア', icon: '💡', tier: 'bronze', coin: 20, ok: () => noHintCount() >= 10 },
@@ -324,7 +330,13 @@ const BADGES = [
 let toastQ = [], toasting = false;
 function checkBadges() {
   if (!STAGES.length) return;
-  for (const b of BADGES) if (!save.badges[b.id] && b.ok()) { save.badges[b.id] = 1; persist(); addCoins(b.coin); toastQ.push(b); }
+  migrateNoHint();
+  const got = BADGES.filter(b => !save.badges[b.id] && b.ok());
+  for (const b of got) { save.badges[b.id] = 1; addCoins(b.coin); }
+  if (got.length) persist();
+  // 3つ以上まとめて達成したときは1枚にまとめる（くわしくは一覧で）
+  if (got.length >= 3) toastQ.push({ icon: '🏅', tier: 'gold', name: `じっせき${got.length}こ達成！`, coin: got.reduce((a, b) => a + b.coin, 0) });
+  else toastQ.push(...got);
   nextToast();
 }
 function nextToast() {
