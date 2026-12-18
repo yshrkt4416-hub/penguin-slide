@@ -140,3 +140,83 @@ button.big{font:800 28px "M PLUS Rounded 1c",sans-serif;letter-spacing:4px;paddi
 .share{margin-top:14px;width:100%;background:var(--line);box-shadow:0 5px 0 #04913d}
 .share:active{box-shadow:0 2px 0 #04913d}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ==== デザイン係 v1（2026-12-18）: css/style.css の末尾にそのまま追記 ==== */
+
+/* ---- P2 ヒントボタン（下のボタン列の3つめ） ----
+   HTML: <button type="button" class="hintb" id="hb"><span class="hi">💡</span>ヒント<b class="hn" id="hn">3</b></button> */
+.bottom button{max-width:128px;padding:8px 10px}
+button.hintb{position:relative;background:var(--y);color:#0b2d5c;box-shadow:0 5px 0 #c48e00;gap:4px;display:flex;align-items:center;justify-content:center}
+button.hintb:active{box-shadow:0 2px 0 #c48e00}
+button.hintb .hi{font-size:17px;line-height:1}
+button.hintb .hn{position:absolute;top:-8px;right:-6px;min-width:24px;height:24px;border-radius:12px;background:#fff;color:var(--r);font:400 16px/24px "Lilita One";box-shadow:0 2px 0 rgba(11,45,92,.25)}
+button.hintb.zero{background:#a9c9e6;color:#5f7fa0;box-shadow:0 5px 0 #7da4c9}   /* 残り0（後で「広告を見て+1」に差し替える入口） */
+button.hintb.zero .hn{color:#7da4c9}
+
+/* ---- P2 ヒント表示: 動かすペンギン=.pg.hintme / 方向の矢印=.arw.hint ----
+   JS: board に .hinting、対象 .pg に .hintme、矢印に .hint と style="--dx:1;--dy:0"（右なら1,0 上なら0,-1） */
+.pg.hintme::before{content:"";position:absolute;inset:-6%;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.95) 0 45%,rgba(255,198,26,.55) 46% 62%,transparent 63%);z-index:-1;animation:hglow .8s ease-in-out infinite}
+.pg.hintme svg,.pg.hintme img{animation:hbob .8s ease-in-out infinite}
+@keyframes hglow{50%{transform:scale(1.18);opacity:.6}}
+@keyframes hbob{50%{transform:translateY(-7%)}}
+#board.hinting .arw.on:not(.hint){opacity:.3}
+.arw.hint{background:#14b85a;box-shadow:0 4px 0 #0a7d3b;width:calc(var(--cs)*.74);height:calc(var(--cs)*.74);margin:calc(var(--cs)*-.37) 0 0 calc(var(--cs)*-.37);animation:hnudge .7s ease-in-out infinite}
+.arw.hint svg path{fill:#fff}
+@keyframes hnudge{50%{transform:translate(calc(var(--dx,0)*7px),calc(var(--dy,0)*7px))}}
+.hintmsg{position:absolute;left:50%;bottom:-6px;transform:translate(-50%,100%);background:#fff;color:#0b2d5c;font-weight:800;font-size:13px;border-radius:999px;padding:4px 14px;box-shadow:0 4px 0 #0b3f7a;white-space:nowrap;z-index:9}
+
+/* ---- P4 指ガイド ----
+   JS: <div class="finger">A.finger()</div> を board に置き、ペンギン中心から --dx/--dy 方向へ 1.6 マス直線移動をループ。
+   位置は put() で指先=ペンギン中心。最初の操作で remove()。 */
+.finger{position:absolute;width:calc(var(--cs)*.8);height:calc(var(--cs)*.8);margin:calc(var(--cs)*-.08) 0 0 calc(var(--cs)*-.3);z-index:9;pointer-events:none;animation:fslide 1.6s cubic-bezier(.45,0,.3,1) infinite}
+.finger svg{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 0 rgba(11,45,92,.25))}
+@keyframes fslide{
+  0%{transform:translate(0,0) scale(1.15);opacity:0}
+  12%{transform:translate(0,0) scale(1);opacity:1}        /* 置く */
+  62%{transform:translate(calc(var(--dx,1)*var(--cs)*1.6),calc(var(--dy,0)*var(--cs)*1.6)) scale(1);opacity:1}  /* すべらせる */
+  80%,100%{transform:translate(calc(var(--dx,1)*var(--cs)*1.6),calc(var(--dy,0)*var(--cs)*1.6)) scale(1);opacity:0}}
+
+/* ---- P7 章ごとの背景（#app に data-ch="1|2|3"。選択画面は見ている章、ゲームはその面の章） ---- */
+#app{transition:background .4s}
+#app[data-ch="1"]{--sky:#5fd3ff;--sky2:#b8f0ff;--sea:#0a63c9}                 /* こおりのはら: 今の色 */
+#app[data-ch="2"]{--sky:#8f86ff;--sky2:#e3e0ff;--sea:#3c33a8}                 /* ゆきやま: すみれ色の空と夜の雪山 */
+#app[data-ch="3"]{--sky:#ff9e6e;--sky2:#ffe2bd;--sea:#0b3f9a}                 /* うみのきわ: 夕やけと深い海 */
+body:has(#app[data-ch="2"]){background:#3c33a8}body:has(#app[data-ch="3"]){background:#0b3f9a}
+#app[data-ch="2"] .logo,#app[data-ch="2"] .bar h2{text-shadow:0 6px 0 #5a4fd6}
+#app[data-ch="3"] .logo,#app[data-ch="3"] .bar h2{text-shadow:0 6px 0 #e0663a}
+#app[data-ch="2"] .tag,#app[data-ch="2"] .sname{color:#2a2380}
+#app[data-ch="3"] .tag,#app[data-ch="3"] .sname{color:#7a2d12}
+#app[data-ch="2"] .berg path:last-child{fill:#d9d5ff}
+#app[data-ch="3"] .berg path:last-child{fill:#ffd9c2}
+
+/* ---- P7 選択画面の章見出し（stages の grid 内に1行まるごと） ----
+   HTML: <h3 class="chap" data-ch="1"><b>1</b>こおりのはら<span>★ 12/30</span></h3> */
+.chap{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin:10px 0 -2px;padding:5px 6px;border-radius:999px;background:rgba(255,255,255,.88);font:800 17px "M PLUS Rounded 1c";color:#0b2d5c}
+.chap b{font:400 18px/30px "Lilita One";width:30px;height:30px;border-radius:50%;text-align:center;background:#0b3f7a;color:#fff}
+.chap span{margin-left:auto;font-size:13px;background:#eaf5ff;color:#0b2d5c;border-radius:999px;padding:1px 10px}
+.chap.lock{opacity:.6}
+
+/* ---- ステージボタンの状態をはっきり（30面になると見分けが大事） ---- */
+.stages button.clear{background:#fff}
+.stages button.cur{background:var(--y);box-shadow:0 5px 0 #c48e00;animation:bob 1.6s ease-in-out infinite}
+.stages button.lock{color:transparent}
+.stages button.lock span{display:none}
+.stages button.lock::before{content:"";position:absolute;width:22px;height:26px;background:#6f8fb0;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 26'%3E%3Cpath d='M5 11V7a6 6 0 0 1 12 0v4h1a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H4a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3zm3 0h6V7a3 3 0 0 0-6 0z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 26'%3E%3Cpath d='M5 11V7a6 6 0 0 1 12 0v4h1a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H4a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3zm3 0h6V7a3 3 0 0 0-6 0z'/%3E%3C/svg%3E") center/contain no-repeat}
+.stages{grid-auto-rows:max-content}
+.stages button{position:relative}
+
+/* ---- 小さい画面（幅375px未満: iPhone SE・小さめAndroid）でヘッダーと下ボタンが折り返さないように ---- */
+.bar h2{white-space:nowrap}
+.bottom button{white-space:nowrap}
+@media (max-width:374px){
+  #game .bar{gap:5px}
+  #game .bar .pill{padding:2px 6px;font-size:16px}
+  #game .bar .pill>small:first-child{display:none}          /* 「ST」「手数」「⏱」の見出しを消す */
+  .pill .of{font-size:0}.pill .of::before{content:"/";font:800 13px "M PLUS Rounded 1c";color:#3a6aa3}
+  .pill .of b{font-size:15px}
+  .pill.time{min-width:54px}
+  #game .bar button.sm{padding:4px 9px}
+  .bottom{gap:8px}
+  .bottom button{padding:8px 6px;font-size:14px}
+  button.hintb .hi{display:none}
+}

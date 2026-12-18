@@ -4,7 +4,7 @@ import * as Line from './line.js';
 import * as Snd from './audio.js';
 import * as Rank from './ranking.js';
 
-const VERSION = '0.2.1';
+const VERSION = '0.3.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const DEV = params.has('dev');
@@ -61,7 +61,7 @@ function drawSelect() {
   $('starTotal').textContent = `${total}/${STAGES.length * 3}`;
   $('stages').innerHTML = STAGES.map((st, i) => {
     const n = starsOf(st), open = unlocked(i);
-    const cls = !open ? 'lock' : !n ? 'cur' : '';
+    const cls = !open ? 'lock' : !n ? 'cur' : 'clear';
     return `<button type="button" class="${cls}" data-i="${i}" ${open ? '' : 'disabled'} aria-label="ステージ${i + 1}">
       ${open ? i + 1 : '🔒'}<span>${open && n ? '★'.repeat(n) + `<i>${'★'.repeat(3 - n)}</i>` : ''}</span></button>`;
   }).join('');
