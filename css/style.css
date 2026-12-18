@@ -748,3 +748,8 @@ button.xmasb.done small{background:#fff;color:#178a5e;box-shadow:0 2px 0 #0e5e3f
 .tgoal[hidden],.soff[hidden],.goal[hidden],.trow[hidden]{display:none}
 .bi b{text-wrap:balance}
 #badges[hidden]{display:none}
+/* ショップは画面ごとスクロール（ヒント券の行も一緒に流れる） */
+#shop{overflow-y:auto}
+#shop .items{flex:none;overflow:visible;padding-top:14px}
+/* ゲットの帯: 長い名前でも切れないように */
+.getb p{min-width:0}.getb p b{white-space:normal;line-height:1.25;font-size:15px}

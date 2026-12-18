@@ -357,7 +357,7 @@ function drawShop() {
     const btn = on ? `<button type="button" class="eq ghost" data-eq="${w.id}">はずす</button>`
       : have ? `<button type="button" class="eq" data-eq="${w.id}">つける</button>`
       : w.price ? `<button type="button" class="buy" data-buy="${w.id}"${can ? '' : ' disabled'}>${A.coin()}${w.price}</button>`
-      : `<p class="note">${w.how}${w.id === 'muffler' ? `<br><small>こおりのはら ★${chapStars(1)}/20</small>` : xmasOn() ? '<br><small>12/25まで</small>' : ''}</p>`;
+      : `<p class="note">${w.id === 'antlers' && !xmasOn() ? 'クリスマス限定' : w.how}${w.id === 'muffler' ? `<br><small>こおりのはら ★${chapStars(1)}/20</small>` : xmasOn() ? '<br><small>12/25まで</small>' : ''}</p>`;
     return `<div class="item ${cls}"><div class="ip">${penguinWith('b', w.id)}</div><b>${w.name}</b>${btn}</div>`;
   }).join('');
 }
