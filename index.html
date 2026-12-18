@@ -36,6 +36,7 @@
       <button type="button" class="daily" id="daily" hidden><b>きょうの1問</b></button>
       <button type="button" class="daily endless" id="endless" hidden><b>どこまでもペンギン</b></button>
       <button type="button" class="ghost pick" id="pick" hidden>ステージをえらぶ</button>
+      <button type="button" class="ghost pick" id="make" hidden>マップをつくって出題</button>
     </div>
     <button type="button" class="ghost sm wardb" id="ward" aria-label="着せかえ" hidden></button>
     <span class="cpill tcoin" id="tCoin" hidden></span>
@@ -97,6 +98,18 @@
     <div class="items" id="items"></div>
   </section>
 
+  <!-- マップをつくって出題（P27） -->
+  <section class="screen" id="editor" hidden>
+    <header class="bar"><button type="button" class="ghost sm" id="edBack">もどる</button><h2>つくる</h2>
+      <div class="edsz" role="group" id="edSz"><button type="button" data-n="6" aria-pressed="true">6×6</button><button type="button" data-n="7" aria-pressed="false">7×7</button></div></header>
+    <div class="edmine" id="edMine"></div>
+    <div class="stage-area" id="edArea"><div id="edBoard" class="wall"><div class="grid" id="edGrid"></div></div></div>
+    <p class="echk" id="eChk" hidden></p>
+    <div class="pal" id="pal"></div>
+    <label class="ednick">なまえ<input id="edName" maxlength="10" placeholder="ともだち" autocomplete="off"></label>
+    <div class="edact"><button type="button" class="ghost" id="edCheck">チェック</button><button type="button" id="edSend" disabled>出題する</button></div>
+  </section>
+
   <!-- じっせき（P18） -->
   <section class="screen" id="badges" hidden>
     <header class="bar"><button type="button" class="ghost sm" id="bdgBack">もどる</button><h2>じっせき</h2><div class="pill"><small>達成</small><span id="bdgN">0/12</span></div></header>
@@ -152,6 +165,7 @@
       </div>
       <div class="st" id="ost"></div>
       <p id="opp"></p>
+      <p class="more3" id="o3" hidden></p>
       <div class="allc">
         <div class="ahero" id="aHero"></div>
         <p class="atot"><small>あつめた★</small><b id="aTot">0</b><small id="aMax">/ 90</small></p>
