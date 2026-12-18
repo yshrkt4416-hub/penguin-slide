@@ -20,7 +20,12 @@ export const TILES = {
   x: { crack: 'z' }, z: { crack: '_' }, _: { hole: true },
   // 雪の結晶（クリスマスイベント）: 乗ると止まる
   '*': { stop: true },
+  // 矢印の氷（P43 第9章、データ係 engine-p43）: 乗るとその向きに曲がって滑り続ける。向きは固定。
+  //   曲がった先がすぐ岩・ペンギン・外枠なら矢印の上で止まる。1回の滑りで同じ矢印に2回乗る＝ループ → その手は動けない手（null）
+  '^': { arrow: [-1, 0] }, v: { arrow: [1, 0] }, '<': { arrow: [0, -1] }, '>': { arrow: [0, 1] },
 };
+export let LOOPS = 0; // ループで止めた手の数（CI の data/loopcheck.mjs 用）
+export const resetLoops = () => { LOOPS = 0; };
 // 魚 'f': 氷の上の魚。通ると取れる（止まらない）。ルールの上ではただの氷なので、load で '.' にして
 // 場所だけ s.fish に持つ（最短手数・★・ヒントの計算は魚を無視する）。
 
@@ -81,9 +86,10 @@ function grab(s, cells) {
 export function slide(s, id, dir) {
   const p = s.pens.find(q => q.id === id);
   if (!p || p.home || p.kid) return null;
-  const [dr, dc] = DIRS[dir];
+  let [dr, dc] = DIRS[dir];
   const cells = [];
   let r = p.r, j = p.j;
+  const seenArrow = new Set();
   for (;;) {
     const nr = r + dr, nj = j + dc;
     if (nr < 0 || nj < 0 || nr >= s.R || nj >= s.C) {
@@ -98,6 +104,10 @@ export function slide(s, id, dir) {
     if (ev === 'block') break;
     r = nr; j = nj; cells.push([r, j]);
     if (tile.nest === p.c || ev === 'stop' || tile.stop) break;
+    if (tile.arrow) {
+      const k = r + ',' + j; if (seenArrow.has(k)) { LOOPS++; return null; } // 同じ矢印に2回＝ループ
+      seenArrow.add(k); [dr, dc] = tile.arrow;
+    }
   }
   if (!cells.length) return null;
   const p0r = p.r, p0j = p.j;
@@ -135,7 +145,7 @@ const key = s => s.pens.map(p => p.r + ',' + p.j).join(';') + (s.dyn ? '|' + JSO
 
 // Shortest solution from state s0 (not mutated): [{id, dir}, ...] ([] if already won), or null if unsolvable / too big.
 export function solveState(s0, cap = 400000) {
-  const fastOk = !s0.pens.some(p => p.kid) && !s0.t.flat().some(ch => TILES[ch].onEnter) && !Object.keys(s0.extra || {}).length
+  const fastOk = !s0.pens.some(p => p.kid) && !s0.t.flat().some(ch => TILES[ch].onEnter || TILES[ch].arrow) && !Object.keys(s0.extra || {}).length
     && s0.R * s0.C <= 256 && s0.pens.length <= 4 && s0.t.flat().filter(ch => ch in LEVEL).length <= 12;
   if (fastOk) return fastSolve(s0, cap);
   const start = clone(s0);

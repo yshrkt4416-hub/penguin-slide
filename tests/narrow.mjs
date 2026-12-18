@@ -87,7 +87,7 @@ try {
     // 各章の最初の面と、いちばん大きい盤面
     const big = stages.map((s, i) => [s.map.length * s.map[0].length, i]).sort((a, b) => b[0] - a[0])[0][1];
     const tall = stages.map((s, i) => [s.map.length, i]).sort((a, b) => b[0] - a[0])[0][1];
-    for (const i of [...new Set([0, 10, 20, 30, 40, 50, 60, big, tall])].filter(i => i < stages.length)) {
+    for (const i of [...new Set([0, 10, 20, 30, 40, 50, 60, 70, 80, big, tall])].filter(i => i < stages.length)) {
       await page.evaluate(i => PS.start(i), i); await page.waitForTimeout(2700);
       await check(page, 'game', `game-${String(i + 1).padStart(2, '0')}`);
     }

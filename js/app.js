@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.36.0';
+const VERSION = '0.37.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -365,7 +365,7 @@ function endlessOver() {
 }
 
 // ---------- 章（10面ごと）と着せかえ ----------
-const CHAPTERS = ['こおりのはら', 'ゆきやま', 'うみのきわ', 'ひびわれこおり', 'さかなのうみ', 'こどもペンギン', 'ごちゃまぜ', 'おやこでつるつる'];
+const CHAPTERS = ['こおりのはら', 'ゆきやま', 'うみのきわ', 'ひびわれこおり', 'さかなのうみ', 'こどもペンギン', 'ごちゃまぜ', 'おやこでつるつる', 'くるくるこおり'];
 const chapOf = i => Math.min(CHAPTERS.length, Math.floor(i / 10) + 1);
 const setCh = n => { document.getElementById('app').dataset.ch = n; Snd.style(n); }; // 背景と BGM（P31）は章で変わる
 // P38 計測で使う面の呼び名（マップや名前は送らない）
@@ -804,9 +804,9 @@ function showIntro(st) {
   const ch = challengeFor(st);
   const kb = save.streak.best || 0;
   const iceTip = s.t.flat().some(t => t === 'x' || t === 'z') ? `🧊 ひびの氷は<wbr>2回通ると<wbr>穴になるよ<span class="cks">${[2, 1, 0].map(A.crack).join('')}</span>` : '';
-  const rule = ch ? `🏁 ともだちの記録 ${ch.m}手・${Rank.fmt(ch.t)} に挑戦！` : L >= 0 && st.id !== 'custom' && TUTORIAL[L] || (L === 50 || (st.id === 'custom' && s.pens.some(p => p.kid)) ? KID_TIP : '') || (L === 40 ? FISH_TIP : L === 60 ? MIX_TIP : L === 70 || L === 71 ? KID8_TIP[L - 70] : '') || iceTip || (s.t.flat().includes('*') ? '❄ 雪の結晶に乗ると止まるよ' : '') || (s.sea ? EDGE_TIP.sea : st.daily && kb > 1 ? `🔥 さいこう記録 ${kb}日連続` : st.endless ? endlessTip(st)  : '');
+  const rule = ch ? `🏁 ともだちの記録 ${ch.m}手・${Rank.fmt(ch.t)} に挑戦！` : L >= 0 && st.id !== 'custom' && TUTORIAL[L] || (L === 50 || (st.id === 'custom' && s.pens.some(p => p.kid)) ? KID_TIP : '') || (L === 40 ? FISH_TIP : L === 60 ? MIX_TIP : L === 70 || L === 71 ? KID8_TIP[L - 70] : L === 80 ? TURN_TIP() : '') || iceTip || (s.t.flat().includes('*') ? '❄ 雪の結晶に乗ると止まるよ' : '') || (s.sea ? EDGE_TIP.sea : st.daily && kb > 1 ? `🔥 さいこう記録 ${kb}日連続` : st.endless ? endlessTip(st)  : '');
   $('bRule').classList.remove('alert');
-  if (rule && (rule === iceTip || rule === MIX_TIP)) $('bRule').innerHTML = rule; else setJa($('bRule'), rule); // 氷の見本だけ絵を入れる
+  if (rule && (rule === iceTip || rule === MIX_TIP || (L === 80 && rule === TURN_TIP()))) $('bRule').innerHTML = rule; else setJa($('bRule'), rule); // 氷の見本だけ絵を入れる
   $('bRule').classList.toggle('sea', s.sea && rule === EDGE_TIP.sea);
   const band = $('band'); band.classList.remove('in'); void band.offsetWidth; band.classList.add('in');
   Snd.play('ready');
@@ -850,12 +850,13 @@ function start(i, stage) {
   $('over').hidden = true; $('over').classList.remove('endless');
   $('oRetry').textContent = 'もう一度'; $('oSel').hidden = false;
   $('lvn').textContent = st.id === 'custom' ? '?' : st.daily ? D.label(st.daily) : st.endless ? '∞' + st.endless : st.ev ? EV[st.ev].mark + st.evn : i + 1;
-  setJa($('hint'), s.sea ? 'ペンギンをスワイプ。🌊はしは海に注意' : 'ペンギンをスワイプ。タップすると矢印が出るよ');
+  setJa($('hint'), s.sea ? 'ペンギンをスワイプ。🌊はしは海に注意' : 'ペンギンをスワイプ。タップすると向きが出るよ');
   hideFinger();
   boardEl.classList.toggle('sea', s.sea);
   boardEl.classList.toggle('wall', !s.sea);
   grid.innerHTML = s.t.map(r => r.map(t => {
     const n = E.TILES[t].nest;
+    if (E.TILES[t].arrow) return `<div class="cell turn" data-dir="${t}">${A.turn(t)}</div>`; // P43 矢印の氷
     return `<div class="cell${t === '#' ? ' rock' : t === '*' ? ' flake' : ''}"${n ? ` data-c="${n}"` : ''}>${t === '#' ? '<i></i>' : n ? A.home(t) : t === '*' ? A.snow() : ''}</div>`;
   }).join('')).join('');
   fishAll = s.fish.map(f => [...f]);
@@ -913,6 +914,7 @@ function paintIce() {
 // 子ペンギン（第6章）: タップされたら親を小さく光らせて教える。クリアしたら親のおうちへぴょんと入る。
 const MIX_TIP = '🌀 ごちゃまぜ！<wbr><span class="nw">海・ひびの氷・</span><wbr><span class="nw">さかなが全部出るよ</span>'; // 第7章のはじめ（語の途中で折り返さないように HTML で）
 const FISH_TIP = '🐟 さかなの上をすべると取れるよ。ぜんぶ取るとコンプリート！'; // 第5章のはじめの面（並び順で出す）
+const TURN_TIP = () => `🔄 やじるしの氷にのると、<wbr>その向きに曲がるよ<span class="cks">${A.turn('^')}${A.turn('>')}</span>`; // P43 第9章の81面（企画係の文、デザイン v26）
 const KID8_TIP = ['🐧 こどももひびをふむよ。親子で通ると1回で穴に！', '🕳 こどもが穴に落ちたら元の場所にもどるよ']; // P37 第8章の71・72面（企画係で確定）
 const KID_TIP = 'こどもは親のうしろについてくるよ。ほかのペンギンにとって、こどもはカベになるよ。';
 function kidTap(k) {
@@ -1271,12 +1273,13 @@ async function go(id, dir) {
   hideFinger();
   const hinted = !!lastHint && lastHint.k === posKey(s) && lastHint.id === id && lastHint.dir === dir;
   clearHint();
-  const before = E.clone(s);
+  const before = E.clone(s), loops0 = E.LOOPS;
   const r = E.slide(s, id, dir);
   const e = els.get(id);
   const [dr, dc] = E.DIRS[dir];
   if (!r) {
     Snd.play('nope'); kidBlocks(id, dir);
+    if (E.LOOPS > loops0) grid.querySelectorAll('.cell.turn').forEach(c => { c.classList.remove('loop'); void c.offsetWidth; c.classList.add('loop'); setTimeout(() => c.classList.remove('loop'), 450); }); // P43 ぐるぐる回る手: 矢印をぷるっ
     e.animate([{ transform: 'none' }, { transform: `translate(${dc * 6}px,${dr * 6}px)` }, { transform: 'none' }], { duration: 160 });
     return;
   }
@@ -1285,6 +1288,7 @@ async function go(id, dir) {
   const pts = [pos(p0.r, p0.j), ...r.cells.map(c => pos(...c))];
   Snd.play('slide', r.cells.length + (r.fall ? 1 : 0));
   for (const [fr, fj] of r.fish || []) { const k = r.cells.findIndex(c => c[0] === fr && c[1] === fj); setTimeout(() => { gotFish(fr, fj); hud(); }, sp(70 * (k + 1))); }
+  r.cells.forEach(([cr, cj], k) => { if (E.TILES[before.t[cr][cj]]?.arrow) setTimeout(() => { const c = cellEl(cr, cj); c.classList.remove('hit'); void c.offsetWidth; c.classList.add('hit'); }, sp(70 * (k + 1))); }); // P43 曲がった矢印をぽんと
 
   if (r.fall) {
     hud(); // 手数は落ちた瞬間に増やして見せる（戻すがすぐ押せるので）

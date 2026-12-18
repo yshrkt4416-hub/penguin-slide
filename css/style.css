@@ -1227,3 +1227,23 @@ button.emb.course.new::after{content:"NEW";position:absolute;top:-8px;right:-6px
 .ecourse{display:inline-block;margin:0 0 2px!important;background:#19c2c9;color:#fff;font-weight:800;font-size:13px;border-radius:999px;padding:3px 12px;box-shadow:0 3px 0 #0e8f95}
 .ecourse[hidden]{display:none}
 /* ゲーム中の帯: コースのときは .bst を「COURSE n」にする（ENDLESS n の代わり）。CSS追加なし */
+/* ==== デザイン係 v26 P43 第9章「くるくるこおり」: style.css の末尾に追記 ==== */
+/* ---- 矢印の氷マス ---- */
+.cell.turn::before{display:none}                      /* ふつうの氷の下地は使わない（ひび・結晶と同じ） */
+.cell .trn{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+.cell.turn.hit .trn{animation:pop .3s cubic-bezier(.3,1.8,.5,1)}   /* 乗って曲がった瞬間（雪の結晶の .stop と同じ動き） */
+.cell.turn.loop .trn{animation:nope .3s}               /* ループで動けない手のとき（既存の nope） */
+/* ---- 背景 #app[data-ch="9"]: 深い青の夜空に、うすい同心円の渦（動かない） ---- */
+#app[data-ch="9"]{--sky:#1d4e89;--sky2:#a9dcff;--sea:#0d2f5e}
+body:has(#app[data-ch="9"]){background:#0d2f5e}
+#app[data-ch="9"] .logo,#app[data-ch="9"] .bar h2{text-shadow:0 6px 0 #0d2f5e}
+#app[data-ch="9"] .tag,#app[data-ch="9"] .sname{color:#fff}
+#app[data-ch="9"] .berg path:first-child{fill:#f0f8ff}#app[data-ch="9"] .berg path:last-child{fill:#c6e3fb}
+#app[data-ch="9"]::before{content:"";position:absolute;left:50%;top:30%;width:150vw;max-width:780px;aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;opacity:.16;border-radius:50%;
+  background:repeating-radial-gradient(circle at 50% 50%,#fff 0 3px,transparent 3px 46px)}
+#app[data-ch="9"]::after{content:"";position:absolute;left:0;right:0;top:0;height:42%;pointer-events:none;opacity:.55;
+  background:radial-gradient(circle,#fff 0 1.2px,transparent 2px) 0 0/51px 47px}
+#app[data-ch="9"] .screen{z-index:1}
+.ctab[data-ch="9"]{--c:#2f6fc2;--d:#0d2f5e}
+/* ---- 81面の帯: 「🔄 やじるしの氷にのると、その向きに曲がるよ」＋ 小さい矢印マス2つ ----
+   `🔄 やじるしの氷にのると、<wbr>その向きに曲がるよ<span class="cks">${A.turn('^')}${A.turn('>')}</span>`（.cks は v4 のまま） */
