@@ -8,7 +8,7 @@ import { OPERATOR, HOME_SHORTCUT } from './config.js';
 import * as M from './monetize.js';
 import { policyHTML } from './policy.js';
 
-const VERSION = '0.22.0';
+const VERSION = '0.23.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -82,6 +82,15 @@ function drawTitle() {
   $('pick').hidden = STAGES.length < 2 || !played;
   $('pick').classList.toggle('big', n < 0); // 全クリア後は「ステージをえらぶ」が主役
   const t = D.jstDate(), done = !!save.daily[t]?.stars, k = streakNow();
+  // P21 はじめての人は「あそぶ」だけ。3面クリアで「きょうの1問」が出る（出た日に1回だけお知らせ）
+  const dOpen = DEV || mainClear() >= 3 || Object.keys(save.daily).length > 0;
+  if (dOpen && !save.dailyOpen) { save.dailyOpen = 1; persist(); if (mainClear() >= 3 && played) toastQ.push({ icon: '📅', tier: 'silver', head: 'あたらしいモード', name: 'きょうの1問が遊べるようになったよ！' }); setTimeout(nextToast, 400); }
+  $('daily').hidden = !dOpen;
+  // P22 2回目からは進み具合を1行で
+  const fishN = Object.values(save.fish).reduce((a, x) => a + x, 0);
+  $('tprog').hidden = !played;
+  $('tprog').innerHTML = [`<span><small>ST</small>${n < 0 ? STAGES.length : n + 1}</span>`, `<span><i>★</i>${STAGES.reduce((a, x) => a + starsOf(x), 0)}</span>`,
+    fishN ? `<span><i>🐟</i>${fishN}</span>` : '', k ? `<span class="${done ? 'hot' : ''}"><i>🔥</i>${k}</span>` : ''].join('');
   $('daily').classList.toggle('done', done);
   $('daily').innerHTML = `${done ? '' : '<i class="dot" aria-label="未クリア"></i>'}<b>きょうの1問</b>${k ? `<span class="fire">🔥${k}日</span>` : ''}`;
   $('endless').hidden = !endlessOpen();
@@ -237,7 +246,7 @@ function endlessOver() {
   $('oShare').hidden = false; $('oShare').textContent = Line.canShare() ? 'LINEで自慢する' : '結果をシェア';
   const text = `🐧どこまでもペンギン ${got}面までいった！${best && got ? ' 自己ベスト更新！' : ''} 🏆さいこう${save.endless.best}面`;
   $('oShare').onclick = async () => {
-    const r = await Line.shareAnywhere(text, '');
+    const r = await Line.shareAnywhere(text, '', { image: 'endless', title: `どこまでもペンギン ${got}面までいった！`, sub: best && got ? '自己ベスト更新！' : `さいこう ${save.endless.best}面`, rows: [['きろく', `${got}面`], ['さいこう', `${save.endless.best}面`]] });
     if (r === 'copied') { const t = $('oShare').textContent; $('oShare').textContent = 'コピーしたよ！'; setTimeout(() => { $('oShare').textContent = t; }, 1500); }
   };
   o.hidden = false;
@@ -344,7 +353,7 @@ function nextToast() {
   const b = toastQ.shift(); toasting = true;
   const t = document.createElement('div');
   t.className = 'toast'; t.setAttribute('role', 'status');
-  t.innerHTML = `${A.badge(b.icon, b.tier)}<p><small>じっせき達成！</small><b></b></p><em>${A.coin()}+${b.coin}</em>`;
+  t.innerHTML = `${A.badge(b.icon, b.tier)}<p><small>${b.head || 'じっせき達成！'}</small><b></b></p>${b.coin ? `<em>${A.coin()}+${b.coin}</em>` : ''}`;
   t.querySelector('b').textContent = b.name;
   $('app').appendChild(t); Snd.play('best');
   setTimeout(() => { t.remove(); toasting = false; nextToast(); }, 3000);
@@ -467,10 +476,10 @@ function showIntro(st) {
   $('bBest').hidden = !b; $('bBest').textContent = b ? `最速 ${Rank.fmt(b)}` : '';
   const ch = challengeFor(st);
   const kb = save.streak.best || 0;
-  const iceTip = s.t.flat().some(t => t === 'x' || t === 'z') ? `🧊 ひびの氷は2回通ると穴になるよ<span class="cks">${[2, 1, 0].map(A.crack).join('')}</span>` : '';
+  const iceTip = s.t.flat().some(t => t === 'x' || t === 'z') ? `🧊 ひびの氷は<wbr>2回通ると<wbr>穴になるよ<span class="cks">${[2, 1, 0].map(A.crack).join('')}</span>` : '';
   const rule = ch ? `🏁 ともだちの記録 ${ch.m}手・${Rank.fmt(ch.t)} に挑戦！` : L >= 0 && st.id !== 'custom' && TUTORIAL[L] || (st.id === 's51' || (st.id === 'custom' && s.pens.some(p => p.kid)) ? KID_TIP : '') || iceTip || (s.t.flat().includes('*') ? '❄ 雪の結晶に乗ると止まるよ' : '') || (s.sea ? EDGE_TIP.sea : st.daily && kb > 1 ? `🔥 さいこう記録 ${kb}日連続` : st.endless ? (st.endless > 1 ? `いま ${st.endless - 1}面つづけてクリア・さいこう ${save.endless.best}面` : `どこまでつづけられるかな？${save.endless.best ? `さいこう ${save.endless.best}面` : ""}`) : '');
   $('bRule').classList.remove('alert');
-  if (rule && rule === iceTip) $('bRule').innerHTML = rule; else $('bRule').textContent = rule; // 氷の見本だけ絵を入れる
+  if (rule && rule === iceTip) $('bRule').innerHTML = rule; else setJa($('bRule'), rule); // 氷の見本だけ絵を入れる
   $('bRule').classList.toggle('sea', s.sea && rule === EDGE_TIP.sea);
   const band = $('band'); band.classList.remove('in'); void band.offsetWidth; band.classList.add('in');
   Snd.play('ready');
@@ -512,7 +521,7 @@ function start(i, stage) {
   $('over').hidden = true; $('over').classList.remove('endless');
   $('oRetry').textContent = 'もう一度'; $('oSel').hidden = false;
   $('lvn').textContent = st.id === 'custom' ? '?' : st.daily ? D.label(st.daily) : st.endless ? '∞' + st.endless : st.xmas ? '🎄' + st.xmas : i + 1;
-  $('hint').textContent = s.sea ? 'ペンギンをスワイプ。🌊はしは海に注意' : 'ペンギンをスワイプ。タップすると矢印が出ます';
+  setJa($('hint'), s.sea ? 'ペンギンをスワイプ。🌊はしは海に注意' : 'ペンギンをスワイプ。タップすると矢印が出ます');
   hideFinger();
   boardEl.classList.toggle('sea', s.sea);
   boardEl.classList.toggle('wall', !s.sea);
@@ -532,7 +541,7 @@ function start(i, stage) {
     boardEl.appendChild(e); els.set(p.id, e);
   }
   layout(); hud(); markHomes(); paintIce();
-  showIntro(st); drawLives();
+  showIntro(st); drawLives(); drawUndo();
 }
 
 function layout() {
@@ -566,23 +575,32 @@ function paintIce() {
     const c = cellEl(r, j), hp = String(HP[t]);
     if (c.dataset.hp === hp) return;
     const hit = c.dataset.hp != null;
-    if (hit && hp === '0' && !holeTold) { holeTold = true; $('bRule').classList.remove('sea'); $('bRule').classList.add('alert'); $('bRule').textContent = '🕳 穴になった！入ると落ちるよ'; $('band').animate([{ transform: 'scale(1.04)' }, { transform: 'none' }], { duration: 300 }); }
+    if (hit && hp === '0' && !holeTold) { holeTold = true; $('bRule').classList.remove('sea'); $('bRule').classList.add('alert'); setJa($('bRule'), '🕳 穴になった！入ると落ちるよ'); $('band').animate([{ transform: 'scale(1.04)' }, { transform: 'none' }], { duration: 300 }); }
     c.classList.add('crack'); c.dataset.hp = hp; c.innerHTML = A.crack(HP[t]);
     if (hit) { c.classList.remove('hit'); void c.offsetWidth; c.classList.add('hit'); }
   }));
 }
 // 子ペンギン（第6章）: タップされたら親を小さく光らせて教える。クリアしたら親のおうちへぴょんと入る。
-const KID_TIP = 'こどもは親のうしろについてくるよ。こどもはカベと同じ';
+const KID_TIP = 'こどもは親のうしろについてくるよ。ほかのペンギンにとって、こどもはカベになるよ。';
 function kidTap(k) {
   if (busy) return;
   const pe = els.get(k.kid), ke = els.get(k.id); if (!pe) return;
   pe.classList.add('parent'); setTimeout(() => pe.classList.remove('parent'), 2000);
   ke.classList.remove('nope'); void ke.offsetWidth; ke.classList.add('nope'); setTimeout(() => ke.classList.remove('nope'), 400);
-  boardEl.querySelector('.kidmsg')?.remove();
-  const m = document.createElement('div'); m.className = 'kidmsg'; m.textContent = '親を動かしてね';
-  const par = s.pens.find(p => p.id === k.kid); put(m, pos(par.r, par.j)); boardEl.appendChild(m);
-  setTimeout(() => m.remove(), 2000);
+  const par = s.pens.find(p => p.id === k.kid); kidSay('親を動かしてね', par);
   Snd.play('tap');
+}
+function kidSay(text, at) { // ペンギンの上に小さな吹き出し（1つだけ）
+  boardEl.querySelector('.kidmsg')?.remove();
+  const m = document.createElement('div'); m.className = 'kidmsg'; m.textContent = text;
+  put(m, pos(at.r, at.j)); boardEl.appendChild(m); setTimeout(() => m.remove(), 2000);
+}
+// 親が自分の子にぶつかって動けないとき: 子が首をふって「こどもがじゃま！」
+function kidBlocks(id, dir) {
+  const p = s.pens.find(q => q.id === id), [dr, dc] = E.DIRS[dir];
+  const k = s.pens.find(q => q.kid === id && q.r === p.r + dr && q.j === p.j + dc); if (!k) return;
+  const ke = els.get(k.id); ke.classList.remove('nope'); void ke.offsetWidth; ke.classList.add('nope'); setTimeout(() => ke.classList.remove('nope'), 400);
+  kidSay('こどもがじゃま！', k);
 }
 async function kidsHome() {
   const jobs = [];
@@ -633,7 +651,13 @@ $('rs').onclick = () => {
   const keep = elapsed(), was = keep > 0; start(L, L < 0 ? CUR : undefined); clock.acc = keep; if (was) startClock(); }; // 最初からでもタイムは続く
 // 動いている間（おうちに入る演出など）に押された「戻す」は、終わってからやる
 let undoQueued = false;
-$('ud').onclick = () => { if (busy) { if (hist.length) { undoQueued = true; queue = []; } return; } if (!hist.length) return; clearHint(); s = hist.pop(); sel = null; moveLog.pop(); Snd.play('undo'); place(); markHomes(); paintIce(); paintFish(); hud(); showArrows(); afterMove(); };
+const UNDO_ENDLESS = 3; // エンドレスの「戻す」は1面3回まで（ライフ制が効くように）
+const undoLeft = () => run && CUR?.endless ? Math.max(0, UNDO_ENDLESS - (run.undo?.[CUR.endless] || 0)) : Infinity;
+function drawUndo() { $('ud').textContent = undoLeft() === Infinity ? '戻す' : `戻す ${undoLeft()}`; }
+$('ud').onclick = () => { if (busy) { if (hist.length && undoLeft() > 0) { undoQueued = true; queue = []; } return; } if (!hist.length) return;
+  if (undoLeft() <= 0) { Snd.play('nope'); hintMsg('この面の「戻す」はもう使えないよ'); return; }
+  if (CUR?.endless) { run.undo = run.undo || {}; run.undo[CUR.endless] = (run.undo[CUR.endless] || 0) + 1; drawUndo(); }
+  clearHint(); s = hist.pop(); sel = null; moveLog.pop(); Snd.play('undo'); place(); markHomes(); paintIce(); paintFish(); hud(); showArrows(); afterMove(); };
 
 // ---------- ヒント「次の一手」 ----------
 // 回数の数え方はここ1か所。あとで「広告を見て+1」「ヒント券」に差し替えるときは Hints だけを変える。
@@ -664,9 +688,24 @@ function clearHint() {
   boardEl.querySelectorAll('.hintme,.hint').forEach(e => e.classList.remove('hintme', 'hint'));
   boardEl.querySelectorAll('.hintmsg').forEach(e => e.remove());
 }
+// P23 日本語の折り返し: 文節（単語）のあいだにだけ改行の候補を入れる（CSS は word-break:keep-all）。
+const SEG = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('ja', { granularity: 'word' }) : null;
+const esc = t => t.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function setJa(el, text) {
+  if (!SEG) { el.textContent = text; return; }
+  const parts = []; let cur = '';
+  for (const { segment, isWordLike } of SEG.segment(text)) {
+    // 助詞・記号などは前の語にくっつける
+    if (cur && /[！。、？]$/.test(cur) && !/^[！。、？）」]/.test(segment)) { parts.push(cur); cur = ''; }
+    if (cur && (isWordLike && /^[\p{Script=Han}\p{Script=Katakana}A-Za-z0-9🌊🧊❄🕳🏁🔥]/u.test(segment) || /^[「（]/.test(segment)) && !/[「（]$/.test(cur)) { parts.push(cur); cur = ''; }
+    cur += segment;
+  }
+  if (cur) parts.push(cur);
+  el.innerHTML = parts.map(esc).join('<wbr>');
+}
 function hintMsg(text) {
   boardEl.querySelectorAll('.hintmsg').forEach(e => e.remove());
-  const m = document.createElement('div'); m.className = 'hintmsg'; m.textContent = text; boardEl.appendChild(m);
+  const m = document.createElement('div'); m.className = 'hintmsg'; setJa(m, text); boardEl.appendChild(m);
 }
 // 探索は Worker で（使えない環境ではその場で計算）
 let worker = null, wn = 0;
@@ -739,7 +778,7 @@ function stuck() {
 }
 // 手数が最短+3を超えたら💡を軽く光らせ、裏で「まだ解けるか」を調べる
 function afterMove() {
-  const over = s.opt > 0 && s.moves > s.opt + 3 && !E.won(s);
+  const over = s.opt > 0 && s.moves > s.opt + (L >= 30 ? 1 : 3) && !E.won(s); // 第4章からは最短+1で💡を光らせる
   $('hb').classList.toggle('glow', over && Hints.left(CUR) > 0);
   if (over) { const k = posKey(s); ensurePlan().then(m => { if (m === null && posKey(s) === k && !busy) stuck(); }); }
 }
@@ -849,7 +888,7 @@ async function go(id, dir) {
   const e = els.get(id);
   const [dr, dc] = E.DIRS[dir];
   if (!r) {
-    Snd.play('nope');
+    Snd.play('nope'); kidBlocks(id, dir);
     e.animate([{ transform: 'none' }, { transform: `translate(${dc * 6}px,${dr * 6}px)` }, { transform: 'none' }], { duration: 160 });
     return;
   }
@@ -1033,11 +1072,18 @@ async function end() {
   const where = daily ? `きょうの1問(${D.label(st.daily)})` : `ステージ${L + 1}`;
   $('oShare').onclick = async () => {
     if (daily) {
-      const r = await Line.shareAnywhere(dailyShareText(st, n), shareQuery(st, s.moves, ms));
+      const marks = markLines(moveMarks()).split('\n');
+      const r = await Line.shareAnywhere(dailyShareText(st, n), shareQuery(st, s.moves, ms), {
+        image: 'daily', title: `きょうのペンギン ${D.label(st.daily)}`, sub: `${'⭐'.repeat(n)} ${s.moves}手（最短${s.opt}）${streakNow() ? ` 🔥${streakNow()}日` : ''}`,
+        rows: [['1手ずつ', marks.join('\n')], ['ヒント', `💡${hintCount}`]],
+      });
       if (r === 'copied') { $('oShare').textContent = 'コピーしたよ！'; setTimeout(() => { $('oShare').textContent = '結果をシェア（ネタバレなし）'; }, 1500); }
       return;
     }
-    Line.shareResult(`🐧 PENGUIN SLIDE! ${where}を${s.moves}手・${Rank.fmt(ms)}でクリア ${'★'.repeat(n)}${shareRank}\nこの記録に挑戦してね！`, custom ? '' : shareQuery(st, s.moves, ms));
+    Line.shareResult(`🐧 PENGUIN SLIDE! ${where}を${s.moves}手・${Rank.fmt(ms)}でクリア ${'★'.repeat(n)}${shareRank}\nこの記録に挑戦してね！`, custom ? '' : shareQuery(st, s.moves, ms), {
+      image: 'stage', title: `${where}を${s.moves}手でクリア！`, sub: `${'★'.repeat(n)}${'☆'.repeat(3 - n)}${shareRank}　この記録に挑戦してね！`,
+      rows: [['手数', `${s.moves}手（最短${s.opt}手）`], ['タイム', Rank.fmt(ms)]],
+    });
   };
   $('over').hidden = false;
   if (L === 2 && !custom && !daily) setTimeout(maybeAskHome, 1200);
@@ -1102,6 +1148,7 @@ Line.initLine().then(line => { $('ver').textContent = verText(line); });
   Snd.bgm(true);
   if (!save.first) { save.first = D.jstDate(); persist(); }
   applyWear(); setCh(save.lastCh || 1); drawTitleGoal(); drawCoins(); streakBrokeNotice();
+  if (!save.dailyOpen && (mainClear() >= 3 || Object.keys(save.daily).length)) { save.dailyOpen = 1; persist(); } // 前から遊んでいた人にはお知らせなしでそのまま出す
   drawTitle(); drawXmas(); if (xmasOn()) loadXmas().then(drawXmas);
   setTimeout(checkBadges, 600); // 前から遊んでいた人のじっせきも、ここでさかのぼって達成
   if (params.has('map')) start(0);
