@@ -1200,3 +1200,30 @@ button.sw[aria-checked="true"] i{transform:translateX(24px)}
 @media (max-width:374px){.srows li{padding-left:10px}.srows li>span{font-size:14px}.seg button{padding:2px 9px}}
 /* おしらせの帯が出ているときは、高さ660px以下でバージョン表記を消す（下の「じっせき」の列とかぶるため。テスト係 #41） */
 @media (max-height:660px){#title:has(.nband:not([hidden])) .ver{display:none}}
+/* ==== デザイン係 v24 P40 エンドレス「きょうのコース」: style.css の末尾に追記 ==== */
+/* 1) 入口: タイトルの「どこまでもペンギン」を押すと、2択のシート（既存 .over.homeask ＋ emode）
+   <div class="over homeask emode" id="eMode"><div class="card"><h2>どこまでもペンギン</h2>
+     <button type="button" class="emb course"><i>📅</i><span><b>きょうのコース</b><small>みんな同じ面・12/19</small></span><em>きょう 7面</em></button>
+     <button type="button" class="emb"><i>🎲</i><span><b>いつものランダム</b><small>毎回ちがう面</small></span><em>さいこう 23面</em></button>
+     <div class="row"><div class="sub"><button type="button" class="ghost">とじる</button></div></div></div></div>
+   ・em: コースは「きょう n面」（その日の自己ベスト）。まだ遊んでいない日は em を出さず .new を付けて「NEW」。ランダムは「さいこう n面」、0面なら em なし。 */
+.emode .card{width:min(92vw,360px)}
+.emode h2{margin-bottom:16px}
+button.emb{position:relative;width:100%;display:flex;align-items:center;gap:10px;text-align:left;margin:0 0 18px;padding:10px 12px;background:#fff;color:#0b2d5c;box-shadow:0 5px 0 #8cc9ec;min-height:64px}
+button.emb i{flex:none;width:40px;height:40px;border-radius:12px;background:#eef5fc;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:22px}
+button.emb span{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+button.emb b{font-size:16px;white-space:nowrap}
+button.emb small{font-size:12px;color:#3a6aa3;font-weight:800}
+button.emb em{position:absolute;top:-9px;right:10px;font-style:normal;font-weight:800;font-size:12px;line-height:1.2;background:#0b2d5c;color:#fff;border-radius:999px;padding:2px 9px;white-space:nowrap;box-shadow:0 2px 0 rgba(11,45,92,.25)}
+button.emb.course{background:#19c2c9;color:#fff;box-shadow:0 5px 0 #0e8f95}
+button.emb.course i{background:rgba(255,255,255,.25)}
+button.emb.course small{color:#e6fffd}
+button.emb.course em{background:#fff;color:#0e8f95;box-shadow:0 2px 0 #0e8f95}
+button.emb.course.new::after{content:"NEW";position:absolute;top:-8px;right:-6px;font-size:11px;color:#fff;background:#ff5d5d;border-radius:999px;padding:1px 7px;box-shadow:0 2px 0 #c43b3b}
+@media (max-width:374px){button.emb{gap:8px;padding:8px 10px}button.emb b{font-size:15px}}
+/* 2) 結果カード（#over.endless）: いちばん上に「きょうのコース 12/19」の札。ランダムのときは出さない
+   <p class="ecourse">📅 きょうのコース 12/19</p>  ← .ereach の直前
+   自己ベストの行は「きょうのさいこう n面」（コースはその日の記録）。シェアのタイトルは「きょうのコース n面までいった！」 */
+.ecourse{display:inline-block;margin:0 0 2px!important;background:#19c2c9;color:#fff;font-weight:800;font-size:13px;border-radius:999px;padding:3px 12px;box-shadow:0 3px 0 #0e8f95}
+.ecourse[hidden]{display:none}
+/* ゲーム中の帯: コースのときは .bst を「COURSE n」にする（ENDLESS n の代わり）。CSS追加なし */
