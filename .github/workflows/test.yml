@@ -25,6 +25,8 @@ jobs:
         run: node tools/stages.mjs --check
       - name: 別の素直なBFSで全面を解き直す
         run: node tests/bfs.mjs
+      - name: 矢印の氷のループ検査（P43、矢印のある面だけ）
+        run: node tests/data/loopcheck.mjs --repo .
 
   play:
     name: 通しプレイ ${{ matrix.shard }}/7
