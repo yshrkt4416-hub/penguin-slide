@@ -4,7 +4,7 @@ import * as Line from './line.js';
 import * as Snd from './audio.js';
 import * as Rank from './ranking.js';
 
-const VERSION = '0.4.0';
+const VERSION = '0.5.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const DEV = params.has('dev');
@@ -41,7 +41,7 @@ $('tSnd').onclick = $('gSnd').onclick = () => { Snd.unlock(); Snd.toggle(); sndL
 sndLabel();
 
 function show(name) {
-  if (name !== 'game') { stopClock(); hideIntro(true); }
+  if (name !== 'game') { stopClock(); hideFinger(); }
   Snd.duck(false);
   for (const s of ['title', 'select', 'game']) $(s).hidden = s !== name;
   $('over').hidden = true;
@@ -112,38 +112,40 @@ document.addEventListener('visibilitychange', () => {
   else if (pausedByHide) { pausedByHide = false; startClock(); }
 });
 
-// ---------- ステージ開始の表示 ----------
-let introTimer = 0;
-const EDGE_TIP = {
-  wall: 'まわりは雪のカベ。ペンギンはカベにぶつかって止まるよ',
-  sea: 'まわりは海！はしまで滑ると落ちちゃう（1手ムダに）',
-};
+// ---------- ステージの帯と、はじめての人向けの案内 ----------
+// 帯は盤面を覆わないので、表示中でもすぐ遊べる。タイマーは最初の1手から。
+const EDGE_TIP = { sea: '🌊 まわりは海！はしまで滑ると落ちるよ（1手ムダに）' };
+const TUTORIAL = [
+  'ペンギンをスワイプ！ぶつかるまで止まらないよ',
+  '同じ色のおうちでだけ止まるよ（ちがう色は通りぬける）',
+];
 function showIntro(st) {
-  $('iSt').textContent = st.id === 'custom' ? 'おためし' : `STAGE ${L + 1}`;
-  $('iName').textContent = st.name || '';
-  $('iOpt').textContent = s.opt > 0 ? s.opt : '?';
+  $('bSt').textContent = st.id === 'custom' ? 'おためし' : `STAGE ${L + 1}`;
+  $('bName').textContent = st.name || '';
+  $('bOpt').textContent = s.opt > 0 ? s.opt : '?';
   const b = save.best[st.id];
-  $('iBest').textContent = b ? `じぶんの最速 ${Rank.fmt(b)}` : '';
-  $('iEdge').textContent = s.sea ? '🌊 ' + EDGE_TIP.sea : '';
-  $('intro').hidden = false;
-  $('intro').classList.remove('out');
+  $('bBest').hidden = !b; $('bBest').textContent = b ? `最速 ${Rank.fmt(b)}` : '';
+  const rule = st.id !== 'custom' && TUTORIAL[L] || (s.sea ? EDGE_TIP.sea : '');
+  $('bRule').textContent = rule; $('bRule').classList.toggle('sea', s.sea && rule === EDGE_TIP.sea);
+  const band = $('band'); band.classList.remove('in'); void band.offsetWidth; band.classList.add('in');
   Snd.play('ready');
-  clearTimeout(introTimer);
-  introTimer = setTimeout(hideIntro, 2200);
+  setTimeout(pulseNests, 300);
+  if (L === 0 && !save.tut && st.id !== 'custom') showFinger();
+  if (s.pens.length >= 3 && Hints.left(st)) setTimeout(() => { if (STAGES[L] === st) ensurePlan(); }, 800); // 重い面は先に答えを用意しておく
 }
-function hideIntro(silent) {
-  clearTimeout(introTimer);
-  if ($('intro').hidden) return;
-  if (silent === true) { $('intro').hidden = true; return; }
-  $('intro').classList.add('out');
-  setTimeout(() => { $('intro').hidden = true; }, 220);
-  Snd.play('go');
-  startClock();
-  pulseNests();
-  if (s.pens.length >= 3 && Hints.left(STAGES[L])) setTimeout(() => ensurePlan(), 600); // 重い面は先に答えを用意しておく
+// 1面だけ: 正解の最初の1手を指アイコンで見せる。最初の操作で消える。
+let fingerEl = null;
+function showFinger() {
+  const m = E.solveState(s)?.[0];
+  if (!m) return;
+  const p = s.pens.find(q => q.id === m.id);
+  fingerEl = document.createElement('div');
+  fingerEl.className = 'finger'; fingerEl.innerHTML = A.finger();
+  fingerEl.style.setProperty('--dx', DIR_V[m.dir][0]); fingerEl.style.setProperty('--dy', DIR_V[m.dir][1]);
+  put(fingerEl, pos(p.r, p.j)); boardEl.appendChild(fingerEl);
 }
-// 開始表示はタッチを通す。盤面のどこかに触れたら消してスタート（ペンギンに触れたらそのままスワイプできる）
-$('area').addEventListener('pointerdown', () => { if (!$('intro').hidden) hideIntro(); }, true);
+function hideFinger() { fingerEl?.remove(); fingerEl = null; }
+$('area').addEventListener('pointerdown', hideFinger, true);
 
 // スタート直後に、各ペンギンと同じ色のおうちを一緒にぴょこっと動かして対応を見せる
 function pulseNests() {
@@ -161,8 +163,8 @@ function start(i) {
   resetClock();
   $('over').hidden = true;
   $('lvn').textContent = st.id === 'custom' ? '?' : i + 1;
-  $('sname').textContent = st.name || '';
-  $('hint').textContent = (s.sea ? '🌊 ' + EDGE_TIP.sea : '🧱 ' + EDGE_TIP.wall);
+  $('hint').textContent = s.sea ? 'ペンギンをスワイプ。🌊はしは海に注意' : 'ペンギンをスワイプ。タップすると矢印が出ます';
+  hideFinger();
   boardEl.classList.toggle('sea', s.sea);
   boardEl.classList.toggle('wall', !s.sea);
   grid.innerHTML = s.t.map(r => r.map(t => {
@@ -214,7 +216,7 @@ function hud() {
   const st = STAGES[L], left = st ? Hints.left(st) : 0;
   $('hn').textContent = left; $('hb').classList.toggle('zero', !left);
 }
-$('rs').onclick = () => { if (busy) return; const keep = elapsed(); start(L); hideIntro(true); clock.acc = keep; startClock(); }; // 最初からでもタイムは続く
+$('rs').onclick = () => { if (busy) return; const keep = elapsed(), was = keep > 0; start(L); clock.acc = keep; if (was) startClock(); }; // 最初からでもタイムは続く
 $('ud').onclick = () => { if (busy || !hist.length) return; clearHint(); s = hist.pop(); sel = null; Snd.play('undo'); place(); markHomes(); hud(); showArrows(); afterMove(); };
 
 // ---------- ヒント「次の一手」 ----------
@@ -271,7 +273,6 @@ function ensurePlan() {
 }
 async function showHint() {
   if (busy || E.won(s) || !$('over').hidden) return;
-  if (!$('intro').hidden) hideIntro();
   const st = STAGES[L];
   clearHint();
   if (!Hints.left(st)) { hintMsg('このステージのヒントは使い切ったよ'); return; }
@@ -293,8 +294,9 @@ async function showHint() {
 $('hb').onclick = showHint;
 // 今の盤面からはもう解けない: 「戻す」をぷるっと揺らして知らせる（ヒント回数は使わない）
 function stuck() {
-  hintMsg('もう解けないかも。「戻す」してみよう');
-  $('ud').animate([{ transform: 'none' }, { transform: 'translateX(-6px) rotate(-3deg)' }, { transform: 'translateX(6px) rotate(3deg)' }, { transform: 'translateX(-4px)' }, { transform: 'none' }], { duration: 450, iterations: 2 });
+  hintMsg('行き止まりかも。戻してみよう');
+  const u = $('ud'); u.classList.remove('nudge'); void u.offsetWidth; u.classList.add('nudge');
+  u.addEventListener('animationend', () => u.classList.remove('nudge'), { once: true });
 }
 // 手数が最短+3を超えたら💡を軽く光らせ、裏で「まだ解けるか」を調べる
 function afterMove() {
@@ -376,8 +378,9 @@ let queued = null;
 function flushQueue() { const q = queued; queued = null; if (q && !E.won(s)) go(q.id, q.dir); }
 async function go(id, dir) {
   if (busy) { queued = { id, dir }; return; }
-  if (!$('intro').hidden) hideIntro(); // 開始表示中に動かしたら、その場でスタート
-  if (!clock.on && !E.won(s)) startClock();
+  if (!clock.on && !E.won(s)) startClock(); // タイマーは最初の1手から
+  if (!save.tut && L === 0) { save.tut = 1; persist(); }
+  hideFinger();
   clearHint();
   const before = E.clone(s);
   const r = E.slide(s, id, dir);
@@ -460,11 +463,19 @@ async function end() {
   }
   const next = L < STAGES.length - 1;
   $('oNext').hidden = !next;
-  // 最終面: 全クリのお祝い
-  const total = STAGES.reduce((a, x) => a + starsOf(x), 0), all = STAGES.every(x => starsOf(x));
-  $('oAll').hidden = custom || next;
-  $('oAll').innerHTML = all ? `<b>🎉 全${STAGES.length}面クリア！</b><span>★ ${total}/${STAGES.length * 3}</span><small>新しい面は近日！</small>`
-    : `<b>さいごの面までとうちゃく！</b><span>★ ${total}/${STAGES.length * 3}</span><small>まだのこっている面があるよ</small>`;
+  // 全面クリアした瞬間（最終面のクリアで全部そろったとき）: お祝いカード
+  const total = STAGES.reduce((a, x) => a + starsOf(x), 0), all = !custom && !next && STAGES.every(x => starsOf(x));
+  $('over').classList.toggle('all', all);
+  $('over').querySelectorAll('.conf').forEach(c => c.remove());
+  $('over').querySelector('h2').textContent = all ? 'ALL CLEAR!' : 'HOME SWEET HOME!';
+  if (all) {
+    $('aHero').innerHTML = ['r', 'b', 'y', 'g'].map(c => `<div>${A.penguin(c)}</div>`).join('');
+    $('aTot').textContent = total; $('aMax').textContent = `/ ${STAGES.length * 3}`;
+    const cs = ['r', 'b', 'y', 'g'];
+    for (let k = 0; k < 12; k++) $('over').insertAdjacentHTML('beforeend', `<i class="conf" style="--x:${(k * 8.3 + 3) % 96}%;--d:${(k * .23) % 2.6}s">${A.markSvg(cs[k % 4])}</i>`);
+  }
+  $('oNext').hidden = !next && !all;
+  $('oNext').textContent = all ? '★をあつめなおす' : '次へ';
   $('oShare').hidden = !Line.canShare();
   const rk = $('oRank');
   rk.className = 'rrank'; rk.textContent = '';
@@ -487,7 +498,7 @@ async function end() {
   }
 }
 $('oRetry').onclick = () => start(L);
-$('oNext').onclick = () => start(L + 1);
+$('oNext').onclick = () => $('over').classList.contains('all') ? show('select') : start(L + 1);
 $('oSel').onclick = () => show(STAGES.length > 1 ? 'select' : 'title');
 
 // ---------- boot ----------

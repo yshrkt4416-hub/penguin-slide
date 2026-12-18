@@ -6,7 +6,7 @@ export const COL = { r: '#ff4f8b', b: '#2f8cff', y: '#ffc61a', g: '#ff7a2e' };
 export const DK = { r: '#c2195a', b: '#155fc2', y: '#d39a00', g: '#d0520f' };
 export const LT = { r: '#ffd3e3', b: '#cfe4ff', y: '#fff0b8', g: '#ffdcc6' };
 export const NAME = { r: 'ピンク', b: 'あお', y: 'きいろ', g: 'オレンジ' };
-export const ART = { penguin: null, home: null };
+export const ART = { penguin: null, home: null, finger: null };
 
 // 20x20 の枠に収まるマーク
 const MARK = {
@@ -52,3 +52,14 @@ export function home(c) {
 }
 
 export const arrow = deg => `<svg viewBox="0 0 24 24" style="transform:rotate(${deg}deg)"><path d="M12 3 L21 14 H15 V21 H9 V14 H3Z" fill="#0b2d5c"/></svg>`;
+
+// 指ガイド（デザイン係 v1。指先が左上 (30,8) 付近。Canva画像に替えるなら ART.finger にパス）
+export function finger() {
+  if (ART.finger) return `<img src="${ART.finger}" alt="" draggable="false">`;
+  return `<svg viewBox="0 0 100 100">
+  <path d="M30 8 C37 8 40 13 40 19 V46 C43 42 52 42 55 47 C59 43 67 44 69 50 C73 47 82 49 82 57 V72 C82 86 72 96 57 96 H48 C38 96 32 91 27 83 L14 62 C11 57 13 51 18 50 C22 49 25 51 27 55 L20 46 V19 C20 13 23 8 30 8Z" fill="#ffcfa8"/>
+  <path d="M82 57 V72 C82 86 72 96 57 96 H48 C60 92 70 84 70 70 V58 C73 54 79 53 82 57Z" fill="#f2a77a"/>
+  <path d="M40 46 V58 M55 47 V60 M69 50 V61" stroke="#f2a77a" stroke-width="4" stroke-linecap="round"/>
+  <path d="M33 26 C33 22 37 22 37 26" fill="#fff" opacity=".6"/>
+ </svg>`;
+}
