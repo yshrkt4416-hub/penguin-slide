@@ -248,7 +248,7 @@ function start(i, stage) {
   s = E.load(st);
   if (st.opt == null) st.opt = E.solve(st); // 開発中にoptを書いていないマップでも遊べるように
   s.opt = st.opt;
-  hist = []; sel = null; busy = false; queue = []; hintPlan = null; planning = null; clearHint(); $('hb').classList.remove('glow');
+  hist = []; sel = null; busy = false; queue = []; Hints.reset(); hintPlan = null; planning = null; clearHint(); $('hb').classList.remove('glow');
   resetClock();
   $('over').hidden = true;
   $('lvn').textContent = st.id === 'custom' ? '?' : st.daily ? D.label(st.daily) : i + 1;
@@ -311,18 +311,22 @@ $('ud').onclick = () => { if (busy || !hist.length) return; clearHint(); s = his
 
 // ---------- ヒント「次の一手」 ----------
 // 回数の数え方はここ1か所。あとで「広告を見て+1」「ヒント券」に差し替えるときは Hints だけを変える。
-// 1面3回までは無料。4回目からは「ヒント券」(save.tickets) を1枚使う。券は章クリアで+3、きょうの1問で+1。
+// 無料ヒントは「挑戦ごとに3回」（もう一度・最初から・次の面で3回に戻る）。きょうの1問だけは「その日の1問につき3回」で、日付キーで保存。
+// 4回目からは「ヒント券」(save.tickets) を1枚使う。券は章クリアで+3、きょうの1問で+1。
 const Hints = {
   PER_STAGE: 3,
-  free(st) { return Math.max(0, this.PER_STAGE - (save.hints[st.id] || 0)); },
+  used: 0, // 今の挑戦で使った無料ヒント（start() で 0 に戻す）
+  usedOf(st) { return st.daily ? (save.daily[st.daily]?.hints || 0) : this.used; },
+  free(st) { return Math.max(0, this.PER_STAGE - this.usedOf(st)); },
   left(st) { return this.free(st) + (save.tickets || 0); },
   use(st) {
-    if (this.free(st)) save.hints[st.id] = (save.hints[st.id] || 0) + 1;
+    if (this.free(st)) { if (st.daily) { const d = (save.daily[st.daily] ||= {}); d.hints = (d.hints || 0) + 1; } else this.used++; }
     else if (save.tickets > 0) save.tickets--;
     else return false;
-    if (st.id !== 'custom') persist();
+    persist();
     return true;
   },
+  reset() { this.used = 0; },
   addTickets(n) { save.tickets = (save.tickets || 0) + n; persist(); hud(); }, // 広告視聴・購入などで券を足す口
 };
 const DIR_MARK = { up: '↑', right: '→', down: '↓', left: '←' };
