@@ -24,6 +24,7 @@ export function penguin(c) {
   if (ART.penguin) return `<img src="${ART.penguin(c)}" alt="" draggable="false">`;
   return `<svg viewBox="0 0 100 100">
   <ellipse cx="50" cy="93" rx="26" ry="6" fill="rgba(10,60,120,.22)"/>
+  ${wearBack(WEAR.now)}
   <ellipse cx="36" cy="90" rx="9" ry="5" fill="#ffa21c"/><ellipse cx="64" cy="90" rx="9" ry="5" fill="#ffa21c"/>
   <path d="M50 10 C77 10 83 40 81 62 C79 84 66 92 50 92 C34 92 21 84 19 62 C17 40 23 10 50 10Z" fill="${COL[c]}"/>
   <path d="M50 10 C77 10 83 40 81 62 C79 84 66 92 50 92 C64 86 70 70 70 56 C70 34 64 18 50 10Z" fill="${DK[c]}"/>
@@ -80,8 +81,8 @@ const WEAR_SVG = {
 };
 export const wear = id => (id && WEAR_SVG[id]) || '';
 // 選択画面・タイトルの着せかえ見本アイコン: wearIcon('muffler')
-const WEAR_VB = { muffler: '14 38 72 46', hat: '18 -14 64 44', glasses: '22 18 56 32', ribbon: '42 -2 50 32' };
-export const wearIcon = id => `<svg viewBox="${WEAR_VB[id] || WEAR_VB.muffler}" class="wi">${wear(id)}</svg>`;
+const WEAR_VB = { muffler: '14 38 72 46', hat: '18 -14 64 44', glasses: '22 18 56 32', ribbon: '42 -2 50 32', santa: '16 -6 84 40', crown: '22 -6 56 32', phones: '6 4 88 54', cape: '4 38 92 62' };
+export const wearIcon = id => `<svg viewBox="${WEAR_VB[id] || WEAR_VB.muffler}" class="wi">${wearBack(id)}${wear(id)}</svg>`;
 
 // ==== デザイン係 v4: js/art.js に追記 ====
 // 割れる氷のマス。hp: 3=ふつう 2=ひび 1=割れそう 0=穴。線は使わず、ひびは細い塗りの形で描く。
@@ -156,3 +157,52 @@ Object.assign(WEAR_SVG, {
 });
 // 複数同時につけるなら: WEAR.now を配列にして  wear = ids => [].concat(ids || []).map(id => WEAR_SVG[id] || '').join('')
 // 重なりの順は muffler → glasses → hat → ribbon（帽子とリボンはどちらか1つ推奨）。
+
+// 絵があるかどうか（ショップは絵のある着せかえだけ並べる）
+export const hasWear = id => !!WEAR_SVG[id];
+// ==== デザイン係 v8: js/art.js に追記（v6 の後ろ） ====
+// 着せかえ4点。色ルール（ピンク・青・黄・オレンジ）を避け、サンタぼうしは濃いえんじ、おうかんは金＋ミントの宝石。
+Object.assign(WEAR_SVG, {
+  santa: `<g class="wear">
+    <path d="M25 23 C26 6 40 -4 56 -3 C70 -2 82 8 88 22 C82 18 74 16 68 18 C72 20 75 22 76 24 Q50 15 25 23Z" fill="#c8203a"/>
+    <path d="M56 -3 C70 -2 82 8 88 22 C82 18 74 16 68 18 C66 10 62 2 56 -3Z" fill="#9b1530"/>
+    <path d="M21 21 Q50 11 79 21 L80 29 Q50 19 20 29Z" fill="#fff"/>
+    <path d="M50 16 Q66 16 79 21 L80 29 Q66 23 50 22Z" fill="#dce9f5"/>
+    <circle cx="89" cy="24" r="7.5" fill="#fff"/><circle cx="91" cy="26" r="4" fill="#dce9f5"/>
+  </g>`,
+  crown: `<g class="wear">
+    <path d="M30 21 L28 3 L40 12 L50 -1 L60 12 L72 3 L70 21 Q50 16 30 21Z" fill="#ffd54a"/>
+    <path d="M50 -1 L60 12 L72 3 L70 21 Q60 18 52 18Z" fill="#f0b81e"/>
+    <path d="M30 16 Q50 11 70 16 L70 22 Q50 17 30 22Z" fill="#e0a400"/>
+    <circle cx="50" cy="15" r="3.4" fill="#2ed3b7"/><circle cx="38" cy="17" r="2.2" fill="#b06cf0"/><circle cx="62" cy="17" r="2.2" fill="#b06cf0"/>
+    <circle cx="28" cy="3" r="2.5" fill="#ffd54a"/><circle cx="50" cy="-1" r="2.8" fill="#ffd54a"/><circle cx="72" cy="3" r="2.5" fill="#f0b81e"/>
+  </g>`,
+  phones: `<g class="wear">
+    <path d="M18 38 C17 6 83 6 82 38 L76 38 C77 14 23 14 24 38Z" fill="#1d2b4f"/>
+    <rect x="11" y="31" width="15" height="22" rx="7" fill="#8a63e8"/><rect x="74" y="31" width="15" height="22" rx="7" fill="#6a45c8"/>
+    <rect x="15" y="35" width="7" height="14" rx="3.5" fill="#1d2b4f"/><rect x="78" y="35" width="7" height="14" rx="3.5" fill="#1d2b4f"/>
+  </g>`,
+  cape: `<g class="wear">
+    <path d="M22 44 L38 50 L31 58Z" fill="#5b3cc4"/><path d="M78 44 L62 50 L69 58Z" fill="#4a2fa8"/>
+    <circle cx="44" cy="51" r="3" fill="#ffd54a"/><circle cx="56" cy="51" r="3" fill="#ffd54a"/>
+    <path d="M44 51 H56" stroke="#ffd54a" stroke-width="2"/>
+  </g>`,
+});
+// マントは体の「うしろ」にも絵がある。penguin() の影の ellipse の直後に ${wearBack(WEAR.now)} を1行足す。
+const WEAR_BACK = {
+  cape: `<g class="wear">
+    <path d="M20 42 C8 58 6 82 12 96 L88 96 C94 82 92 58 80 42 Q50 52 20 42Z" fill="#5b3cc4"/>
+    <path d="M50 49 Q66 49 80 42 C92 58 94 82 88 96 L70 96 C78 80 78 60 50 49Z" fill="#4a2fa8"/>
+    <path d="M12 96 L20 86 L28 96Z M72 96 L80 86 L88 96Z" fill="#ffd54a"/>
+  </g>`,
+};
+export const wearBack = id => (id && WEAR_BACK[id]) || '';
+
+// --- ヒント券（ショップの交換行・持っている数の表示に） ---
+export const ticket = () => `<svg class="tk" viewBox="0 0 48 32">
+  <path d="M4 4 H44 V12 A4 4 0 0 0 44 20 V28 H4 V20 A4 4 0 0 0 4 12Z" fill="#e3dcff"/>
+  <path d="M30 4 H44 V12 A4 4 0 0 0 44 20 V28 H30Z" fill="#cfc3ff"/>
+  <path d="M17 8 C12 8 9 12 10 16 C10.5 18 12 19.5 13 21 V23 H21 V21 C22 19.5 23.5 18 24 16 C25 12 22 8 17 8Z" fill="#ffb000"/>
+  <rect x="13" y="24" width="8" height="3" rx="1.5" fill="#8a63e8"/>
+  <path d="M15 12 C15.5 10.5 17 10 18 10" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+ </svg>`;

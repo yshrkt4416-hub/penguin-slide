@@ -8,7 +8,7 @@ import { OPERATOR, HOME_SHORTCUT } from './config.js';
 import * as M from './monetize.js';
 import { policyHTML } from './policy.js';
 
-const VERSION = '0.18.0';
+const VERSION = '0.19.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -248,7 +248,13 @@ const WEARS = [
   { id: 'hat', name: 'ニットぼう', price: 30 },
   { id: 'ribbon', name: 'リボン', price: 50 },
   { id: 'glasses', name: 'まるめがね', price: 80 },
-];
+  { id: 'santa', name: 'サンタぼうし', price: 120 },
+  { id: 'cape', name: 'マント', price: 150 },
+  { id: 'phones', name: 'ヘッドホン', price: 180 },
+  { id: 'crown', name: 'おうかん', price: 200 },
+].filter(w => A.hasWear(w.id)); // 絵がまだない着せかえは出さない
+const TICKET_PRICE = 20, TICKET_DAY = 3; // ヒント券1枚 = さかなコイン20、交換は1日3枚まで（JST）
+const tkToday = () => save.tkx?.d === D.jstDate() ? save.tkx.n : 0;
 const owns = w => w.price ? !!save.own[w.id] : w.need();
 function applyWear() {
   const w = WEARS.find(x => x.id === save.wear);
@@ -272,6 +278,9 @@ $('ward').onclick = () => { save.wearNew = false; persist(); shopFrom = 'title';
 let pvColor = 'b';
 function drawShop() {
   $('pv').innerHTML = `<div>${A.penguin(pvColor)}</div><div class="pvc">${['r', 'b', 'y', 'g'].map(c => `<button type="button" data-c="${c}" style="background:${A.COL[c]}" aria-label="${A.NAME[c]}" aria-pressed="${c === pvColor}"></button>`).join('')}</div>`;
+  const full = tkToday() >= TICKET_DAY, tk = !full && coinsNow() >= TICKET_PRICE;
+  $('trow').className = 'trow' + (tk ? '' : ' lock');
+  $('trow').innerHTML = `<span class="ti">${A.ticket()}</span><p><b>ヒント券</b><small>もっている <em>${save.tickets || 0}</em>まい</small><small>1日${TICKET_DAY}まいまで</small></p><button type="button" class="buy" data-tk="1"${tk ? '' : ' disabled'}>${full ? 'きょうはここまで' : A.coin() + TICKET_PRICE}</button>`;
   $('items').innerHTML = WEARS.map(w => {
     const have = owns(w), on = A.WEAR.now === w.id, can = w.price && coinsNow() >= w.price;
     const cls = on ? 'on' : have ? 'own' : w.price && !can ? 'lock' : '';
@@ -286,6 +295,11 @@ $('shop').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   if (b.dataset.c) { pvColor = b.dataset.c; drawShop(); return; }
   if (b.dataset.eq) { toggleWear(b.dataset.eq); Snd.play('tap'); return; }
+  if (b.dataset.tk) {
+    if (tkToday() >= TICKET_DAY || !spendCoins(TICKET_PRICE)) return;
+    save.tkx = { d: D.jstDate(), n: tkToday() + 1 }; save.tickets = (save.tickets || 0) + 1; persist();
+    Snd.play('best'); drawShop(); $('trow').querySelector('em').classList.add('up'); return;
+  }
   if (b.dataset.buy) {
     const w = WEARS.find(x => x.id === b.dataset.buy);
     if (!w || save.own[w.id] || !spendCoins(w.price)) return;
@@ -321,7 +335,7 @@ function drawSelect() {
       ? `<h3 class="chap${open ? '' : ' lock'}" data-ch="${c}"><b>${c}</b>${CHAPTERS[c - 1]}<span>★ ${chapStars(c)}/${Math.min(10, STAGES.length - i) * 3}</span></h3>` : '';
     const chal = open && n > 0 && n < 3 ? ' chal' : '';
     return head + `<button type="button" class="${cls}${chal}" data-i="${i}" ${open ? '' : 'disabled'} aria-label="ステージ${i + 1}${chal ? '（★3にちょうせん）' : ''}">
-      ${open ? i + 1 : '🔒'}<span>${open && n ? '★'.repeat(n) + `<i>${'★'.repeat(3 - n)}</i>` : ''}</span></button>`;
+      ${open ? i + 1 : '🔒'}${open && save.fcomp[st.id] ? `<i class="fcm" aria-label="魚コンプリート">${A.fish()}</i>` : ''}<span>${open && n ? '★'.repeat(n) + `<i>${'★'.repeat(3 - n)}</i>` : ''}</span></button>`;
   }).join('');
 }
 $('stages').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) start(+b.dataset.i); };
@@ -411,7 +425,7 @@ function start(i, stage) {
   s = E.load(st);
   if (st.opt == null) st.opt = E.solve(st); // 開発中にoptを書いていないマップでも遊べるように
   s.opt = st.opt;
-  hist = []; sel = null; busy = false; queue = []; Hints.reset(); paidKey = null; holeTold = false; moveLog = []; hintCount = 0; lastHint = null; hintPlan = null; planning = null; clearHint(); $('hb').classList.remove('glow');
+  hist = []; sel = null; busy = false; queue = []; undoQueued = false; Hints.reset(); paidKey = null; holeTold = false; moveLog = []; hintCount = 0; lastHint = null; hintPlan = null; planning = null; clearHint(); $('hb').classList.remove('glow');
   resetClock();
   $('over').hidden = true; $('over').classList.remove('endless');
   $('oRetry').textContent = 'もう一度'; $('oSel').hidden = false;
@@ -511,7 +525,9 @@ $('rs').onclick = () => {
   if (busy) return;
   if (CUR?.endless && s.moves > 0) { if (loseLife()) return void setTimeout(endlessOver, 700); }
   const keep = elapsed(), was = keep > 0; start(L, L < 0 ? CUR : undefined); clock.acc = keep; if (was) startClock(); }; // 最初からでもタイムは続く
-$('ud').onclick = () => { if (busy || !hist.length) return; clearHint(); s = hist.pop(); sel = null; moveLog.pop(); Snd.play('undo'); place(); markHomes(); paintIce(); paintFish(); hud(); showArrows(); afterMove(); };
+// 動いている間（おうちに入る演出など）に押された「戻す」は、終わってからやる
+let undoQueued = false;
+$('ud').onclick = () => { if (busy) { if (hist.length) { undoQueued = true; queue = []; } return; } if (!hist.length) return; clearHint(); s = hist.pop(); sel = null; moveLog.pop(); Snd.play('undo'); place(); markHomes(); paintIce(); paintFish(); hud(); showArrows(); afterMove(); };
 
 // ---------- ヒント「次の一手」 ----------
 // 回数の数え方はここ1か所。あとで「広告を見て+1」「ヒント券」に差し替えるときは Hints だけを変える。
@@ -714,7 +730,7 @@ function dailyShareText(st, n) {
 // アニメ中に来た操作は順番にためておき（10手まで）、終わったらすぐ次を実行。ためている間は演出を短くする。
 let queue = [];
 const sp = ms => queue.length ? Math.round(ms * .4) : ms;
-function flushQueue() { const q = queue.shift(); if (q && !E.won(s)) go(q.id, q.dir); }
+function flushQueue() { if (undoQueued) { undoQueued = false; return $('ud').onclick(); } const q = queue.shift(); if (q && !E.won(s)) go(q.id, q.dir); }
 async function go(id, dir) {
   if (busy) { if (queue.length < 10) queue.push({ id, dir }); return; }
   if (!clock.on && !E.won(s)) startClock(); // タイマーは最初の1手から
@@ -731,7 +747,7 @@ async function go(id, dir) {
     e.animate([{ transform: 'none' }, { transform: `translate(${dc * 6}px,${dr * 6}px)` }, { transform: 'none' }], { duration: 160 });
     return;
   }
-  hist.push(before); moveLog.push({ fall: !!r.fall, hint: hinted }); busy = true; showArrows(); paintIce();
+  hist.push(before); $('ud').disabled = false; moveLog.push({ fall: !!r.fall, hint: hinted }); busy = true; showArrows(); paintIce();
   const p0 = before.pens.find(q => q.id === id);
   const pts = [pos(p0.r, p0.j), ...r.cells.map(c => pos(...c))];
   Snd.play('slide', r.cells.length + (r.fall ? 1 : 0));
@@ -954,7 +970,7 @@ Line.initLine().then(line => { $('ver').textContent = verText(line); });
   $('play').disabled = false;
   Snd.bgm(true);
   if (!save.first) { save.first = D.jstDate(); persist(); }
-  applyWear(); setCh(save.lastCh || 1); drawTitleGoal(); streakBrokeNotice();
+  applyWear(); setCh(save.lastCh || 1); drawTitleGoal(); drawCoins(); streakBrokeNotice();
   drawTitle();
   if (params.has('map')) start(0);
   else if (D.isYmd(params.get('daily')) && params.get('daily') <= D.jstDate()) { challenge = readChallenge(); startDaily(params.get('daily')); }
