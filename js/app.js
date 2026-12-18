@@ -4,7 +4,7 @@ import * as Line from './line.js';
 import * as Snd from './audio.js';
 import * as Rank from './ranking.js';
 
-const VERSION = '0.3.0';
+const VERSION = '0.5.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const DEV = params.has('dev');
@@ -12,8 +12,8 @@ const DEV = params.has('dev');
 // ---------- data ----------
 let STAGES = [];
 const SAVE_KEY = 'penguin-slide-save-v1';
-let save = { stars: {}, best: {} };
-try { save = { stars: {}, best: {}, ...JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') }; } catch (e) {}
+let save = { stars: {}, best: {}, hints: {} };
+try { save = { stars: {}, best: {}, hints: {}, ...JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') }; } catch (e) {}
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
 const starsOf = st => save.stars[st.id] || 0;
 // クリア済みの面、または1つ前をクリアした面が遊べる（面の並び替えで古いセーブのクリア済み面が鍵にならないように）
@@ -41,18 +41,30 @@ $('tSnd').onclick = $('gSnd').onclick = () => { Snd.unlock(); Snd.toggle(); sndL
 sndLabel();
 
 function show(name) {
-  if (name !== 'game') { stopClock(); hideIntro(true); }
+  if (name !== 'game') { stopClock(); hideFinger(); }
   Snd.duck(false);
   for (const s of ['title', 'select', 'game']) $(s).hidden = s !== name;
   $('over').hidden = true;
   if (name === 'select') drawSelect();
+  if (name === 'title') drawTitle();
 }
 
 $('hero').innerHTML = ['r', 'b', 'y', 'g'].map(c => `<div>${A.penguin(c)}</div>`).join('');
-$('play').onclick = () => {
-  const next = STAGES.findIndex(st => !starsOf(st));
-  STAGES.length === 1 ? start(0) : show('select');
-  if (next >= 0 && !DEV && STAGES.length > 1) $('stages').children[next]?.scrollIntoView({ block: 'nearest' });
+// タイトル: 未クリアの面があれば「つづきから STAGE n」で1タップでゲームへ。はじめての人は「あそぶ」で1面へ。
+const nextStage = () => STAGES.findIndex((st, i) => !starsOf(st) && unlocked(i));
+function drawTitle() {
+  if (!STAGES.length) return;
+  const n = nextStage(), played = STAGES.some(st => starsOf(st));
+  $('play').hidden = n < 0;
+  $('play').innerHTML = played ? `<small id="playSub">つづきから</small><span id="playMain">STAGE ${n + 1}</span>` : '<span id="playMain">あそぶ</span>';
+  $('pick').hidden = STAGES.length < 2 || !played;
+  $('pick').classList.toggle('big', n < 0); // 全クリア後は「ステージをえらぶ」が主役
+}
+$('play').onclick = () => { const n = nextStage(); n >= 0 ? start(n) : show('select'); };
+$('pick').onclick = () => {
+  show('select');
+  const n = nextStage();
+  if (n >= 0) $('stages').children[n]?.scrollIntoView({ block: 'nearest' });
 };
 $('selBack').onclick = () => show('title');
 $('gBack').onclick = () => { if (!busy) show(STAGES.length === 1 ? 'title' : 'select'); };
@@ -100,36 +112,40 @@ document.addEventListener('visibilitychange', () => {
   else if (pausedByHide) { pausedByHide = false; startClock(); }
 });
 
-// ---------- ステージ開始の表示 ----------
-let introTimer = 0;
-const EDGE_TIP = {
-  wall: 'まわりは雪のカベ。ペンギンはカベにぶつかって止まるよ',
-  sea: 'まわりは海！はしまで滑ると落ちちゃう（1手ムダに）',
-};
+// ---------- ステージの帯と、はじめての人向けの案内 ----------
+// 帯は盤面を覆わないので、表示中でもすぐ遊べる。タイマーは最初の1手から。
+const EDGE_TIP = { sea: '🌊 まわりは海！はしまで滑ると落ちるよ（1手ムダに）' };
+const TUTORIAL = [
+  'ペンギンをスワイプ！ぶつかるまで止まらないよ',
+  '同じ色のおうちでだけ止まるよ（ちがう色は通りぬける）',
+];
 function showIntro(st) {
-  $('iSt').textContent = st.id === 'custom' ? 'おためし' : `STAGE ${L + 1}`;
-  $('iName').textContent = st.name || '';
-  $('iOpt').textContent = s.opt > 0 ? s.opt : '?';
+  $('bSt').textContent = st.id === 'custom' ? 'おためし' : `STAGE ${L + 1}`;
+  $('bName').textContent = st.name || '';
+  $('bOpt').textContent = s.opt > 0 ? s.opt : '?';
   const b = save.best[st.id];
-  $('iBest').textContent = b ? `じぶんの最速 ${Rank.fmt(b)}` : '';
-  $('iEdge').textContent = s.sea ? '🌊 ' + EDGE_TIP.sea : '';
-  $('intro').hidden = false;
-  $('intro').classList.remove('out');
+  $('bBest').hidden = !b; $('bBest').textContent = b ? `最速 ${Rank.fmt(b)}` : '';
+  const rule = st.id !== 'custom' && TUTORIAL[L] || (s.sea ? EDGE_TIP.sea : '');
+  $('bRule').textContent = rule; $('bRule').classList.toggle('sea', s.sea && rule === EDGE_TIP.sea);
+  const band = $('band'); band.classList.remove('in'); void band.offsetWidth; band.classList.add('in');
   Snd.play('ready');
-  clearTimeout(introTimer);
-  introTimer = setTimeout(hideIntro, 2200);
+  setTimeout(pulseNests, 300);
+  if (L === 0 && !save.tut && st.id !== 'custom') showFinger();
+  if (s.pens.length >= 3 && Hints.left(st)) setTimeout(() => { if (STAGES[L] === st) ensurePlan(); }, 800); // 重い面は先に答えを用意しておく
 }
-function hideIntro(silent) {
-  clearTimeout(introTimer);
-  if ($('intro').hidden) return;
-  if (silent === true) { $('intro').hidden = true; return; }
-  $('intro').classList.add('out');
-  setTimeout(() => { $('intro').hidden = true; }, 220);
-  Snd.play('go');
-  startClock();
-  pulseNests();
+// 1面だけ: 正解の最初の1手を指アイコンで見せる。最初の操作で消える。
+let fingerEl = null;
+function showFinger() {
+  const m = E.solveState(s)?.[0];
+  if (!m) return;
+  const p = s.pens.find(q => q.id === m.id);
+  fingerEl = document.createElement('div');
+  fingerEl.className = 'finger'; fingerEl.innerHTML = A.finger();
+  fingerEl.style.setProperty('--dx', DIR_V[m.dir][0]); fingerEl.style.setProperty('--dy', DIR_V[m.dir][1]);
+  put(fingerEl, pos(p.r, p.j)); boardEl.appendChild(fingerEl);
 }
-$('intro').addEventListener('pointerdown', e => { e.preventDefault(); hideIntro(); });
+function hideFinger() { fingerEl?.remove(); fingerEl = null; }
+$('area').addEventListener('pointerdown', hideFinger, true);
 
 // スタート直後に、各ペンギンと同じ色のおうちを一緒にぴょこっと動かして対応を見せる
 function pulseNests() {
@@ -143,12 +159,12 @@ function start(i) {
   s = E.load(st);
   if (st.opt == null) st.opt = E.solve(st); // 開発中にoptを書いていないマップでも遊べるように
   s.opt = st.opt;
-  hist = []; sel = null; busy = false;
+  hist = []; sel = null; busy = false; queue = []; hintPlan = null; planning = null; clearHint(); $('hb').classList.remove('glow');
   resetClock();
   $('over').hidden = true;
   $('lvn').textContent = st.id === 'custom' ? '?' : i + 1;
-  $('sname').textContent = st.name || '';
-  $('hint').textContent = (s.sea ? '🌊 ' + EDGE_TIP.sea : '🧱 ' + EDGE_TIP.wall);
+  $('hint').textContent = s.sea ? 'ペンギンをスワイプ。🌊はしは海に注意' : 'ペンギンをスワイプ。タップすると矢印が出ます';
+  hideFinger();
   boardEl.classList.toggle('sea', s.sea);
   boardEl.classList.toggle('wall', !s.sea);
   grid.innerHTML = s.t.map(r => r.map(t => {
@@ -197,9 +213,97 @@ function hud() {
   $('op').textContent = s.opt > 0 ? s.opt : '-';
   $('mv').parentElement.classList.toggle('over', s.opt > 0 && s.moves > s.opt);
   $('ud').disabled = !hist.length;
+  const st = STAGES[L], left = st ? Hints.left(st) : 0;
+  $('hn').textContent = left; $('hb').classList.toggle('zero', !left);
 }
-$('rs').onclick = () => { if (busy) return; const keep = elapsed(); start(L); hideIntro(true); clock.acc = keep; startClock(); }; // 最初からでもタイムは続く
-$('ud').onclick = () => { if (busy || !hist.length) return; s = hist.pop(); sel = null; Snd.play('undo'); place(); markHomes(); hud(); showArrows(); };
+$('rs').onclick = () => { if (busy) return; const keep = elapsed(), was = keep > 0; start(L); clock.acc = keep; if (was) startClock(); }; // 最初からでもタイムは続く
+$('ud').onclick = () => { if (busy || !hist.length) return; clearHint(); s = hist.pop(); sel = null; Snd.play('undo'); place(); markHomes(); hud(); showArrows(); afterMove(); };
+
+// ---------- ヒント「次の一手」 ----------
+// 回数の数え方はここ1か所。あとで「広告を見て+1」「ヒント券」に差し替えるときは Hints だけを変える。
+const Hints = {
+  PER_STAGE: 3,
+  left(st) { return Math.max(0, this.PER_STAGE - (save.hints[st.id] || 0)); },
+  use(st) { if (!this.left(st)) return false; if (st.id !== 'custom') { save.hints[st.id] = (save.hints[st.id] || 0) + 1; persist(); } else this.custom = (this.custom || 0) + 1; return true; },
+  add(st, n = 1) { save.hints[st.id] = Math.max(0, (save.hints[st.id] || 0) - n); persist(); hud(); }, // 広告視聴などで回数を戻す口
+};
+const DIR_MARK = { up: '↑', right: '→', down: '↓', left: '←' };
+const DIR_V = { up: [0, -1], right: [1, 0], down: [0, 1], left: [-1, 0] };
+let hintPlan = null; // { at: 盤面のキー, moves: [...] } 前回の答えを使い回して2回目以降をすぐ出す
+const posKey = st => st.pens.map(p => p.r + ',' + p.j).join(';');
+function clearHint() {
+  boardEl.classList.remove('hinting');
+  boardEl.querySelectorAll('.hintme,.hint').forEach(e => e.classList.remove('hintme', 'hint'));
+  boardEl.querySelectorAll('.hintmsg').forEach(e => e.remove());
+}
+function hintMsg(text) {
+  boardEl.querySelectorAll('.hintmsg').forEach(e => e.remove());
+  const m = document.createElement('div'); m.className = 'hintmsg'; m.textContent = text; boardEl.appendChild(m);
+}
+// 探索は Worker で（使えない環境ではその場で計算）
+let worker = null, wn = 0;
+const waiting = new Map();
+try {
+  worker = new Worker(new URL('./solver-worker.js', import.meta.url), { type: 'module' });
+  worker.onmessage = e => { waiting.get(e.data.n)?.(e.data.path); waiting.delete(e.data.n); };
+  worker.onerror = () => { worker = null; waiting.forEach(f => f(undefined)); waiting.clear(); };
+} catch (e) { worker = null; }
+function solveAsync(state) {
+  const plain = { ...state, pens: state.pens.map(p => ({ ...p })) };
+  if (!worker) return Promise.resolve(E.solveState(state));
+  return new Promise(ok => { const n = ++wn; waiting.set(n, ok); worker.postMessage({ n, s: plain }); })
+    .then(path => path === undefined ? E.solveState(state) : path);
+}
+const planned = () => { const i = hintPlan ? hintPlan.keys.indexOf(posKey(s)) : -1; return i >= 0 ? hintPlan.moves[i] : undefined; };
+let planning = null;
+function ensurePlan() {
+  if (planned() !== undefined) return Promise.resolve(planned());
+  if (planning && planning.k === posKey(s)) return planning.p;
+  const k = posKey(s), from = E.clone(s);
+  const p = solveAsync(from).then(path => {
+    if (planning?.k === k) planning = null;
+    if (!path) return null;
+    const keys = [], t = E.clone(from);
+    for (const m of path) { keys.push(posKey(t)); E.slide(t, m.id, m.dir); }
+    hintPlan = { keys, moves: path };
+    return path[0] || null;
+  });
+  planning = { k, p };
+  return p;
+}
+async function showHint() {
+  if (busy || E.won(s) || !$('over').hidden) return;
+  const st = STAGES[L];
+  clearHint();
+  if (!Hints.left(st)) { hintMsg('このステージのヒントは使い切ったよ'); return; }
+  const k = posKey(s), stage = L;
+  $('hb').classList.add('thinking');
+  const m = await ensurePlan();
+  $('hb').classList.remove('thinking');
+  if (stage !== L || posKey(s) !== k || busy || !$('over').hidden) return; // 考えている間に動かした
+  if (!m) { stuck(); return; }
+  Hints.use(st); hud();
+  sel = m.id; showArrows();
+  const p = s.pens.find(q => q.id === m.id), a = arrows[m.dir];
+  boardEl.classList.add('hinting');
+  els.get(m.id).classList.add('hintme');
+  a.classList.add('hint'); a.style.setProperty('--dx', DIR_V[m.dir][0]); a.style.setProperty('--dy', DIR_V[m.dir][1]);
+  hintMsg(`${A.NAME[p.c]}を ${DIR_MARK[m.dir]} にすべらせよう`);
+  Snd.play('ready');
+}
+$('hb').onclick = showHint;
+// 今の盤面からはもう解けない: 「戻す」をぷるっと揺らして知らせる（ヒント回数は使わない）
+function stuck() {
+  hintMsg('行き止まりかも。戻してみよう');
+  const u = $('ud'); u.classList.remove('nudge'); void u.offsetWidth; u.classList.add('nudge');
+  u.addEventListener('animationend', () => u.classList.remove('nudge'), { once: true });
+}
+// 手数が最短+3を超えたら💡を軽く光らせ、裏で「まだ解けるか」を調べる
+function afterMove() {
+  const over = s.opt > 0 && s.moves > s.opt + 3 && !E.won(s);
+  $('hb').classList.toggle('glow', over && Hints.left(STAGES[L]) > 0);
+  if (over) { const k = posKey(s); ensurePlan().then(m => { if (m === null && posKey(s) === k && !busy) stuck(); }); }
+}
 
 function showArrows() {
   const p = sel && s.pens.find(q => q.id === sel);
@@ -219,7 +323,6 @@ function showArrows() {
 // swipe / tap
 let drag = null;
 function down(ev, id) {
-  if (busy) return;
   const p = s.pens.find(q => q.id === id);
   if (p.home) { els.get(id).animate([{ transform: 'none' }, { transform: 'rotate(-8deg)' }, { transform: 'rotate(8deg)' }, { transform: 'none' }], { duration: 300 }); return; }
   ev.preventDefault(); ev.stopPropagation();
@@ -238,7 +341,7 @@ addEventListener('pointerup', () => {
   if (!d.done) { sel = sel === d.id ? null : d.id; if (sel) Snd.play('tap'); showArrows(); }
 });
 addEventListener('pointercancel', () => { drag = null; });
-boardEl.addEventListener('pointerdown', e => { if (!e.target.closest('.pg,.arw')) { sel = null; showArrows(); } });
+boardEl.addEventListener('pointerdown', e => { if (!e.target.closest('.pg,.arw')) { sel = null; clearHint(); showArrows(); } });
 addEventListener('keydown', e => {
   const m = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.key];
   if (m && sel && !$('game').hidden) { e.preventDefault(); go(sel, m); }
@@ -270,10 +373,17 @@ function burst(p, c) {
   ring.animate([{ transform: 'translate(-50%,-50%) scale(.5)', opacity: 1 }, { transform: 'translate(-50%,-50%) scale(1.8)', opacity: 0 }], { duration: 550, easing: 'ease-out' }).finished.then(() => ring.remove());
 }
 
+// アニメ中に来た操作は1つだけ覚えておき、アニメが終わったらすぐ実行する（速いスワイプが消えないように）
+// アニメ中に来た操作は順番にためておき（10手まで）、終わったらすぐ次を実行。ためている間は演出を短くする。
+let queue = [];
+const sp = ms => queue.length ? Math.round(ms * .4) : ms;
+function flushQueue() { const q = queue.shift(); if (q && !E.won(s)) go(q.id, q.dir); }
 async function go(id, dir) {
-  if (busy) return;
-  if (!$('intro').hidden) hideIntro(); // 開始表示中に動かしたら、その場でスタート
-  if (!clock.on && !E.won(s)) startClock();
+  if (busy) { if (queue.length < 10) queue.push({ id, dir }); return; }
+  if (!clock.on && !E.won(s)) startClock(); // タイマーは最初の1手から
+  if (!save.tut && L === 0) { save.tut = 1; persist(); }
+  hideFinger();
+  clearHint();
   const before = E.clone(s);
   const r = E.slide(s, id, dir);
   const e = els.get(id);
@@ -292,21 +402,21 @@ async function go(id, dir) {
     // 海に落ちる: はしの外まで滑って沈み、元の場所に泳いで戻る（1手はカウント）
     const last = pts[pts.length - 1], off = { x: last.x + dc * cs * .9, y: last.y + dr * cs * .9 };
     await e.animate([...pts, off].map(p => ({ left: p.x + 'px', top: p.y + 'px' })),
-      { duration: 70 * (r.cells.length + 1) + 90, easing: 'cubic-bezier(.3,.1,.5,1)' }).finished;
+      { duration: sp(70 * (r.cells.length + 1) + 90), easing: 'cubic-bezier(.3,.1,.5,1)' }).finished;
     put(e, off);
     Snd.play('fall'); vib([30, 30, 60]);
-    await e.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(30%) scale(.3)', opacity: 0 }], { duration: 320, easing: 'ease-in', fill: 'forwards' }).finished;
+    await e.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(30%) scale(.3)', opacity: 0 }], { duration: sp(320), easing: 'ease-in', fill: 'forwards' }).finished;
     splash(off); pop('ドボン！', off, 'bad');
-    await wait(500);
+    await wait(sp(500));
     put(e, pts[0]);
-    await e.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: 'ease-out' }).finished;
+    await e.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1 }, { transform: 'none', opacity: 1 }], { duration: sp(300), easing: 'ease-out' }).finished;
     e.getAnimations().forEach(a => a.cancel());
-    busy = false; hud(); showArrows();
+    busy = false; hud(); showArrows(); afterMove(); flushQueue();
     return;
   }
 
   await e.animate(pts.map(p => ({ left: p.x + 'px', top: p.y + 'px' })),
-    { duration: 70 * r.cells.length + 90, easing: 'cubic-bezier(.3,.1,.5,1)' }).finished;
+    { duration: sp(70 * r.cells.length + 90), easing: 'cubic-bezier(.3,.1,.5,1)' }).finished;
   put(e, pts[pts.length - 1]);
   if (r.home) {
     const at = pts[pts.length - 1];
@@ -314,15 +424,15 @@ async function go(id, dir) {
     Snd.play('home'); vib(30);
     burst(at, p0.c); pop('おかえり！', at);
     await e.animate([{ transform: 'translateY(0) scale(1)' }, { transform: 'translateY(-28%) scale(1.15)' }, { transform: 'translateY(0) scale(.95,1.05)' }, { transform: 'none' }],
-      { duration: 420, easing: 'ease-out' }).finished;
+      { duration: sp(420), easing: 'ease-out' }).finished;
     sel = null;
   } else {
     Snd.play('bump'); vib(10);
     await e.animate([{ transform: 'none' }, { transform: `translate(${dc * 5}px,${dr * 5}px) scale(${dc ? .9 : 1.1},${dr ? .9 : 1.1})` }, { transform: 'none' }],
-      { duration: 180 }).finished;
+      { duration: sp(180) }).finished;
   }
   busy = false; hud(); showArrows();
-  if (E.won(s)) end();
+  if (E.won(s)) { queue = []; end(); } else { afterMove(); flushQueue(); }
 }
 
 function splash(p) {
@@ -341,7 +451,7 @@ async function end() {
   const st = STAGES[L];
   const n = s.opt > 0 ? E.stars(s.moves, s.opt) : 3;
   await wait(250);
-  $('ost').innerHTML = '<b>' + '★'.repeat(n) + '</b>' + '★'.repeat(3 - n);
+  $('ost').innerHTML = [0, 1, 2].map(k => `<i class="${k < n ? 'on' : ''}">★</i>`).join('');
   $('opp').textContent = s.moves <= s.opt ? `最短の ${s.moves}手でクリア！` : `${s.moves}手でクリア（最短は ${s.opt}手）`;
   $('oTime').textContent = Rank.fmt(ms);
   const custom = st.id === 'custom';
@@ -355,6 +465,19 @@ async function end() {
   }
   const next = L < STAGES.length - 1;
   $('oNext').hidden = !next;
+  // 全面クリアした瞬間（最終面のクリアで全部そろったとき）: お祝いカード
+  const total = STAGES.reduce((a, x) => a + starsOf(x), 0), all = !custom && !next && STAGES.every(x => starsOf(x));
+  $('over').classList.toggle('all', all);
+  $('over').querySelectorAll('.conf').forEach(c => c.remove());
+  $('over').querySelector('h2').textContent = all ? 'ALL CLEAR!' : 'HOME SWEET HOME!';
+  if (all) {
+    $('aHero').innerHTML = ['r', 'b', 'y', 'g'].map(c => `<div>${A.penguin(c)}</div>`).join('');
+    $('aTot').textContent = total; $('aMax').textContent = `/ ${STAGES.length * 3}`;
+    const cs = ['r', 'b', 'y', 'g'];
+    for (let k = 0; k < 12; k++) $('over').insertAdjacentHTML('beforeend', `<i class="conf" style="--x:${(k * 8.3 + 3) % 96}%;--d:${(k * .23) % 2.6}s">${A.markSvg(cs[k % 4])}</i>`);
+  }
+  $('oNext').hidden = !next && !all;
+  $('oNext').textContent = all ? '★をあつめなおす' : '次へ';
   $('oShare').hidden = !Line.canShare();
   const rk = $('oRank');
   rk.className = 'rrank'; rk.textContent = '';
@@ -377,7 +500,8 @@ async function end() {
   }
 }
 $('oRetry').onclick = () => start(L);
-$('oNext').onclick = () => start(L + 1);
+$('oNext').onclick = () => $('over').classList.contains('all') ? show('select') : start(L + 1);
+$('oSel').onclick = () => show(STAGES.length > 1 ? 'select' : 'title');
 
 // ---------- boot ----------
 // LIFF の読み込み（LINEのサーバー）を待たずに遊べるようにする。LIFF はシェアとバージョン表示にしか使わない。
@@ -390,6 +514,7 @@ Line.initLine().then(line => { $('ver').textContent = verText(line); });
   catch (e) { console.warn('[stages] load failed', e); $('play').textContent = '読み込みに失敗'; return; }
   $('play').disabled = false;
   Snd.bgm(true);
+  drawTitle();
   if (params.has('map')) start(0);
   window.PS = { E, STAGES, start, save, reset: () => { localStorage.removeItem(SAVE_KEY); location.reload(); } }; // コンソールからいじる用
 })();

@@ -24,7 +24,10 @@
     <div class="logo">PENGUIN<br>SLIDE!</div>
     <div class="hero" id="hero"></div>
     <p class="tag">ペンギンをすべらせて、おうちに帰そう</p>
-    <button type="button" class="big" id="play">あそぶ</button>
+    <div class="menu">
+      <button type="button" class="big go" id="play"><span id="playMain">あそぶ</span></button>
+      <button type="button" class="ghost pick" id="pick" hidden>ステージをえらぶ</button>
+    </div>
     <button type="button" class="ghost sm snd" id="tSnd" aria-label="音のオンオフ">🔊 音あり</button>
     <p class="ver" id="ver"></p>
   </section>
@@ -48,26 +51,21 @@
       <div class="pill time"><small>⏱</small><span id="tm">0.0</span></div>
       <button type="button" class="ghost sm snd" id="gSnd" aria-label="音のオンオフ">🔊</button>
     </header>
-    <p class="sname" id="sname"></p>
+    <!-- ステージの帯（盤面を覆わない）: 面番号・名前・最短手数。下にチュートリアルや海の注意 -->
+    <div class="band" id="band">
+      <div class="btop"><b class="bst" id="bSt">STAGE 1</b><span class="bname" id="bName"></span><span class="bbest" id="bBest" hidden></span>
+        <span class="bopt">最短<b id="bOpt">3</b>手</span></div>
+      <p class="brule" id="bRule"></p>
+    </div>
     <div class="stage-area" id="area">
       <div id="board">
         <div class="grid" id="grid"></div>
-      </div>
-      <!-- ステージ開始時の「最短○手」表示 -->
-      <div class="intro" id="intro" hidden>
-        <div class="icard">
-          <p class="ist" id="iSt">STAGE 1</p>
-          <p class="iname" id="iName"></p>
-          <p class="iopt"><small>最短</small><b id="iOpt">3</b><small>手</small></p>
-          <p class="igoal">★★★ は最短でクリア！</p>
-          <p class="ibest" id="iBest"></p>
-          <p class="iedge" id="iEdge"></p>
-        </div>
       </div>
     </div>
     <footer class="bar bottom">
       <button type="button" class="ghost" id="ud">戻す</button>
       <button type="button" class="ghost" id="rs">最初から</button>
+      <button type="button" class="hintb" id="hb" aria-label="ヒント"><span class="hi">💡</span>ヒント<b class="hn" id="hn">3</b></button>
     </footer>
     <p class="hint" id="hint">ペンギンをスワイプ。タップすると矢印が出ます</p>
   </section>
@@ -78,13 +76,21 @@
       <h2>HOME SWEET HOME!</h2>
       <div class="st" id="ost"></div>
       <p id="opp"></p>
+      <div class="allc">
+        <div class="ahero" id="aHero"></div>
+        <p class="atot"><small>あつめた★</small><b id="aTot">0</b><small id="aMax">/ 90</small></p>
+        <p class="asoon">新しい面は近日！</p>
+      </div>
       <div class="res">
         <p class="rtime"><small>クリアタイム</small><b id="oTime">0.0秒</b><span class="nb" id="oBest" hidden>自己ベスト！</span></p>
         <p class="rrank" id="oRank"></p>
       </div>
       <div class="row">
-        <button type="button" class="ghost" id="oRetry">もう一度</button>
         <button type="button" id="oNext">次へ</button>
+        <div class="sub">
+          <button type="button" class="ghost" id="oRetry">もう一度</button>
+          <button type="button" class="ghost" id="oSel">えらぶ</button>
+        </div>
       </div>
       <button type="button" class="share" id="oShare" hidden>LINEで自慢する</button>
     </div>
