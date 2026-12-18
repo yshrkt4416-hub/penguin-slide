@@ -798,3 +798,29 @@ body:has(#app[data-ch="6"]){background:#3a8f4a}
   .btop{flex-wrap:wrap}
   .bname{white-space:normal;overflow:visible;text-overflow:clip}
 }
+/* ==== デザイン係 v12: おうちの見た目。v11 の後ろに追記 ==== */
+/* ショップの「おうち」の段: 商品カード .item の .ip に A.homeSample(id) を入れる（4色の見本が2×2で出る）。
+   いつもの .item と同じ（on/own/lock）。見出しは <h3 class="shead">おうち</h3>（.items の中で1行まるごと）。 */
+.item .ip .hs{width:100%;height:100%}
+.shead{grid-column:1/-1;margin:6px 0 -4px;font:800 15px "M PLUS Rounded 1c";color:#0b2d5c;display:flex;align-items:center;gap:6px}
+.shead::after{content:"";flex:1;height:3px;border-radius:2px;background:rgba(11,45,92,.15)}
+/* 盤面のおうちの「帰ってきた」表示はそのまま使える（.pad の色が塗られる） */
+/* ==== デザイン係 v13: ショップの「こんしゅうの品」コーナー。v12 の後ろに追記 ==== */
+/* HTML（ショップの .items の前）:
+   <div class="weekly"><p class="whead"><b>こんしゅうの品</b><span class="wleft">のこり<em>3</em>日</span></p>
+     <div class="wrow">（.item を2つ。いつもの .item と同じ中身）</div></div>
+   のこり1日のときは .wleft に .last（赤くなって少し揺れる）。日数は月曜0:00 JST までの残り（当日を含めて切り上げ）。 */
+.weekly{margin:8px 2px 4px;border-radius:22px;padding:8px 10px 12px;background:linear-gradient(135deg,#d9fff8,#ece4ff);box-shadow:0 5px 0 #b9a8ff}
+.whead{display:flex;align-items:center;gap:8px;margin:0 2px 8px}
+.whead b{font-weight:800;font-size:16px;color:#4a2fa8;display:flex;align-items:center;gap:6px}
+.whead b::before{content:"";width:18px;height:18px;border-radius:5px;background:linear-gradient(135deg,#2ed3b7 50%,#8a63e8 50%);transform:rotate(45deg) scale(.8)}
+.wleft{margin-left:auto;background:#fff;border-radius:999px;padding:1px 10px;font-weight:800;font-size:12px;color:#4a2fa8}
+.wleft em{font:400 18px "Lilita One";font-style:normal;margin:0 2px;color:#8a63e8}
+.wleft.last{background:#ff5d5d;color:#fff;animation:wig .6s ease-in-out 2}.wleft.last em{color:#fff}
+.wrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.weekly .item{box-shadow:0 5px 0 #b9a8ff}
+.weekly .item::before{content:"NEW";position:absolute;top:-8px;right:-6px;font:400 12px/1 "Lilita One";color:#fff;background:#8a63e8;border-radius:999px;padding:4px 6px 3px;box-shadow:0 2px 0 #6a45c8}
+.weekly .item.got::before{content:"もってる";font:800 11px/1 "M PLUS Rounded 1c";background:#16a58d;box-shadow:0 2px 0 #0c7563}
+/* 週替わりの段は .items（グリッド）の先頭で1行まるごと */
+.items>.weekly{grid-column:1/-1}
+.item b{text-align:center;word-break:keep-all;overflow-wrap:anywhere}

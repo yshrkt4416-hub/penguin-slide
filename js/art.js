@@ -24,7 +24,7 @@ export function penguin(c) {
   if (ART.penguin) return `<img src="${ART.penguin(c)}" alt="" draggable="false">`;
   return `<svg viewBox="0 0 100 100">
   <ellipse cx="50" cy="93" rx="26" ry="6" fill="rgba(10,60,120,.22)"/>
-  ${wearBack(WEAR.now)}
+  ${wearBackAny(WEAR.now)}
   <ellipse cx="36" cy="90" rx="9" ry="5" fill="#ffa21c"/><ellipse cx="64" cy="90" rx="9" ry="5" fill="#ffa21c"/>
   <path d="M50 10 C77 10 83 40 81 62 C79 84 66 92 50 92 C34 92 21 84 19 62 C17 40 23 10 50 10Z" fill="${COL[c]}"/>
   <path d="M50 10 C77 10 83 40 81 62 C79 84 66 92 50 92 C64 86 70 70 70 56 C70 34 64 18 50 10Z" fill="${DK[c]}"/>
@@ -36,13 +36,14 @@ export function penguin(c) {
   <path d="M43 44 Q50 40 57 44 Q50 52 43 44Z" fill="#ffa21c"/>
   <ellipse cx="31" cy="46" rx="4.5" ry="2.6" fill="#ff8fb3" opacity=".8"/><ellipse cx="69" cy="46" rx="4.5" ry="2.6" fill="#ff8fb3" opacity=".8"/>
   ${mark(c, 50, 68, 22, COL[c])}
-  ${wear(WEAR.now)}
+  ${wearAny(WEAR.now)}
   <g class="heart"><circle cx="80" cy="18" r="13" fill="#fff"/><path d="M73 18 l5 5 l9 -10" fill="none" stroke="#14b85a" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></g>
  </svg>`;
 }
 
 // おうち = 床に描いた色つきマット＋小さなイグルー。上をほかの色のペンギンはすべって通れる。
 export function home(c) {
+  if (HOME.now && HOME_SVG[HOME.now]) return homeSkin(c, HOME.now); // おうちの見た目（v12）
   if (ART.home) return `<img class="home" src="${ART.home(c)}" alt="" draggable="false">`;
   return `<svg class="home" viewBox="0 0 100 100">
   <rect class="pad" x="5" y="5" width="90" height="90" rx="18" fill="${LT[c]}" stroke="${COL[c]}" stroke-width="5" stroke-dasharray="11 7"/>
@@ -81,7 +82,7 @@ const WEAR_SVG = {
 };
 export const wear = id => (id && WEAR_SVG[id]) || '';
 // 選択画面・タイトルの着せかえ見本アイコン: wearIcon('muffler')
-export const wearIcon = id => `<svg viewBox="${WEAR_VB[id] || '0 0 100 100'}" class="wi">${wearBack(id)}${wear(id)}</svg>`; // WEAR_VB はデザイン v9（下）
+export const wearIcon = id => `<svg viewBox="${WEAR_VB[String(id).split('@')[0]] || '0 0 100 100'}" class="wi">${wearBackAny(id)}${wearAny(id)}</svg>`; // WEAR_VB はデザイン v9（下）
 
 // ==== デザイン係 v4: js/art.js に追記 ====
 // 割れる氷のマス。hp: 3=ふつう 2=ひび 1=割れそう 0=穴。線は使わず、ひびは細い塗りの形で描く。
@@ -158,7 +159,7 @@ Object.assign(WEAR_SVG, {
 // 重なりの順は muffler → glasses → hat → ribbon（帽子とリボンはどちらか1つ推奨）。
 
 // 絵があるかどうか（ショップは絵のある着せかえだけ並べる）
-export const hasWear = id => !!WEAR_SVG[id];
+export const hasWear = id => !!WEAR_SVG[String(id).split('@')[0]];
 // ==== デザイン係 v8: js/art.js に追記（v6 の後ろ） ====
 // 着せかえ4点。色ルール（ピンク・青・黄・オレンジ）を避け、サンタぼうしは濃いえんじ、おうかんは金＋ミントの宝石。
 Object.assign(WEAR_SVG, {
@@ -246,3 +247,76 @@ export const WEAR_VB = {
   santa: '16 -12 84 46', crown: '22 -12 56 38', phones: '6 2 88 56', cape: '4 38 92 60', antlers: '14 -12 72 38',
 };
 // export const wearIcon = id => `<svg viewBox="${WEAR_VB[id] || '0 0 100 100'}" class="wi">${wearBack(id)}${wear(id)}</svg>`;
+// ==== デザイン係 v12: おうちの見た目（かまくら・ログハウス・おしろ）。js/art.js に追記 ====
+// 色ルールを守るため、どの見た目でも「色つきマット(.pad)」「下のマーク」「屋根や旗＝その色」は共通。建物の本体だけが変わる。
+//   使い方: home(c) の中を  if (HOME.now && HOME_SVG[HOME.now]) return homeSkin(c, HOME.now);  で分岐。
+export const HOME = { now: null };            // null | 'kamakura' | 'log' | 'castle'
+const HOME_SVG = {
+  // かまくら: 雪のドーム＋黒い入口、入口の上にその色の小さなのれん
+  kamakura: c => `
+  <path d="M18 64 C18 32 32 18 50 18 C68 18 82 32 82 64Z" fill="#fff"/>
+  <path d="M50 18 C68 18 82 32 82 64 H62 C70 50 66 28 50 18Z" fill="#dce9f5"/>
+  <path d="M38 64 C38 50 43 44 50 44 C57 44 62 50 62 64Z" fill="#1d2b4f"/>
+  <path d="M36 44 H64 V50 Q57 47 50 50 Q43 47 36 50Z" fill="${COL[c]}"/>
+  <path d="M24 34 C28 30 32 28 36 27" stroke="#dce9f5" stroke-width="4" stroke-linecap="round" fill="none"/>`,
+  // ログハウス: 茶色の丸太の壁＋屋根がその色＋窓
+  log: c => `
+  <path d="M24 40 H76 V64 H24Z" fill="#b5804a"/>
+  <path d="M24 46 H76 M24 52 H76 M24 58 H76" stroke="#8f5f30" stroke-width="2.5"/>
+  <path d="M60 40 H76 V64 H60Z" fill="#9a6a3c" opacity=".55"/>
+  <path d="M16 42 L50 18 L84 42 L78 45 L50 26 L22 45Z" fill="${COL[c]}"/>
+  <path d="M50 18 L84 42 L78 45 L50 26Z" fill="${DK[c]}"/>
+  <path d="M43 64 V52 H57 V64Z" fill="#5a3a1c"/>
+  <rect x="29" y="48" width="9" height="8" rx="1.5" fill="#fff5c9"/>`,
+  // おしろ: 白い壁と塔、とんがり屋根と旗がその色
+  castle: c => `
+  <path d="M20 40 H80 V64 H20Z" fill="#e6edf7"/>
+  <path d="M62 40 H80 V64 H62Z" fill="#cdd9ea"/>
+  <path d="M20 40 V34 H26 V40 H32 V34 H38 V40Z M62 40 V34 H68 V40 H74 V34 H80 V40Z" fill="#e6edf7"/>
+  <path d="M37 64 V28 H63 V64Z" fill="#fff"/><path d="M54 28 H63 V64 H54Z" fill="#e6edf7"/>
+  <path d="M33 30 L50 8 L67 30Z" fill="${COL[c]}"/><path d="M50 8 L67 30 H54Z" fill="${DK[c]}"/>
+  <path d="M50 8 V-1 L61 2.5 L50 6Z" fill="${COL[c]}"/>
+  <path d="M43 64 C43 54 46 50 50 50 C54 50 57 54 57 64Z" fill="${COL[c]}"/>
+  <rect x="47" y="35" width="6" height="8" rx="3" fill="#1d2b4f"/>
+  <rect x="25" y="46" width="5" height="7" rx="2.5" fill="#1d2b4f"/><rect x="70" y="46" width="5" height="7" rx="2.5" fill="#1d2b4f"/>`,
+};
+export function homeSkin(c, skin) {
+  return `<svg class="home" viewBox="0 0 100 100">
+  <rect class="pad" x="5" y="5" width="90" height="90" rx="18" fill="${LT[c]}" stroke="${COL[c]}" stroke-width="5" stroke-dasharray="11 7"/>
+  ${HOME_SVG[skin](c)}
+  ${mark(c, 50, 79, 22, COL[c])}
+ </svg>`;
+}
+// ショップの見本: 4色を2×2に並べた1枚  homeSample('castle')
+export const homeSample = skin => `<svg viewBox="0 0 200 200" class="hs">${['r', 'b', 'y', 'g'].map((c, i) =>
+  `<g transform="translate(${(i % 2) * 100} ${Math.floor(i / 2) * 100})">${homeSkin(c, skin).replace(/^<svg[^>]*>|<\/svg>\s*$/g, '')}</g>`).join('')}</svg>`;
+// ==== デザイン係 v13: 週替わりの着せかえ（P25）。js/art.js に追記（v12 の後ろ） ====
+// 既存8品を「色違い」にする。id は '<もとの品>@<色>'（例 'muffler@enji'）。色はペンギンの4色（ピンク・青・黄・オレンジ）とかぶらないものだけ。
+export const PAL = {
+  mint: ['#2ed3b7', '#16a58d', 'ミント'],   purple: ['#8a63e8', '#6a45c8', 'むらさき'], lav: ['#b06cf0', '#8a45d0', 'ラベンダー'],
+  enji: ['#c8203a', '#9b1530', 'えんじ'],   navy: ['#2b3a7a', '#1d2b4f', 'こん'],       brown: ['#9a6a3c', '#7a4f28', 'ちゃいろ'],
+  silver: ['#c9d3e0', '#9aa8bb', 'ぎん'],   lime: ['#8fd14f', '#5fa82a', 'わかくさ'],   green: ['#178a5e', '#0e5e3f', 'ふかみどり'],
+  ice: ['#eaf6ff', '#bcd6ec', 'こおり'],    wine: ['#7a2350', '#561639', 'ワイン'],     black: ['#3a3f4b', '#22262e', 'くろ'],
+};
+// 各品の「色を差し替える2色」（明・影）。めがねはフレーム1色、おうかんは金の3色を明・影・影に。
+const BASE = {
+  muffler: ['#2ed3b7', '#16a58d'], hat: ['#8a63e8', '#6a45c8'], glasses: ['#1d2b4f'], ribbon: ['#b06cf0', '#8a45d0'],
+  santa: ['#c8203a', '#9b1530'], cape: ['#5b3cc4', '#4a2fa8'], crown: ['#ffd54a', '#f0b81e', '#e0a400'], phones: ['#8a63e8', '#6a45c8'],
+};
+const tint = (svg, base, pal) => base.reduce((s, col, i) => s.split(col).join(pal[Math.min(i, 1)]), svg);
+// penguin() の中の wear()/wearBack() をこの2つに置きかえる（色なしの id はそのまま）
+export const wearAny = id => { if (!id) return ''; const [b, p] = id.split('@'); const s = wear(b); return p && PAL[p] && BASE[b] ? tint(s, BASE[b], PAL[p]) : s; };
+export const wearBackAny = id => { if (!id) return ''; const [b, p] = id.split('@'); const s = wearBack(b); return p && PAL[p] && BASE[b] ? tint(s, BASE[b], PAL[p]) : s; };
+export const wearName = (id, names) => { const [b, p] = id.split('@'); return (p && PAL[p] ? PAL[p][2] + 'の' : '') + (names[b] || b); };
+
+// 8週ぶん×2品。週の番号 = (2026-12-21(月) からの週数) % 8。月曜 0:00 JST に切り替え。
+export const WEEKLY = [
+  ['muffler@enji', 'hat@lime'],     // 1: えんじのマフラー / わかくさのニットぼう
+  ['glasses@brown', 'ribbon@mint'], // 2: ちゃいろのまるめがね（べっこう風）/ ミントのリボン
+  ['santa@green', 'cape@enji'],     // 3: ふかみどりのサンタぼうし / えんじのマント
+  ['crown@silver', 'phones@mint'],  // 4: ぎんのおうかん / ミントのヘッドホン
+  ['muffler@purple', 'hat@navy'],   // 5
+  ['glasses@wine', 'ribbon@enji'],  // 6
+  ['santa@navy', 'cape@green'],     // 7
+  ['crown@ice', 'phones@silver'],   // 8
+];

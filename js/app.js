@@ -8,7 +8,7 @@ import { OPERATOR, HOME_SHORTCUT } from './config.js';
 import * as M from './monetize.js';
 import { policyHTML } from './policy.js';
 
-const VERSION = '0.23.0';
+const VERSION = '0.24.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -291,9 +291,25 @@ const WEARS = [
 const TICKET_PRICE = 20, TICKET_DAY = 3; // ヒント券1枚 = さかなコイン20、交換は1日3枚まで（JST）
 const tkToday = () => save.tkx?.d === D.jstDate() ? save.tkx.n : 0;
 const owns = w => w.price ? !!save.own[w.id] : w.need();
+// P25 週替わりの色違い（id は '品@色'）。買ったものはずっと持てる。値段はもとの品で決まる
+const WPRICE = { muffler: 80, hat: 80, ribbon: 100, glasses: 120, santa: 130, cape: 130, phones: 130, crown: 150 };
+const WNAMES = Object.fromEntries(WEARS.map(w => [w.id, w.name]));
+const isVar = id => String(id).includes('@');
+const ownsId = id => isVar(id) ? !!save.own[id] : !!WEARS.find(w => w.id === id && owns(w));
+const wearLabel = id => isVar(id) ? A.wearName(id, WNAMES) : WEARS.find(w => w.id === id)?.name || '';
+const WEEK = 7 * 864e5, WEEK0 = Date.UTC(2026, 11, 20, 15); // 2026-12-21(月) 0:00 JST
+function weekNow(now = Date.now()) { // { n: 0..7, left: 月曜0:00 JST までの日数（当日を含めて切り上げ） }
+  // 12/21 より前は1週目、12/21(月) 0:00 から2週目…（毎週月曜に切り替え）
+  const k = Math.max(-1, Math.floor((now - WEEK0) / WEEK)), left = Math.ceil((WEEK0 + (k + 1) * WEEK - now) / 864e5);
+  const q = params.get('week'); // 開発用 ?dev=1&week=N（1〜8）
+  return { n: DEV && q ? ((+q - 1) % 8 + 8) % 8 : (k + 1) % 8, left };
+}
+// P24 おうちの見た目（色つきマット・マーク・屋根の色はどれも同じ）
+const HOMES = [{ id: 'kamakura', name: 'かまくら', price: 300 }, { id: 'log', name: 'ログハウス', price: 400 }, { id: 'castle', name: 'おしろ', price: 500 }];
+const applyHome = () => { A.HOME.now = save.home && save.own[save.home] ? save.home : null; };
 function applyWear() {
-  const w = WEARS.find(x => x.id === save.wear);
-  A.WEAR.now = w && owns(w) ? w.id : null;
+  applyHome();
+  A.WEAR.now = save.wear && ownsId(save.wear) ? save.wear : null;
   $('hero').innerHTML = ['r', 'b', 'y', 'g'].map(c => `<div>${A.penguin(c)}</div>`).join('');
 }
 const wearOk = () => WEARS[0].need();
@@ -313,7 +329,7 @@ $('ward').onclick = () => { save.wearNew = false; persist(); shopFrom = 'title';
 // 12個。条件はいまのセーブから計算するので、前から遊んでいた人もさかのぼって達成になる。達成でコイン＋トースト。
 const mainClear = () => STAGES.filter(st => starsOf(st) > 0).length;
 const chapDone = c => { const ch = STAGES.slice((c - 1) * 10, c * 10); return ch.length === 10 && ch.every(st => starsOf(st)); };
-const ownCount = () => WEARS.filter(owns).length;
+const ownCount = () => WEARS.filter(owns).length + Object.keys(save.own).filter(k => isVar(k) && save.own[k]).length;
 // ヒントなしのクリアは save.nohint で数える。この版より前にクリアしていた面は分からないので、
 // 最初の1回だけ「クリア済みの面はヒントなし」として入れる（save.nohintMig）。
 const noHintCount = () => STAGES.filter(st => starsOf(st) && save.nohint[st.id]).length;
@@ -372,31 +388,42 @@ function drawShop() {
   const full = tkToday() >= TICKET_DAY, tk = !full && coinsNow() >= TICKET_PRICE;
   $('trow').className = 'trow' + (tk ? '' : ' lock');
   $('trow').innerHTML = `<span class="ti">${A.ticket()}</span><p><b>ヒント券</b><small>もっている <em>${save.tickets || 0}</em>まい</small><small>1日${TICKET_DAY}まいまで</small></p><button type="button" class="buy" data-tk="1"${tk ? '' : ' disabled'}>${full ? 'きょうはここまで' : A.coin() + TICKET_PRICE}</button>`;
-  $('items').innerHTML = WEARS.map(w => {
-    const have = owns(w), on = A.WEAR.now === w.id, can = w.price && coinsNow() >= w.price;
+  const card = (w, pic, kind = 'buy') => { // kind: buy=着せかえ / home=おうち
+    const have = kind === 'home' ? !!save.own[w.id] : w.price ? !!save.own[w.id] : w.need();
+    const on = kind === 'home' ? A.HOME.now === w.id : A.WEAR.now === w.id, can = w.price && coinsNow() >= w.price;
     const cls = on ? 'on' : have ? 'own' : w.price && !can ? 'lock' : '';
-    const btn = on ? `<button type="button" class="eq ghost" data-eq="${w.id}">はずす</button>`
-      : have ? `<button type="button" class="eq" data-eq="${w.id}">つける</button>`
+    const eq = kind === 'home' ? 'data-home' : 'data-eq';
+    const btn = on ? `<button type="button" class="eq ghost" ${eq}="${w.id}">はずす</button>`
+      : have ? `<button type="button" class="eq" ${eq}="${w.id}">つける</button>`
       : w.price ? `<button type="button" class="buy" data-buy="${w.id}"${can ? '' : ' disabled'}>${A.coin()}${w.price}</button>`
       : `<p class="note">${w.id === 'antlers' && !xmasOn() ? 'クリスマス限定' : w.how}${w.id === 'muffler' ? `<br><small>こおりのはら ★${chapStars(1)}/20</small>` : xmasOn() ? '<br><small>12/25まで</small>' : ''}</p>`;
-    return `<div class="item ${cls}"><div class="ip">${penguinWith('b', w.id)}</div><b>${w.name}</b>${btn}</div>`;
-  }).join('');
+    return `<div class="item ${cls}${have ? ' got' : ''}"><div class="ip">${pic}</div><b>${w.name.replace("の", "の<wbr>")}</b>${btn}</div>`;
+  };
+  const wk = weekNow(), weekIds = A.WEEKLY[wk.n].filter(id => A.hasWear(id));
+  const vcard = id => card({ id, name: wearLabel(id), price: WPRICE[id.split('@')[0]] }, penguinWith('b', id));
+  const weekly = weekIds.length ? `<div class="weekly"><p class="whead"><b>こんしゅうの品</b><span class="wleft${wk.left <= 1 ? ' last' : ''}">のこり<em>${wk.left}</em>日</span></p><div class="wrow">${weekIds.map(vcard).join('')}</div></div>` : '';
+  const pastVars = Object.keys(save.own).filter(k => isVar(k) && save.own[k] && !weekIds.includes(k) && A.hasWear(k)); // 前の週に買った色違い
+  $('items').innerHTML = weekly
+    + WEARS.map(w => card(w, penguinWith('b', w.id))).join('') + pastVars.map(vcard).join('')
+    + `<h3 class="shead">おうち</h3>` + HOMES.map(h => card(h, A.homeSample(h.id), 'home')).join('');
 }
 $('shop').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   if (b.dataset.c) { pvColor = b.dataset.c; drawShop(); return; }
   if (b.dataset.eq) { toggleWear(b.dataset.eq); Snd.play('tap'); return; }
+  if (b.dataset.home) { save.home = A.HOME.now === b.dataset.home ? null : b.dataset.home; persist(); applyHome(); Snd.play('tap'); drawShop(); return; }
   if (b.dataset.tk) {
     if (tkToday() >= TICKET_DAY || !spendCoins(TICKET_PRICE)) return;
     save.tkx = { d: D.jstDate(), n: tkToday() + 1 }; save.tickets = (save.tickets || 0) + 1; persist();
     Snd.play('best'); drawShop(); $('trow').querySelector('em').classList.add('up'); return;
   }
   if (b.dataset.buy) {
-    const w = WEARS.find(x => x.id === b.dataset.buy);
-    if (!w || save.own[w.id] || !spendCoins(w.price)) return;
-    save.own[w.id] = 1; persist(); setTimeout(checkBadges, 300);
+    const id = b.dataset.buy, h = HOMES.find(x => x.id === id);
+    const price = h ? h.price : isVar(id) ? (A.WEEKLY[weekNow().n].includes(id) ? WPRICE[id.split('@')[0]] : 0) : WEARS.find(x => x.id === id)?.price;
+    if (!price || save.own[id] || !spendCoins(price)) return;
+    save.own[id] = 1; persist(); setTimeout(checkBadges, 300);
     Snd.play('best'); vib(30);
-    toggleWear(w.id); // 買ったらそのままつける
+    if (h) { save.home = id; persist(); applyHome(); drawShop(); } else toggleWear(id); // 買ったらそのままつける
   }
 });
 $('shopBack').onclick = () => show(shopFrom);
@@ -405,7 +432,7 @@ let shopFrom = 'title';
 function drawWear() {
   const w = WEARS[0], have = chapStars(1), ok = w.need();
   $('wearbar').innerHTML = ok
-    ? `<div class="goal got"><span class="gi">${A.wearIcon(A.WEAR.now || w.id)}</span><p><b>きせかえ</b>${A.WEAR.now ? `${WEARS.find(x => x.id === A.WEAR.now).name}をつけているよ` : 'さかなコインで交換できるよ'}</p><button type="button" class="gget${save.wearNew ? ' new' : ''}" data-shop="1">えらぶ</button></div>`
+    ? `<div class="goal got"><span class="gi">${A.wearIcon(A.WEAR.now || w.id)}</span><p><b>きせかえ</b>${A.WEAR.now ? `${wearLabel(A.WEAR.now)}をつけているよ` : 'さかなコインで交換できるよ'}</p><button type="button" class="gget${save.wearNew ? ' new' : ''}" data-shop="1">えらぶ</button></div>`
     : `<div class="goal"><span class="gi">${A.wearIcon(w.id)}</span><p><b>${w.name}</b>まで あと<em>★${20 - have}</em><br><small>こおりのはら（1〜10面）で★20</small></p><i class="gbar"><i style="width:${Math.round(have / 20 * 100)}%"></i></i></div>`;
 }
 $('wearbar').onclick = e => {
