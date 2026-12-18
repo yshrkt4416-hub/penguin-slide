@@ -55,6 +55,8 @@ function show(name) {
   $('over').hidden = true;
   if (name === 'editor') edOpen();
   if (name === 'select') {
+    // P30 開いたときは遊んでいた面（なければ「つづき」）の章
+    const n = nextStage(); selCh = chapOf(L >= 0 && CUR ? L : n >= 0 ? n : (save.lastCh || 1) * 10 - 10);
     drawSelect(); M.bannerSlot($('banner'));
     if (L >= 0 && CUR) $('stages').querySelector(`button[data-i="${L}"]`)?.scrollIntoView({ block: 'center' }); // 遊んでいた面のあたりを見せる
     chOfScroll();
@@ -68,13 +70,9 @@ function show(name) {
 }
 
 // 見ている章で背景を変える（ステージ選択のスクロール）
-function chOfScroll() {
-  if ($('select').hidden) return; // ゲーム中に遅れて来たスクロールで背景が変わらないように
-  const r = $('stages').getBoundingClientRect(), top = r.top + Math.min(160, r.height * .35);
-  let c = 1; $('stages').querySelectorAll('.chap').forEach(h => { if (h.getBoundingClientRect().top <= top) c = +h.dataset.ch; });
-  setCh(c);
-}
-$('stages').addEventListener('scroll', chOfScroll, { passive: true });
+function chOfScroll() { if (!$('select').hidden) setCh(selCh); } // 背景は今のタブの章
+let selCh = 1; // P30 ステージ選択で開いている章
+$('ctabs').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; selCh = +b.dataset.ch; drawSelect(); $('stages').scrollTop = 0; chOfScroll(); };
 // タイトル: 未クリアの面があれば「つづきから STAGE n」で1タップでゲームへ。はじめての人は「あそぶ」で1面へ。
 const nextStage = () => STAGES.findIndex((st, i) => !starsOf(st) && unlocked(i));
 function drawTitle() {
@@ -560,11 +558,19 @@ function drawSelect() {
   $('starTotal').textContent = String(total);
   const cur = STAGES.findIndex((st, i) => !starsOf(st) && unlocked(i)); // 黄色は「次に遊ぶ面」1つだけ
   drawWear();
+  const nCh = chapOf(STAGES.length - 1), fcompOf = c => STAGES.slice((c - 1) * 10, c * 10).filter(st => save.fcomp[st.id]).length;
+  $('ctabs').hidden = nCh < 2;
+  $('ctabs').innerHTML = Array.from({ length: nCh }, (_, k) => k + 1).map(c => { const open = unlocked((c - 1) * 10);
+    const hasFish = STAGES.slice((c - 1) * 10, c * 10).some(st => st.map.some(r => r.includes('f')));
+    return open ? `<button type="button" class="ctab" data-ch="${c}"${c === selCh ? ' aria-current="true"' : ''} aria-label="第${c}章 ${CHAPTERS[c - 1]} ★${chapStars(c)}"><b>${c}</b><span>★${chapStars(c)}</span>${hasFish ? `<span class="cf">🐟${fcompOf(c)}</span>` : ''}</button>`
+      : `<button type="button" class="ctab lock" data-ch="${c}" disabled aria-label="第${c}章 まだ遊べない"><b>${c}</b></button>`; }).join('');
+  requestAnimationFrame(() => $('ctabs').querySelector('[aria-current]')?.scrollIntoView({ inline: 'center', block: 'nearest' }));
   $('stages').innerHTML = STAGES.map((st, i) => {
+    if (nCh > 1 && chapOf(i) !== selCh) return '';
     const n = starsOf(st), open = unlocked(i);
     const cls = !open ? 'lock' : n ? 'clear' : i === cur ? 'cur' : '';
     const c = chapOf(i), head = i % 10 === 0 && STAGES.length > 10
-      ? `<h3 class="chap${open ? '' : ' lock'}" data-ch="${c}"><b>${c}</b>${CHAPTERS[c - 1]}<span>★ ${chapStars(c)}/${Math.min(10, STAGES.length - i) * 3}</span></h3>` : '';
+      ? `<h3 class="chap${open ? '' : ' lock'}" data-ch="${c}"><b>${c}</b>${CHAPTERS[c - 1]}<span>★ ${chapStars(c)}/${Math.min(10, STAGES.length - i) * 3}${fcompOf(c) ? ` <i class="cf">${A.fish()}${fcompOf(c)}</i>` : ''}</span></h3>` : '';
     const chal = open && n > 0 && n < 3 ? ' chal' : '';
     return head + `<button type="button" class="${cls}${chal}" data-i="${i}" ${open ? '' : 'disabled'} aria-label="ステージ${i + 1}${chal ? '（★3にちょうせん）' : ''}">
       ${open ? i + 1 : '🔒'}${open && save.fcomp[st.id] ? `<i class="fcm" aria-label="魚コンプリート">${A.fish()}</i>` : ''}<span>${open && n ? '★'.repeat(n) + `<i>${'★'.repeat(3 - n)}</i>` : ''}</span></button>`;
