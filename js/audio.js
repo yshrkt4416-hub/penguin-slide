@@ -79,7 +79,23 @@ export function play(name, arg) {
 }
 
 // ---------- BGM（8小節ループ、C-Am-F-G） ----------
-const BPM = 132, E8 = 60 / BPM / 2;
+// P31 章ごとに少しずつ変える（テンポ・調・音色）。同じメロディを移調・短調にして使う
+const STYLES = {
+  1: { bpm: 132, key: 0, lead: 'square' },                       // こおりのはら
+  2: { bpm: 120, key: 2, lead: 'triangle', bell: true },         // ゆきやま
+  3: { bpm: 126, key: -3, lead: 'sawtooth', lv: 0.13 },          // うみのきわ
+  4: { bpm: 112, key: 0, lead: 'square', minor: true },          // ひびわれこおり
+  5: { bpm: 138, key: 5, lead: 'triangle', bell: true },         // さかなのうみ
+  6: { bpm: 144, key: 7, lead: 'square', lv: 0.18 },             // こどもペンギン
+  7: { bpm: 150, key: -2, lead: 'sawtooth', lv: 0.12, minor: true }, // ごちゃまぜ
+  endless: { bpm: 158, key: 0, lead: 'sawtooth', lv: 0.12, minor: true },
+  daily: { bpm: 116, key: 4, lead: 'triangle' },
+  xmas: { bpm: 128, key: 0, lead: 'sine', lv: 0.3, bell: true },
+};
+let ST = STYLES[1], E8 = 60 / ST.bpm / 2;
+export function style(name) { ST = STYLES[name] || STYLES[1]; E8 = 60 / ST.bpm / 2; }
+const MINOR = { 4: -1, 9: -1, 11: -1 }; // ミ・ラ・シを半音下げて短調に
+const pitch = m => m + ST.key + (ST.minor ? MINOR[m % 12] || 0 : 0);
 const MEL = [
   72, 0, 76, 0, 79, 76, 74, 72, 69, 0, 72, 0, 76, 0, 74, 0, 72, 0, 74, 72, 69, 0, 65, 0, 67, 0, 71, 74, 79, 0, 0, 0,
   76, 0, 79, 76, 74, 72, 74, 76, 72, 0, 69, 0, 72, 74, 76, 0, 77, 0, 76, 74, 72, 0, 69, 72, 74, 0, 71, 0, 67, 0, 0, 0,
@@ -91,9 +107,9 @@ function schedule() {
   while (nextT < ac.currentTime + 0.25) {
     const i = step % 64, bar = Math.floor(i / 8) % 4, b = i % 8, t = nextT;
     const m = MEL[i];
-    if (m) tone(bgmBus, t, m, E8 * 1.6, { type: 'square', vol: 0.22 });
-    if (m) tone(bgmBus, t, m + 12, E8 * 0.8, { type: 'triangle', vol: 0.08 });
-    tone(bgmBus, t, ROOT[bar] + (b % 2 ? 12 : 0) - 12, E8 * 0.9, { type: 'triangle', vol: 0.55 });
+    if (m) tone(bgmBus, t, pitch(m), E8 * 1.6, { type: ST.lead, vol: ST.lv || 0.22 });
+    if (m) tone(bgmBus, t, pitch(m) + 12, E8 * 0.8, { type: ST.bell ? 'sine' : 'triangle', vol: ST.bell ? 0.14 : 0.08 });
+    tone(bgmBus, t, pitch(ROOT[bar]) + (b % 2 ? 12 : 0) - 12, E8 * 0.9, { type: 'triangle', vol: 0.55 });
     if (b % 4 === 0) tone(bgmBus, t, 36, 0.12, { type: 'sine', vol: 0.6, slide: -12 });
     if (b % 2 === 1) noise(bgmBus, t, 0.04, { vol: 0.12, freq: 8000, type: 'highpass' });
     if (b === 4) noise(bgmBus, t, 0.09, { vol: 0.18, freq: 1800, q: 0.6 });

@@ -34,14 +34,17 @@
       <button type="button" class="xmasb" id="xmas" hidden><b>ペンギンのクリスマス</b></button>
       <button type="button" class="big go" id="play"><span id="playMain">あそぶ</span></button>
       <button type="button" class="daily" id="daily" hidden><b>きょうの1問</b></button>
-      <button type="button" class="daily endless" id="endless" hidden><b>どこまでもペンギン</b></button>
       <button type="button" class="ghost pick" id="pick" hidden>ステージをえらぶ</button>
-      <button type="button" class="ghost pick" id="make" hidden>マップをつくって出題</button>
+      <div class="menu2">
+        <button type="button" class="sub endless" id="endless" hidden><b>どこまでもペンギン</b></button>
+        <button type="button" class="sub" id="make" hidden>マップをつくる<small>友だちに出題</small></button>
+      </div>
     </div>
     <button type="button" class="ghost sm wardb" id="ward" aria-label="着せかえ" hidden></button>
     <span class="cpill tcoin" id="tCoin" hidden></span>
     <button type="button" class="ghost sm snd" id="tSnd" aria-label="音のオンオフ">🔊 音あり</button>
-    <p class="ver"><button type="button" class="link" id="bdgBtn">🏅 じっせき</button> <button type="button" class="link" id="aboutBtn">このアプリについて</button><span id="ver"></span></p>
+    <div class="links"><button type="button" class="link" id="bdgBtn">🏅 じっせき</button><button type="button" class="link" id="aboutBtn">このアプリについて</button></div>
+    <p class="ver"><span id="ver"></span></p>
   </section>
 
   <!-- ステージ選択 -->

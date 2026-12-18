@@ -8,7 +8,7 @@ import { OPERATOR, HOME_SHORTCUT } from './config.js';
 import * as M from './monetize.js';
 import { policyHTML } from './policy.js';
 
-const VERSION = '0.27.0';
+const VERSION = '0.28.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -258,7 +258,7 @@ function endlessOver() {
 // ---------- 章（10面ごと）と着せかえ ----------
 const CHAPTERS = ['こおりのはら', 'ゆきやま', 'うみのきわ', 'ひびわれこおり', 'さかなのうみ', 'こどもペンギン', 'ごちゃまぜ'];
 const chapOf = i => Math.min(CHAPTERS.length, Math.floor(i / 10) + 1);
-const setCh = n => { document.getElementById('app').dataset.ch = n; };
+const setCh = n => { document.getElementById('app').dataset.ch = n; Snd.style(n); }; // 背景と BGM（P31）は章で変わる
 const chapStars = c => STAGES.slice((c - 1) * 10, c * 10).reduce((a, st) => a + starsOf(st), 0);
 // ---------- さかなコイン（P15）----------
 // save.coins = { free, paid }。使うときは free から。paid は課金用の口だけ（いまは常に 0）。
@@ -409,6 +409,7 @@ function edJudge(map) {
 const TOOLS = ['R', 'B', 'Y', 'G', '#', 'r', 'b', 'y', 'g', '.'];
 let ed = null, edOk = null;
 function edOpen() {
+  setCh(1); // 章の色を持ち越さない
   if (!ed) ed = { g: (save.ed?.map || Array(6).fill('......')).map(r => [...r]), tool: 'R' };
   $('edName').value = save.nick || '';
   edDraw(); edMine();
@@ -661,6 +662,7 @@ function start(i, stage) {
   L = stage ? -1 : i; CUR = st; show('game');
   if (L >= 0) { save.lastCh = chapOf(L); persist(); }
   setCh(L >= 0 ? chapOf(L) : st.xmas ? 'xmas' : save.lastCh || 1);
+  if (st.daily || st.endless) Snd.style(st.daily ? 'daily' : 'endless');
   s = E.load(st);
   if (st.opt == null) st.opt = E.solve(st); // 開発中にoptを書いていないマップでも遊べるように
   s.opt = st.opt;
