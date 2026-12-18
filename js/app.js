@@ -535,7 +535,7 @@ const BADGES = [
   { id: 'late3', name: 'とりかえし名人', how: 'すぎた日の1問を3問クリア', icon: '⏪', tier: 'bronze', coin: 5, ok: () => Object.values(save.daily).filter(d => d?.late && d.stars).length >= 3 },
   { id: 'course10', name: 'きょうのコース10', how: 'きょうのコースで10面', icon: '🏁', tier: 'silver', coin: 5, ok: () => Math.max(save.courseMax || 0, save.course?.best || 0) >= 10 },
   { id: 'xmas5', name: 'クリスマスのおくりもの', how: 'クリスマスの5面をクリア', icon: '🎁', tier: 'bronze', coin: 5, ok: () => Object.keys(save.xmas || {}).length >= 5 },
-  { id: 'ny5', name: 'あけましておめでとう', how: 'おしょうがつの5面をクリア', icon: '🎍', tier: 'bronze', coin: 5, ok: () => Object.keys(save.newyear || {}).length >= 5 },
+  { id: 'ny5', name: 'あけましておめでとう', how: 'おしょうがつ5面をクリア', icon: '🎍', tier: 'bronze', coin: 5, ok: () => Object.keys(save.newyear || {}).length >= 5 },
   { id: 'all3', name: 'ぜんぶ★3', how: '本編90面をぜんぶ★3', icon: '👑', tier: 'gold', coin: 45, ok: () => STAGES.length >= 90 && STAGES.every(st => starsOf(st) === 3) },
   { id: 'home1', name: 'おうちもち', how: 'おうちの見た目を1つ持つ', icon: '🏡', tier: 'bronze', coin: 5, ok: () => HOMES.some(h => save.own[h.id]) },
 ];
