@@ -3,8 +3,9 @@ import * as A from './art.js';
 import * as Line from './line.js';
 import * as Snd from './audio.js';
 import * as Rank from './ranking.js';
+import * as D from './daily.js';
 
-const VERSION = '0.5.0';
+const VERSION = '0.6.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const DEV = params.has('dev');
@@ -12,8 +13,8 @@ const DEV = params.has('dev');
 // ---------- data ----------
 let STAGES = [];
 const SAVE_KEY = 'penguin-slide-save-v1';
-let save = { stars: {}, best: {}, hints: {} };
-try { save = { stars: {}, best: {}, hints: {}, ...JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') }; } catch (e) {}
+let save = { stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 } };
+try { save = { stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 }, ...JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') }; } catch (e) {}
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
 const starsOf = st => save.stars[st.id] || 0;
 // クリア済みの面、または1つ前をクリアした面が遊べる（面の並び替えで古いセーブのクリア済み面が鍵にならないように）
@@ -59,7 +60,34 @@ function drawTitle() {
   $('play').innerHTML = played ? `<small id="playSub">つづきから</small><span id="playMain">STAGE ${n + 1}</span>` : '<span id="playMain">あそぶ</span>';
   $('pick').hidden = STAGES.length < 2 || !played;
   $('pick').classList.toggle('big', n < 0); // 全クリア後は「ステージをえらぶ」が主役
+  const t = D.jstDate(), done = !!save.daily[t]?.stars, k = streakNow();
+  $('daily').classList.toggle('done', done);
+  $('daily').innerHTML = `${done ? '' : '<i class="dot" aria-label="未クリア"></i>'}<b>きょうの1問</b>${k ? `<span class="fire">🔥${k}日</span>` : ''}`;
 }
+// ---------- デイリー「きょうの1問」 ----------
+// 連続日数: きょう解いたら、前回が「きのう」なら+1、それ以外は1から。1日空いたら表示は0。
+function bumpStreak(today) {
+  const k = save.streak;
+  if (k.last === today) return;
+  k.n = k.last === D.prevDay(today) ? k.n + 1 : 1; k.last = today;
+}
+function streakNow() { const k = save.streak, t = D.jstDate(); return k.last === t || k.last === D.prevDay(t) ? k.n : 0; }
+const dailyCache = {};
+// 日付を受け取って盤面を作る（重いので Worker で。?daily=YYYYMMDD のシェアURLからも使う）
+function dailyOf(ymd) {
+  if (dailyCache[ymd]) return Promise.resolve(dailyCache[ymd]);
+  const p = worker ? new Promise(ok => { const n = ++wn; waiting.set(n, ok); worker.postMessage({ n, kind: 'daily', ymd }); }).then(st => st || D.dailyStage(ymd))
+    : Promise.resolve(D.dailyStage(ymd));
+  return p.then(st => (dailyCache[ymd] = st));
+}
+async function startDaily(ymd = D.jstDate()) {
+  const b = $('daily'); b.disabled = true; b.classList.add('wait');
+  const st = await dailyOf(ymd);
+  b.disabled = false; b.classList.remove('wait');
+  start(-1, st);
+}
+$('daily').onclick = () => startDaily();
+
 $('play').onclick = () => { const n = nextStage(); n >= 0 ? start(n) : show('select'); };
 $('pick').onclick = () => {
   show('select');
@@ -67,7 +95,7 @@ $('pick').onclick = () => {
   if (n >= 0) $('stages').children[n]?.scrollIntoView({ block: 'nearest' });
 };
 $('selBack').onclick = () => show('title');
-$('gBack').onclick = () => { if (!busy) show(STAGES.length === 1 ? 'title' : 'select'); };
+$('gBack').onclick = () => { if (!busy) show(STAGES.length === 1 || CUR?.daily ? 'title' : 'select'); };
 
 function drawSelect() {
   const total = STAGES.reduce((a, st) => a + starsOf(st), 0);
@@ -85,7 +113,7 @@ $('stages').onclick = e => { const b = e.target.closest('button'); if (b && !b.d
 // ---------- game ----------
 const boardEl = $('board'), grid = $('grid');
 const PAD = 14; // 盤面のふち（雪のカベ／海）の太さ。css の #board の padding と合わせる
-let L = 0, s = null, hist = [], els = new Map(), sel = null, busy = false, cs = 56;
+let L = 0, CUR = null, s = null, hist = [], els = new Map(), sel = null, busy = false, cs = 56;
 
 const ARROW = { up: 0, right: 90, down: 180, left: 270 };
 const arrows = {};
@@ -120,18 +148,18 @@ const TUTORIAL = [
   '同じ色のおうちでだけ止まるよ（ちがう色は通りぬける）',
 ];
 function showIntro(st) {
-  $('bSt').textContent = st.id === 'custom' ? 'おためし' : `STAGE ${L + 1}`;
+  $('bSt').textContent = st.id === 'custom' ? 'おためし' : st.daily ? 'DAILY' : `STAGE ${L + 1}`;
   $('bName').textContent = st.name || '';
   $('bOpt').textContent = s.opt > 0 ? s.opt : '?';
   const b = save.best[st.id];
   $('bBest').hidden = !b; $('bBest').textContent = b ? `最速 ${Rank.fmt(b)}` : '';
-  const rule = st.id !== 'custom' && TUTORIAL[L] || (s.sea ? EDGE_TIP.sea : '');
+  const rule = L >= 0 && st.id !== 'custom' && TUTORIAL[L] || (s.sea ? EDGE_TIP.sea : '');
   $('bRule').textContent = rule; $('bRule').classList.toggle('sea', s.sea && rule === EDGE_TIP.sea);
   const band = $('band'); band.classList.remove('in'); void band.offsetWidth; band.classList.add('in');
   Snd.play('ready');
   setTimeout(pulseNests, 300);
   if (L === 0 && !save.tut && st.id !== 'custom') showFinger();
-  if (s.pens.length >= 3 && Hints.left(st)) setTimeout(() => { if (STAGES[L] === st) ensurePlan(); }, 800); // 重い面は先に答えを用意しておく
+  if (s.pens.length >= 3 && Hints.left(st)) setTimeout(() => { if (CUR === st) ensurePlan(); }, 800); // 重い面は先に答えを用意しておく
 }
 // 1面だけ: 正解の最初の1手を指アイコンで見せる。最初の操作で消える。
 let fingerEl = null;
@@ -153,16 +181,17 @@ function pulseNests() {
   all.forEach(e => e.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 420, delay: 80, easing: 'ease-out' }));
 }
 
-function start(i) {
-  L = i; show('game');
-  const st = STAGES[i];
+// i: 面番号。デイリーなど一覧にない面は stage を渡す（このとき L は -1）
+function start(i, stage) {
+  const st = stage || STAGES[i];
+  L = stage ? -1 : i; CUR = st; show('game');
   s = E.load(st);
   if (st.opt == null) st.opt = E.solve(st); // 開発中にoptを書いていないマップでも遊べるように
   s.opt = st.opt;
   hist = []; sel = null; busy = false; queue = []; hintPlan = null; planning = null; clearHint(); $('hb').classList.remove('glow');
   resetClock();
   $('over').hidden = true;
-  $('lvn').textContent = st.id === 'custom' ? '?' : i + 1;
+  $('lvn').textContent = st.id === 'custom' ? '?' : st.daily ? D.label(st.daily) : i + 1;
   $('hint').textContent = s.sea ? 'ペンギンをスワイプ。🌊はしは海に注意' : 'ペンギンをスワイプ。タップすると矢印が出ます';
   hideFinger();
   boardEl.classList.toggle('sea', s.sea);
@@ -213,10 +242,10 @@ function hud() {
   $('op').textContent = s.opt > 0 ? s.opt : '-';
   $('mv').parentElement.classList.toggle('over', s.opt > 0 && s.moves > s.opt);
   $('ud').disabled = !hist.length;
-  const st = STAGES[L], left = st ? Hints.left(st) : 0;
+  const st = CUR, left = st ? Hints.left(st) : 0;
   $('hn').textContent = left; $('hb').classList.toggle('zero', !left);
 }
-$('rs').onclick = () => { if (busy) return; const keep = elapsed(), was = keep > 0; start(L); clock.acc = keep; if (was) startClock(); }; // 最初からでもタイムは続く
+$('rs').onclick = () => { if (busy) return; const keep = elapsed(), was = keep > 0; start(L, L < 0 ? CUR : undefined); clock.acc = keep; if (was) startClock(); }; // 最初からでもタイムは続く
 $('ud').onclick = () => { if (busy || !hist.length) return; clearHint(); s = hist.pop(); sel = null; Snd.play('undo'); place(); markHomes(); hud(); showArrows(); afterMove(); };
 
 // ---------- ヒント「次の一手」 ----------
@@ -245,7 +274,7 @@ let worker = null, wn = 0;
 const waiting = new Map();
 try {
   worker = new Worker(new URL('./solver-worker.js', import.meta.url), { type: 'module' });
-  worker.onmessage = e => { waiting.get(e.data.n)?.(e.data.path); waiting.delete(e.data.n); };
+  worker.onmessage = e => { waiting.get(e.data.n)?.(e.data.stage ?? e.data.path); waiting.delete(e.data.n); };
   worker.onerror = () => { worker = null; waiting.forEach(f => f(undefined)); waiting.clear(); };
 } catch (e) { worker = null; }
 function solveAsync(state) {
@@ -273,7 +302,7 @@ function ensurePlan() {
 }
 async function showHint() {
   if (busy || E.won(s) || !$('over').hidden) return;
-  const st = STAGES[L];
+  const st = CUR;
   clearHint();
   if (!Hints.left(st)) { hintMsg('このステージのヒントは使い切ったよ'); return; }
   const k = posKey(s), stage = L;
@@ -301,7 +330,7 @@ function stuck() {
 // 手数が最短+3を超えたら💡を軽く光らせ、裏で「まだ解けるか」を調べる
 function afterMove() {
   const over = s.opt > 0 && s.moves > s.opt + 3 && !E.won(s);
-  $('hb').classList.toggle('glow', over && Hints.left(STAGES[L]) > 0);
+  $('hb').classList.toggle('glow', over && Hints.left(CUR) > 0);
   if (over) { const k = posKey(s); ensurePlan().then(m => { if (m === null && posKey(s) === k && !busy) stuck(); }); }
 }
 
@@ -448,25 +477,33 @@ async function end() {
   stopClock();
   const ms = elapsed();
   $('tm').textContent = (ms / 1000).toFixed(1);
-  const st = STAGES[L];
+  const st = CUR, daily = !!st.daily;
   const n = s.opt > 0 ? E.stars(s.moves, s.opt) : 3;
   await wait(250);
   $('ost').innerHTML = [0, 1, 2].map(k => `<i class="${k < n ? 'on' : ''}">★</i>`).join('');
   $('opp').textContent = s.moves <= s.opt ? `最短の ${s.moves}手でクリア！` : `${s.moves}手でクリア（最短は ${s.opt}手）`;
   $('oTime').textContent = Rank.fmt(ms);
   const custom = st.id === 'custom';
-  const prev = save.best[st.id];
+  const dsave = daily ? (save.daily[st.daily] ||= {}) : null; // デイリーは日付キーで別に保存（ステージ解放には影響しない）
+  const prev = daily ? dsave.best : save.best[st.id];
   const isBest = !custom && (!prev || ms < prev);
   $('oBest').hidden = !isBest || !prev; // 初回は「自己ベスト！」を出さない
-  if (!custom) {
+  $('oStreak').hidden = !daily;
+  if (daily) {
+    if (n > (dsave.stars || 0)) dsave.stars = n;
+    if (isBest) dsave.best = Math.round(ms);
+    if (st.daily === D.jstDate()) bumpStreak(st.daily);
+    $('oStreak').innerHTML = `<b>🔥${streakNow()}日連続</b><small>あしたもまってるよ</small>`;
+    persist();
+  } else if (!custom) {
     if (n > starsOf(st)) save.stars[st.id] = n;
     if (isBest) save.best[st.id] = Math.round(ms);
     persist();
   }
-  const next = L < STAGES.length - 1;
+  const next = L >= 0 && L < STAGES.length - 1;
   $('oNext').hidden = !next;
   // 全面クリアした瞬間（最終面のクリアで全部そろったとき）: お祝いカード
-  const total = STAGES.reduce((a, x) => a + starsOf(x), 0), all = !custom && !next && STAGES.every(x => starsOf(x));
+  const total = STAGES.reduce((a, x) => a + starsOf(x), 0), all = !custom && !daily && !next && STAGES.every(x => starsOf(x));
   $('over').classList.toggle('all', all);
   $('over').querySelectorAll('.conf').forEach(c => c.remove());
   $('over').querySelector('h2').textContent = all ? 'ALL CLEAR!' : 'HOME SWEET HOME!';
@@ -482,7 +519,7 @@ async function end() {
   const rk = $('oRank');
   rk.className = 'rrank'; rk.textContent = '';
   let shareRank = '';
-  $('oShare').onclick = () => Line.shareResult(`🐧 PENGUIN SLIDE! ステージ${L + 1}を${s.moves}手・${Rank.fmt(ms)}でクリア ${'★'.repeat(n)}${shareRank}`);
+  $('oShare').onclick = () => Line.shareResult(`🐧 PENGUIN SLIDE! ${daily ? `きょうの1問(${D.label(st.daily)})` : `ステージ${L + 1}`}を${s.moves}手・${Rank.fmt(ms)}でクリア ${'★'.repeat(n)}${shareRank}`);
   $('over').hidden = false;
   Snd.play('clear'); Snd.duck(true);
   if (isBest && prev) setTimeout(() => Snd.play('best'), 700);
@@ -499,9 +536,9 @@ async function end() {
     rk.classList.add('in');
   }
 }
-$('oRetry').onclick = () => start(L);
+$('oRetry').onclick = () => start(L, L < 0 ? CUR : undefined);
 $('oNext').onclick = () => $('over').classList.contains('all') ? show('select') : start(L + 1);
-$('oSel').onclick = () => show(STAGES.length > 1 ? 'select' : 'title');
+$('oSel').onclick = () => show(CUR?.daily ? 'title' : STAGES.length > 1 ? 'select' : 'title');
 
 // ---------- boot ----------
 // LIFF の読み込み（LINEのサーバー）を待たずに遊べるようにする。LIFF はシェアとバージョン表示にしか使わない。
@@ -516,5 +553,6 @@ Line.initLine().then(line => { $('ver').textContent = verText(line); });
   Snd.bgm(true);
   drawTitle();
   if (params.has('map')) start(0);
+  else if (D.isYmd(params.get('daily'))) startDaily(params.get('daily'));
   window.PS = { E, STAGES, start, save, reset: () => { localStorage.removeItem(SAVE_KEY); location.reload(); } }; // コンソールからいじる用
 })();

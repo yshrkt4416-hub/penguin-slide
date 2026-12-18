@@ -26,6 +26,7 @@
     <p class="tag">ペンギンをすべらせて、おうちに帰そう</p>
     <div class="menu">
       <button type="button" class="big go" id="play"><span id="playMain">あそぶ</span></button>
+      <button type="button" class="daily" id="daily"><b>きょうの1問</b></button>
       <button type="button" class="ghost pick" id="pick" hidden>ステージをえらぶ</button>
     </div>
     <button type="button" class="ghost sm snd" id="tSnd" aria-label="音のオンオフ">🔊 音あり</button>
@@ -84,6 +85,7 @@
       <div class="res">
         <p class="rtime"><small>クリアタイム</small><b id="oTime">0.0秒</b><span class="nb" id="oBest" hidden>自己ベスト！</span></p>
         <p class="rrank" id="oRank"></p>
+        <p class="rstreak" id="oStreak" hidden></p>
       </div>
       <div class="row">
         <button type="button" id="oNext">次へ</button>
