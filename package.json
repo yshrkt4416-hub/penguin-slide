@@ -1,0 +1,10 @@
+{
+  "name": "penguin-slide-miniapp",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx --yes serve -l 5173 .",
+    "stages": "node tools/stages.mjs",
+    "check": "node tools/stages.mjs --check"
+  }
+}
