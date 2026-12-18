@@ -5,8 +5,9 @@ import * as Snd from './audio.js';
 import * as Rank from './ranking.js';
 import * as D from './daily.js';
 import { OPERATOR } from './config.js';
+import * as M from './monetize.js';
 
-const VERSION = '0.8.0';
+const VERSION = '0.9.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -16,8 +17,8 @@ const DEV = params.has('dev');
 // ---------- data ----------
 let STAGES = [];
 const SAVE_KEY = 'penguin-slide-save-v1';
-let save = { stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 } };
-try { save = { stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 }, ...JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') }; } catch (e) {}
+let save = { stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 }, tickets: 0, chapAward: {}, first: '' };
+try { save = { stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 }, tickets: 0, chapAward: {}, first: '', ...JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') }; } catch (e) {}
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
 const starsOf = st => save.stars[st.id] || 0;
 // クリア済みの面、または1つ前をクリアした面が遊べる（面の並び替えで古いセーブのクリア済み面が鍵にならないように）
@@ -49,7 +50,7 @@ function show(name) {
   Snd.duck(false);
   for (const s of ['title', 'select', 'game', 'about']) $(s).hidden = s !== name;
   $('over').hidden = true;
-  if (name === 'select') drawSelect();
+  if (name === 'select') { drawSelect(); M.bannerSlot($('banner')); }
   if (name === 'title') drawTitle();
 }
 
@@ -267,19 +268,28 @@ function hud() {
   $('op').textContent = s.opt > 0 ? s.opt : '-';
   $('mv').parentElement.classList.toggle('over', s.opt > 0 && s.moves > s.opt);
   $('ud').disabled = !hist.length;
-  const st = CUR, left = st ? Hints.left(st) : 0;
-  $('hn').textContent = left; $('hb').classList.toggle('zero', !left);
+  const st = CUR, free = st ? Hints.free(st) : 0, left = st ? Hints.left(st) : 0;
+  $('hn').textContent = free ? free : left ? '🎟' + left : '0';
+  $('hb').classList.toggle('zero', !left); $('hb').classList.toggle('ticket', !free && !!left);
 }
 $('rs').onclick = () => { if (busy) return; const keep = elapsed(), was = keep > 0; start(L, L < 0 ? CUR : undefined); clock.acc = keep; if (was) startClock(); }; // 最初からでもタイムは続く
 $('ud').onclick = () => { if (busy || !hist.length) return; clearHint(); s = hist.pop(); sel = null; Snd.play('undo'); place(); markHomes(); hud(); showArrows(); afterMove(); };
 
 // ---------- ヒント「次の一手」 ----------
 // 回数の数え方はここ1か所。あとで「広告を見て+1」「ヒント券」に差し替えるときは Hints だけを変える。
+// 1面3回までは無料。4回目からは「ヒント券」(save.tickets) を1枚使う。券は章クリアで+3、きょうの1問で+1。
 const Hints = {
   PER_STAGE: 3,
-  left(st) { return Math.max(0, this.PER_STAGE - (save.hints[st.id] || 0)); },
-  use(st) { if (!this.left(st)) return false; if (st.id !== 'custom') { save.hints[st.id] = (save.hints[st.id] || 0) + 1; persist(); } else this.custom = (this.custom || 0) + 1; return true; },
-  add(st, n = 1) { save.hints[st.id] = Math.max(0, (save.hints[st.id] || 0) - n); persist(); hud(); }, // 広告視聴などで回数を戻す口
+  free(st) { return Math.max(0, this.PER_STAGE - (save.hints[st.id] || 0)); },
+  left(st) { return this.free(st) + (save.tickets || 0); },
+  use(st) {
+    if (this.free(st)) save.hints[st.id] = (save.hints[st.id] || 0) + 1;
+    else if (save.tickets > 0) save.tickets--;
+    else return false;
+    if (st.id !== 'custom') persist();
+    return true;
+  },
+  addTickets(n) { save.tickets = (save.tickets || 0) + n; persist(); hud(); }, // 広告視聴・購入などで券を足す口
 };
 const DIR_MARK = { up: '↑', right: '→', down: '↓', left: '←' };
 const DIR_V = { up: [0, -1], right: [1, 0], down: [0, 1], left: [-1, 0] };
@@ -329,7 +339,10 @@ async function showHint() {
   if (busy || E.won(s) || !$('over').hidden) return;
   const st = CUR;
   clearHint();
-  if (!Hints.left(st)) { hintMsg('このステージのヒントは使い切ったよ'); return; }
+  if (!Hints.left(st)) {
+    if (M.adsOn()) { if (await M.showRewarded()) { Hints.addTickets(1); hintMsg('ヒント券を1枚もらったよ！もう一度押してね'); } return; }
+    hintMsg('ヒント券がないよ。章クリアやきょうの1問でもらえるよ'); return;
+  }
   const k = posKey(s), stage = L;
   $('hb').classList.add('thinking');
   const m = await ensurePlan();
@@ -503,6 +516,7 @@ async function end() {
   const ms = elapsed();
   $('tm').textContent = (ms / 1000).toFixed(1);
   const st = CUR, daily = !!st.daily;
+  let earned = 0; // もらったヒント券
   const n = s.opt > 0 ? E.stars(s.moves, s.opt) : 3;
   await wait(250);
   $('ost').innerHTML = [0, 1, 2].map(k => `<i class="${k < n ? 'on' : ''}">★</i>`).join('');
@@ -517,7 +531,7 @@ async function end() {
   if (daily) {
     if (n > (dsave.stars || 0)) dsave.stars = n;
     if (isBest) dsave.best = Math.round(ms);
-    if (st.daily === D.jstDate()) bumpStreak(st.daily);
+    if (st.daily === D.jstDate()) { if (save.streak.last !== st.daily) earned += 1; bumpStreak(st.daily); }
     $('oStreak').innerHTML = `<b>🔥${streakNow()}日連続</b><small>あしたもまってるよ</small>`;
     persist();
   } else if (!custom) {
@@ -525,6 +539,13 @@ async function end() {
     if (isBest) save.best[st.id] = Math.round(ms);
     persist();
   }
+  // 章（10面ごと）を全部クリアした最初の1回: ヒント券+3
+  if (L >= 0 && !custom) {
+    const c = Math.floor(L / 10), chap = STAGES.slice(c * 10, c * 10 + 10);
+    if (chap.length === 10 && chap.every(x => starsOf(x)) && !save.chapAward[c]) { save.chapAward[c] = 1; earned += 3; }
+  }
+  if (earned) { save.tickets = (save.tickets || 0) + earned; persist(); }
+  $('oTicket').hidden = !earned; $('oTicket').textContent = `🎟 ヒント券 +${earned}`;
   const next = L >= 0 && L < STAGES.length - 1;
   $('oNext').hidden = !next;
   // 全面クリアした瞬間（最終面のクリアで全部そろったとき）: お祝いカード
@@ -571,7 +592,14 @@ async function end() {
 }
 $('oRetry').onclick = () => start(L, L < 0 ? CUR : undefined);
 $('oNext').onclick = () => $('over').classList.contains('all') ? show('select') : start(L + 1);
-$('oSel').onclick = () => show(CUR?.daily ? 'title' : STAGES.length > 1 ? 'select' : 'title');
+// 割り込み広告はステージ選択へ戻るこの1か所だけ（ADS オフの間は何もしない）
+async function toSelectWithAd() {
+  await M.maybeInterstitial({ cleared: STAGES.filter(x => starsOf(x)).length, firstDay: save.first === D.jstDate() });
+}
+$('oSel').onclick = async () => {
+  if (CUR?.daily || STAGES.length < 2) return show('title');
+  await toSelectWithAd(); show('select');
+};
 
 // ---------- boot ----------
 // LIFF の読み込み（LINEのサーバー）を待たずに遊べるようにする。LIFF はシェアとバージョン表示にしか使わない。
@@ -584,6 +612,7 @@ Line.initLine().then(line => { $('ver').textContent = verText(line); });
   catch (e) { console.warn('[stages] load failed', e); $('play').textContent = '読み込みに失敗'; return; }
   $('play').disabled = false;
   Snd.bgm(true);
+  if (!save.first) { save.first = D.jstDate(); persist(); }
   drawTitle();
   if (params.has('map')) start(0);
   else if (D.isYmd(params.get('daily'))) { challenge = readChallenge(); startDaily(params.get('daily')); }
