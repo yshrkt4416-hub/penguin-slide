@@ -83,28 +83,82 @@ export function slide(s, id, dir) {
 export const won = s => s.pens.every(p => p.home);
 const key = s => s.pens.map(p => p.r + ',' + p.j).join(';') + (s.dyn ? '|' + JSON.stringify(s.extra) + '|' + s.t.map(r => r.join('')).join('') : '');
 
-// Shortest number of moves to clear, or -1 if unsolvable / too big.
-export function solve(stage, cap = 400000) {
-  const s0 = load(stage);
-  const seen = new Set([key(s0)]);
-  let fr = [s0], d = 0;
+// Shortest solution from state s0 (not mutated): [{id, dir}, ...] ([] if already won), or null if unsolvable / too big.
+export function solveState(s0, cap = 400000) {
+  if (!s0.dyn && s0.R * s0.C <= 256 && s0.pens.length <= 6) return fastSolve(s0, cap);
+  const start = clone(s0);
+  const seen = new Map([[key(start), null]]); // key -> [parentKey, move]
+  let fr = [start];
+  const path = k => { const out = []; for (let e = seen.get(k); e; e = seen.get(e[0])) out.unshift(e[1]); return out; };
   while (fr.length) {
     const nx = [];
     for (const s of fr) {
-      if (won(s)) return d;
+      const ks = key(s);
+      if (won(s)) return path(ks);
       for (const p of s.pens) if (!p.home) for (const dir in DIRS) {
         const t = clone(s);
         const res = slide(t, p.id, dir);
         if (!res || res.fall) continue; // falling only wastes a move
         const k = key(t);
         if (seen.has(k)) continue;
-        seen.add(k); nx.push(t);
-        if (seen.size > cap) return -1;
+        seen.set(k, [ks, { id: p.id, dir }]); nx.push(t);
+        if (seen.size > cap) return null;
       }
     }
-    fr = nx; d++;
+    fr = nx;
   }
-  return -1;
+  return null;
+}
+
+// Same search for boards without gimmick tiles: positions packed into one number, no object cloning.
+function fastSolve(s0, cap) {
+  const { R, C, t, sea } = s0, N = s0.pens.length, ids = s0.pens.map(p => p.id);
+  const solid = t.flat().map(ch => !!TILES[ch].solid), nest = t.flat().map(ch => TILES[ch].nest);
+  const col = s0.pens.map(p => p.c);
+  const enc = a => { let k = 0; for (let i = 0; i < N; i++) k = k * 256 + a[i]; return k; };
+  const dirs = Object.entries(DIRS);
+  const startPos = s0.pens.map(p => p.r * C + p.j);
+  const done = a => a.every((q, i) => nest[q] === col[i]);
+  const seen = new Map([[enc(startPos), -1]]), mv = new Map();
+  let fr = [startPos];
+  while (fr.length) {
+    const nx = [];
+    for (const a of fr) {
+      const ka = enc(a);
+      if (done(a)) {
+        const out = []; for (let k = ka; seen.get(k) !== -1; k = seen.get(k)) out.unshift(mv.get(k));
+        return out;
+      }
+      for (let i = 0; i < N; i++) {
+        if (nest[a[i]] === col[i]) continue; // already home
+        for (const [dir, [dr, dc]] of dirs) {
+          let r = Math.floor(a[i] / C), j = a[i] % C, moved = false, off = false;
+          for (;;) {
+            const nr = r + dr, nj = j + dc;
+            if (nr < 0 || nj < 0 || nr >= R || nj >= C) { off = sea; break; }
+            const q = nr * C + nj;
+            if (solid[q] || a.includes(q)) break;
+            r = nr; j = nj; moved = true;
+            if (nest[q] === col[i]) break;
+          }
+          if (!moved || off) continue;
+          const b = a.slice(); b[i] = r * C + j;
+          const kb = enc(b);
+          if (seen.has(kb)) continue;
+          seen.set(kb, ka); mv.set(kb, { id: ids[i], dir }); nx.push(b);
+          if (seen.size > cap) return null;
+        }
+      }
+    }
+    fr = nx;
+  }
+  return null;
+}
+
+// Shortest number of moves to clear, or -1 if unsolvable / too big.
+export function solve(stage, cap = 400000) {
+  const p = solveState(load(stage), cap);
+  return p ? p.length : -1;
 }
 
 // ★3 = shortest, ★2 = within shortest+3, ★1 = otherwise.
