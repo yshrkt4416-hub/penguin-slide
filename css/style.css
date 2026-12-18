@@ -986,3 +986,21 @@ button:not(.ghost):disabled .coin{filter:grayscale(1);opacity:.6}
 @media (max-width:330px){button.hintb .ht{display:none}
 }
 .brule .nw{white-space:nowrap}
+/* v19 P34 LINEの中での見た目（デザイン係 2026-12-18 23:50）style.css の末尾に追記 */
+/* 1) 横向き: 「たてにしてね」を全面に出す（ゲームは裏でそのまま。タイマーはエンジニア側で止める） */
+#turn{display:none}
+@media (orientation:landscape) and (max-height:500px){
+  #turn{display:flex;position:fixed;inset:0;z-index:999;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+    padding:calc(var(--st) + 12px) calc(env(safe-area-inset-right,0px) + 16px) calc(var(--sb) + 12px) calc(env(safe-area-inset-left,0px) + 16px);
+    background:#0b2d5c;color:#fff;text-align:center}
+  #turn .ph{width:54px;height:88px;border-radius:12px;background:#fff;position:relative;box-shadow:0 5px 0 #8cc9ec;animation:turnhop 1.6s ease-in-out infinite}
+  #turn .ph::after{content:"";position:absolute;left:50%;bottom:7px;width:16px;height:4px;margin-left:-8px;border-radius:2px;background:#c4dcf1}
+  #turn .ph svg{position:absolute;left:7px;top:14px;width:40px;height:52px}
+  #turn b{font:800 20px/1.3 "M PLUS Rounded 1c",sans-serif;letter-spacing:1px}
+  #turn small{font:800 13px/1.4 "M PLUS Rounded 1c",sans-serif;color:#8cc9ec}
+}
+@keyframes turnhop{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){#turn .ph{animation:none}}
+/* 2) 下の余白: 今の .screen の padding（--sb + 12px）のままで3サイズとも満たす。追加なし */
+/* 3) つづきから再開したときの帯（ゲーム盤の上に2秒だけ。既存 .hintmsg.top を使う場合はこのクラスを足すだけ） */
+.hintmsg.resume{background:#14b85a;color:#fff;box-shadow:0 4px 0 #0d7f3e}

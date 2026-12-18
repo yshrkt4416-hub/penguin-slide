@@ -8,7 +8,7 @@ import { OPERATOR, HOME_SHORTCUT } from './config.js';
 import * as M from './monetize.js';
 import { policyHTML } from './policy.js';
 
-const VERSION = '0.28.5';
+const VERSION = '0.29.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -49,7 +49,7 @@ $('tSnd').onclick = $('gSnd').onclick = () => { Snd.unlock(); Snd.toggle(); sndL
 sndLabel();
 
 function show(name) {
-  if (name !== 'game') { stopClock(); hideFinger(); }
+  if (name !== 'game') { stopClock(); hideFinger(); clearResume(); }
   Snd.duck(false);
   for (const s of ['title', 'select', 'game', 'about', 'shop', 'badges', 'editor']) $(s).hidden = s !== name;
   $('over').hidden = true;
@@ -598,7 +598,7 @@ for (const d in ARROW) {
 // ステージ開始の表示が消えた瞬間（または最初の操作）からクリアまで。アプリを裏に回している間は止める。
 let clock = { on: false, t0: 0, acc: 0, raf: 0 };
 const elapsed = () => clock.acc + (clock.on ? performance.now() - clock.t0 : 0);
-function startClock() { if (clock.on) return; clock.on = true; clock.t0 = performance.now(); tick(); }
+function startClock() { if (clock.on) return; if (LAND.matches) { pausedByTurn = true; return; } clock.on = true; clock.t0 = performance.now(); tick(); }
 function pauseClock() { if (!clock.on) return; clock.acc = elapsed(); clock.on = false; cancelAnimationFrame(clock.raf); }
 function stopClock() { pauseClock(); }
 function resetClock() { stopClock(); clock.acc = 0; $('tm').textContent = '0.0'; }
@@ -606,7 +606,14 @@ function tick() { const v = elapsed() / 1000; $('tm').textContent = v < 60 ? v.t
 let pausedByHide = false;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { pausedByHide = clock.on; pauseClock(); }
-  else if (pausedByHide) { pausedByHide = false; startClock(); }
+  else if (pausedByHide) { pausedByHide = false; if (LAND.matches) pausedByTurn = true; else startClock(); }
+});
+// P34 横向き（高さ500px以下）の間は「たてにしてね」を出し（v19 #turn）、タイマーを止める
+const LAND = matchMedia('(orientation: landscape) and (max-height: 500px)');
+let pausedByTurn = false;
+LAND.addEventListener('change', () => {
+  if (LAND.matches) { if (clock.on) { pausedByTurn = true; pauseClock(); } }
+  else if (pausedByTurn) { pausedByTurn = false; if (!$('game').hidden && s && !E.won(s)) startClock(); }
 });
 
 // ---------- ステージの帯と、はじめての人向けの案内 ----------
@@ -667,7 +674,7 @@ function start(i, stage) {
   s = E.load(st);
   if (st.opt == null) st.opt = E.solve(st); // 開発中にoptを書いていないマップでも遊べるように
   s.opt = st.opt;
-  hist = []; sel = null; busy = false; queue = []; undoQueued = false; hintQueued = false; Hints.reset(); paidKey = null; holeTold = false; moveLog = []; hintCount = 0; lastHint = null; hintPlan = null; planning = null; clearHint(); $('hb').classList.remove('glow');
+  hist = []; sel = null; busy = false; queue = []; undoQueued = false; hintQueued = false; Hints.reset(); paidKey = null; holeTold = false; moveLog = []; moveSeq = []; hintCount = 0; lastHint = null; hintPlan = null; planning = null; clearHint(); $('hb').classList.remove('glow');
   resetClock();
   $('over').hidden = true; $('over').classList.remove('endless');
   $('oRetry').textContent = 'もう一度'; $('oSel').hidden = false;
@@ -692,7 +699,7 @@ function start(i, stage) {
     boardEl.appendChild(e); els.set(p.id, e);
   }
   layout(); hud(); markHomes(); paintIce();
-  showIntro(st); drawLives(); drawUndo();
+  showIntro(st); drawLives(); drawUndo(); saveResume();
 }
 
 function layout() {
@@ -810,7 +817,56 @@ function drawUndo() { $('ud').textContent = undoLeft() === Infinity ? '戻す' :
 $('ud').onclick = () => { if (busy) { if (hist.length && undoLeft() > 0) { undoQueued = true; queue = []; } return; } if (!hist.length) return;
   if (undoLeft() <= 0) { Snd.play('nope'); hintMsg('この面はもう戻せないよ', true); setTimeout(() => boardEl.querySelector('.hintmsg.top')?.remove(), 2500); return; }
   if (CUR?.endless) { run.undo = run.undo || {}; run.undo[CUR.endless] = (run.undo[CUR.endless] || 0) + 1; drawUndo(); }
-  clearHint(); s = hist.pop(); sel = null; moveLog.pop(); Snd.play('undo'); place(); markHomes(); paintIce(); paintFish(); hud(); showArrows(); afterMove(); };
+  clearHint(); s = hist.pop(); sel = null; moveLog.pop(); moveSeq.pop(); saveResume(); Snd.play('undo'); place(); markHomes(); paintIce(); paintFish(); hud(); showArrows(); afterMove(); };
+
+// ---------- P34 リロードしても同じ盤面から再開 ----------
+// LINE の中ではアプリが裏で再読み込みされることがあるので、遊んでいる面と手順をタブの中（sessionStorage）に残す。
+// 本編・デイリー・クリスマスだけ。エンドレス・おためし・ともだちの問題（URL に載っている）は残さない。
+// クリアしたとき・ほかの画面に出たときに消す。
+const RESUME_KEY = 'penguin-slide-resume-v1';
+function resumeRef(st) {
+  if (!st || st.endless || st.from || st.id === 'custom') return null;
+  if (st.daily) return { daily: st.daily };
+  if (st.xmas) return { xmas: st.xmas };
+  return L >= 0 && st.id ? { st: st.id } : null;
+}
+function saveResume() {
+  const ref = resumeRef(CUR);
+  try { if (ref && s && !E.won(s)) sessionStorage.setItem(RESUME_KEY, JSON.stringify({ ...ref, moves: moveSeq, ms: Math.round(elapsed()) })); } catch { /* 保存できない環境では何もしない */ }
+}
+function clearResume() { try { sessionStorage.removeItem(RESUME_KEY); } catch { } }
+addEventListener('pagehide', () => { if (!$('game').hidden) saveResume(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && !$('game').hidden) saveResume(); });
+async function resumeGame() {
+  let r = null;
+  try { r = JSON.parse(sessionStorage.getItem(RESUME_KEY) || 'null'); } catch { }
+  if (!r || !Array.isArray(r.moves)) return false;
+  let i = -1, st = null;
+  try {
+    if (r.st) { i = STAGES.findIndex(x => x.id === r.st); if (i < 0 || !(DEV || unlocked(i))) return clearResume(), false; }
+    else if (D.isYmd(r.daily) && r.daily <= D.jstDate()) st = await dailyOf(r.daily);
+    else if (r.xmas) st = (await loadXmas())[r.xmas - 1];
+    else return clearResume(), false;
+  } catch (e) { console.warn('[resume]', e); return false; }
+  if (i < 0 && !st) return clearResume(), false;
+  start(i, st || undefined);
+  for (const [id, dir] of r.moves) {
+    const before = E.clone(s), res = E.slide(s, id, dir);
+    if (!res) break;
+    hist.push(before); moveLog.push({ fall: !!res.fall, hint: false }); moveSeq.push([id, dir]);
+    if (E.won(s)) { start(i, st || undefined); break; } // 念のため: クリア済みの形なら最初から
+  }
+  holeTold = s.t.flat().includes('_');
+  for (const [fr, fj] of fishAll) if (!hasFish(s, fr, fj)) { const c = cellEl(fr, fj); c.classList.remove('fish', 'got'); c.innerHTML = ''; }
+  place(); markHomes(); paintIce(); hud(); hideFinger();
+  clock.acc = r.ms || 0; tick();
+  saveResume();
+  if (r.moves.length) { // v19 緑の帯で「つづきから」を知らせる（2秒）
+    hintMsg('🔄 さっきのつづきから', true); const m = boardEl.querySelector('.hintmsg'); m.classList.add('resume');
+    setTimeout(() => m.remove(), 2000);
+  }
+  return true;
+}
 
 // ---------- ヒント「次の一手」 ----------
 // 回数の数え方はここ1か所。あとで「広告を見て+1」「ヒント券」に差し替えるときは Hints だけを変える。
@@ -1009,7 +1065,7 @@ function burst(p, c) {
 // 手の記録（P14 デイリーの絵文字シェア用）: 1手ごとに {fall, hint}。戻すで1つ消す。hist[i] がその手の前の盤面。
 // シェアには手順（どのペンギンをどっちへ）は出さず、1手ごとの良し悪しだけを出す:
 //   🟩 最短の残り手数が1へった手 / ⬜ へらなかった手 / 🟥 海や穴に落ちた手 / 💡 ヒントどおりに動かした手
-let moveLog = [], hintCount = 0, lastHint = null;
+let moveLog = [], moveSeq = [], hintCount = 0, lastHint = null;
 function moveMarks() {
   const states = [...hist, s], memo = new Map();
   const dist = i => { if (!memo.has(i)) memo.set(i, E.solveState(states[i])?.length ?? Infinity); return memo.get(i); };
@@ -1047,7 +1103,7 @@ async function go(id, dir) {
     e.animate([{ transform: 'none' }, { transform: `translate(${dc * 6}px,${dr * 6}px)` }, { transform: 'none' }], { duration: 160 });
     return;
   }
-  hist.push(before); $('ud').disabled = false; moveLog.push({ fall: !!r.fall, hint: hinted }); busy = true; showArrows(); paintIce();
+  hist.push(before); $('ud').disabled = false; moveLog.push({ fall: !!r.fall, hint: hinted }); moveSeq.push([id, dir]); saveResume(); busy = true; showArrows(); paintIce();
   const p0 = before.pens.find(q => q.id === id);
   const pts = [pos(p0.r, p0.j), ...r.cells.map(c => pos(...c))];
   Snd.play('slide', r.cells.length + (r.fall ? 1 : 0));
@@ -1111,7 +1167,7 @@ function splash(p) {
 }
 
 async function end() {
-  stopClock();
+  stopClock(); clearResume();
   const ms = elapsed();
   $('tm').textContent = (ms / 1000).toFixed(1);
   const st = CUR, daily = !!st.daily, endless = !!st.endless;
@@ -1325,11 +1381,12 @@ Line.initLine().then(line => { $('ver').textContent = verText(line); });
   drawTitle(); drawXmas(); if (xmasOn()) loadXmas().then(drawXmas);
   if (!VIA_LINK) setTimeout(checkBadges, 600); // 前から遊んでいた人のじっせきも、ここでさかのぼって達成（リンクから来たときは帯に重ねないよう、クリア時にまとめて）
   if (params.has('map')) start(0);
+  else if (!VIA_LINK && await resumeGame()) { /* P34 続きから */ }
   else if (params.get('q') && (fst = friendStage())) start(-1, fst);
   else if (D.isYmd(params.get('daily')) && params.get('daily') <= D.jstDate()) { challenge = readChallenge(); startDaily(params.get('daily')); }
   else if (params.get('st')) {
     const i = STAGES.findIndex(st => st.id === params.get('st'));
     if (i >= 0) { challenge = readChallenge(); start(i); }
   }
-  window.PS = { E, STAGES, start, save, get cur() { return CUR; }, get s() { return s; }, reset: () => { localStorage.removeItem(SAVE_KEY); location.reload(); } }; // コンソールからいじる用
+  window.PS = { E, STAGES, start, go, save, get cur() { return CUR; }, get s() { return s; }, reset: () => { localStorage.removeItem(SAVE_KEY); location.reload(); } }; // コンソールからいじる用
 })();
