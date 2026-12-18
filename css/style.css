@@ -753,3 +753,7 @@ button.xmasb.done small{background:#fff;color:#178a5e;box-shadow:0 2px 0 #0e5e3f
 #shop .items{flex:none;overflow:visible;padding-top:14px}
 /* ゲットの帯: 長い名前でも切れないように */
 .getb p{min-width:0}.getb p b{white-space:normal;line-height:1.25;font-size:15px}
+/* 第6章 こどもペンギン（試作）: 小さめ、触っても動かない */
+.pg.kid svg{transform:scale(.62) translateY(14%)}
+.pg.kid{z-index:2;pointer-events:none}
+.pg.kid .heart,.pg.kid .wear{display:none}

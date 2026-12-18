@@ -33,6 +33,8 @@ async function loadStages() {
     if (errs.length) alert('マップエラー: ' + errs.join(' / '));
     else return [st];
   }
+  // 試作の面だけで遊ぶ: ?proto=kids（第6章こどもペンギン）
+  if (params.get('proto') === 'kids') return (await (await fetch('stages/kids.json', { cache: 'no-cache' })).json()).stages;
   const res = await fetch('stages/stages.json', { cache: 'no-cache' });
   return (await res.json()).stages;
 }
@@ -525,9 +527,9 @@ function start(i, stage) {
   els.forEach(e => e.remove()); els.clear();
   for (const p of s.pens) {
     const e = document.createElement('div');
-    e.className = 'pg'; e.innerHTML = A.penguin(p.c); e.dataset.c = p.c;
+    e.className = p.kid ? 'pg kid' : 'pg'; e.innerHTML = A.penguin(p.c); e.dataset.c = p.c;
     e.setAttribute('role', 'button'); e.setAttribute('aria-label', A.NAME[p.c] + 'のペンギン');
-    e.addEventListener('pointerdown', ev => down(ev, p.id));
+    if (!p.kid) e.addEventListener('pointerdown', ev => down(ev, p.id)); // 子ペンギンは自分では動かない
     boardEl.appendChild(e); els.set(p.id, e);
   }
   layout(); hud(); markHomes(); paintIce();
@@ -856,6 +858,10 @@ async function go(id, dir) {
     return;
   }
 
+  if (r.kid) { // 子ペンギン: 親のうしろを1マス遅れでついていく
+    const ke = els.get(r.kid.id), kpts = [pos(...r.kid.from), ...pts.slice(0, -1)];
+    ke.animate(kpts.map(p => ({ left: p.x + 'px', top: p.y + 'px' })), { duration: sp(70 * r.cells.length + 160), easing: 'cubic-bezier(.3,.1,.5,1)' }).finished.then(() => put(ke, pos(...r.kid.to)));
+  }
   await e.animate(pts.map(p => ({ left: p.x + 'px', top: p.y + 'px' })),
     { duration: sp(70 * r.cells.length + 90), easing: 'cubic-bezier(.3,.1,.5,1)' }).finished;
   put(e, pts[pts.length - 1]);
