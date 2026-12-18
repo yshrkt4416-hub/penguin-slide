@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.37.1';
+const VERSION = '0.38.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -337,7 +337,7 @@ function endlessOver() {
   if (!run || run.over) return;
   run.over = true; queue = []; stopClock();
   const got = CUR.endless - 1, best = got > run.best0, course = run.course;
-  if (course) { if (save.course?.d !== course) save.course = { d: course, best: 0 }; if (got > save.course.best) save.course.best = got; persist(); }
+  if (course) { if (save.course?.d !== course) save.course = { d: course, best: 0 }; if (got > save.course.best) save.course.best = got; save.courseMax = Math.max(save.courseMax || 0, got); persist(); }
   else if (got > (save.endless.best || 0)) { save.endless.best = got; persist(); }
   const top = course ? save.course.best : save.endless.best;
   setTimeout(checkBadges, 900);
@@ -504,7 +504,7 @@ $('nband').querySelector('.nx').onclick = () => { readNews([$('nband').dataset.i
 $('ward').onclick = () => { save.wearNew = false; persist(); shopFrom = 'title'; show('shop'); };
 
 // ---------- じっせき（P18）----------
-// 12個。条件はいまのセーブから計算するので、前から遊んでいた人もさかのぼって達成になる。達成でコイン＋トースト。
+// 20個（P44で8個追加、デザイン v30）。条件はいまのセーブから計算するので、前から遊んでいた人もさかのぼって達成になる。達成でコイン＋トースト。
 const mainClear = () => STAGES.filter(st => starsOf(st) > 0).length;
 const chapDone = c => { const ch = STAGES.slice((c - 1) * 10, c * 10); return ch.length === 10 && ch.every(st => starsOf(st)); };
 const ownCount = () => WEARS.filter(owns).length + Object.keys(save.own).filter(k => isVar(k) && save.own[k]).length;
@@ -519,7 +519,7 @@ function migrateNoHint() {
 const BADGES = [
   { id: 'first', name: 'はじめてのおかえり', how: '1面をクリア', icon: '🏠', tier: 'bronze', coin: 10, ok: () => mainClear() >= 1 },
   { id: 'nohint10', name: 'じぶんの力で', how: 'ヒントなしで10面クリア', icon: '💡', tier: 'bronze', coin: 20, ok: () => noHintCount() >= 10 },
-  { id: 'star30', name: '★あつめ名人', how: '★3を30面', icon: '⭐', tier: 'gold', coin: 50, ok: () => STAGES.filter(st => starsOf(st) === 3).length >= 30 },
+  { id: 'star30', name: '★あつめ名人', how: '★3を30面', icon: '⭐', tier: 'silver', coin: 50, ok: () => STAGES.filter(st => starsOf(st) === 3).length >= 30 },
   { id: 'ch1', name: 'こおりのはら制覇', how: '第1章をぜんぶクリア', icon: '🧊', tier: 'bronze', coin: 20, ok: () => chapDone(1) },
   { id: 'clear30', name: 'ぜんぶおうちへ', how: '30面クリア', icon: '🐧', tier: 'silver', coin: 30, ok: () => mainClear() >= 30 },
   { id: 'ch4', name: 'ひびにまけない', how: '第4章をぜんぶクリア', icon: '💥', tier: 'silver', coin: 30, ok: () => chapDone(4) },
@@ -529,6 +529,15 @@ const BADGES = [
   { id: 'day30', name: '30日つづけた', how: 'きょうの1問を🔥30日', icon: '🔥', tier: 'gold', coin: 50, ok: () => Math.max(save.streak.best || 0, streakNow()) >= 30 },
   { id: 'endless10', name: 'どこまでも10', how: 'どこまでもペンギンで10面', icon: '♾️', tier: 'silver', coin: 30, ok: () => (save.endless.best || 0) >= 10 },
   { id: 'wear3', name: 'おしゃれペンギン', how: 'きせかえを3つ持つ', icon: '🧣', tier: 'bronze', coin: 20, ok: () => ownCount() >= 3 },
+  // P44 第2期の新要素ぶん（企画係の表、コインはビジネス係の上限: 一度きりの合計が常設品の50%以下 → 追加分80枚）。前のセーブもさかのぼって判定する
+  { id: 'ch8', name: 'おやこでかえった', how: '第8章をぜんぶクリア', icon: '🐣', tier: 'silver', coin: 5, ok: () => chapDone(8) },
+  { id: 'ch9', name: 'くるくるマスター', how: '第9章をぜんぶクリア', icon: '🌀', tier: 'silver', coin: 5, ok: () => chapDone(9) },
+  { id: 'late3', name: 'とりかえし名人', how: 'すぎた日の1問を3問クリア', icon: '⏪', tier: 'bronze', coin: 5, ok: () => Object.values(save.daily).filter(d => d?.late && d.stars).length >= 3 },
+  { id: 'course10', name: 'きょうのコース10', how: 'きょうのコースで10面', icon: '🏁', tier: 'silver', coin: 5, ok: () => Math.max(save.courseMax || 0, save.course?.best || 0) >= 10 },
+  { id: 'xmas5', name: 'クリスマスのおくりもの', how: 'クリスマスの5面をクリア', icon: '🎁', tier: 'bronze', coin: 5, ok: () => Object.keys(save.xmas || {}).length >= 5 },
+  { id: 'ny5', name: 'あけましておめでとう', how: 'おしょうがつの5面をクリア', icon: '🎍', tier: 'bronze', coin: 5, ok: () => Object.keys(save.newyear || {}).length >= 5 },
+  { id: 'all3', name: 'ぜんぶ★3', how: '本編90面をぜんぶ★3', icon: '👑', tier: 'gold', coin: 45, ok: () => STAGES.length >= 90 && STAGES.every(st => starsOf(st) === 3) },
+  { id: 'home1', name: 'おうちもち', how: 'おうちの見た目を1つ持つ', icon: '🏡', tier: 'bronze', coin: 5, ok: () => HOMES.some(h => save.own[h.id]) },
 ];
 let toastQ = [], toasting = false;
 function checkBadges() {
@@ -1406,7 +1415,7 @@ async function end() {
       if (save.streak.last !== st.daily) { earned += 1; coins += 10; } bumpStreak(st.daily);
       $('oStreak').innerHTML = `<b>🔥${streakNow()}日連続</b><small>あしたもまってるよ</small>`;
     } else { // P39 過去の日: 🔥は数えない。カレンダーの7日のうち、その日付をはじめてクリアしたときだけコイン+5（ヒント券はなし）
-      if (!prevStars && inCal(st.daily)) coins += 5;
+      if (!prevStars && inCal(st.daily)) { coins += 5; dsave.late = 1; } // P44 とりかえし名人で数える
       $('oStreak').innerHTML = `<b>${D.label(st.daily)}の1問 クリア！</b><small>${streakNow() ? `🔥${streakNow()}日連続はそのまま` : 'きょうの1問で🔥をはじめよう'}</small>`;
     }
     persist();
