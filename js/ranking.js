@@ -12,7 +12,7 @@ export function uid() {
   } catch (e) { return 'anon'; }
 }
 
-const MOCK = new URLSearchParams(location.search).get('rank') === 'mock';
+const MOCK = RANK_URL === 'mock' || new URLSearchParams(location.search).get('rank') === 'mock';
 export const enabled = () => !!RANK_URL || MOCK;
 
 // 自分のタイム ms と、ほかのプレイヤーの自己ベスト一覧から順位を出す（gas/Code.gs と同じ計算）

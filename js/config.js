@@ -7,5 +7,5 @@ export const LIFF_ID = '2013266013-yl5EuiVg';
 // クリアタイムのランキング（上位何%）を集めるサーバーのURL。
 // gas/README.md の手順で Google Apps Script を公開すると出る「ウェブアプリのURL」を入れる。
 // 空のままなら、ランキングは出さず自己ベストだけを表示する。
-// 開発用: URL に ?rank=mock を付けると、ダミーのタイム分布で表示を試せる。
+// 開発用: URL に ?rank=mock を付ける（または 'mock' と書く）と、ダミーのタイム分布で表示を試せる。
 export const RANK_URL = '';
