@@ -4,6 +4,20 @@ const KEY = 'penguin-slide-sound-v1';
 let on = true;
 try { on = localStorage.getItem(KEY) !== 'off'; } catch (e) {}
 
+// P41 せってい: BGM と効果音を別々に（上の on は全体。ゲーム中の🔊）
+let mixBgm = true, mixSfx = true;
+const BGV = () => mixBgm ? 0.16 : 0.0001;
+export function setMix({ bgm = true, sfx = true } = {}) {
+  mixBgm = bgm; mixSfx = sfx;
+  if (!ac) return;
+  if (timer) bgmBus.gain.setTargetAtTime(BGV(), ac.currentTime, 0.05);
+  sfxBus.gain.setTargetAtTime(mixSfx ? 0.5 : 0, ac.currentTime, 0.03);
+}
+export function setOn(v) {
+  on = !!v;
+  try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch (e) {}
+  if (ac) master.gain.setTargetAtTime(on ? 1 : 0, ac.currentTime, 0.03);
+}
 let ac = null, master = null, bgmBus = null, sfxBus = null, noiseBuf = null;
 function ctx() {
   if (ac) return ac;
@@ -11,8 +25,8 @@ function ctx() {
   if (!AC) return null;
   ac = new AC();
   master = ac.createGain(); master.gain.value = on ? 1 : 0; master.connect(ac.destination);
-  bgmBus = ac.createGain(); bgmBus.gain.value = 0.16; bgmBus.connect(master);
-  sfxBus = ac.createGain(); sfxBus.gain.value = 0.5; sfxBus.connect(master);
+  bgmBus = ac.createGain(); bgmBus.gain.value = BGV(); bgmBus.connect(master);
+  sfxBus = ac.createGain(); sfxBus.gain.value = mixSfx ? 0.5 : 0; sfxBus.connect(master);
   noiseBuf = ac.createBuffer(1, ac.sampleRate * 0.6, ac.sampleRate);
   const d = noiseBuf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -121,7 +135,7 @@ function schedule() {
 function startLoop() {
   if (!ac || ac.state !== 'running' || timer) return;
   bgmBus.gain.cancelScheduledValues(ac.currentTime);
-  bgmBus.gain.setTargetAtTime(0.16, ac.currentTime, 0.3);
+  bgmBus.gain.setTargetAtTime(BGV(), ac.currentTime, 0.3);
   step = 0; nextT = ac.currentTime + 0.05;
   timer = setInterval(schedule, 60); schedule();
 }
@@ -135,7 +149,7 @@ export function bgm(want) {
   if (ac && ac.state === 'suspended') ac.resume().then(startLoop); else startLoop();
 }
 // クリア画面などで少しだけ音量を下げる
-export function duck(down) { if (ac) bgmBus.gain.setTargetAtTime(down ? 0.05 : 0.16, ac.currentTime, 0.2); }
+export function duck(down) { if (ac) bgmBus.gain.setTargetAtTime(!mixBgm ? 0.0001 : down ? 0.05 : 0.16, ac.currentTime, 0.2); }
 
 document.addEventListener('visibilitychange', () => {
   if (!ac) return;
