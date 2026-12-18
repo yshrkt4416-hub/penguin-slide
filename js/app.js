@@ -33,8 +33,6 @@ async function loadStages() {
     if (errs.length) alert('マップエラー: ' + errs.join(' / '));
     else return [st];
   }
-  // 試作の面だけで遊ぶ: ?proto=kids（第6章こどもペンギン）
-  if (params.get('proto') === 'kids') return (await (await fetch('stages/kids.json', { cache: 'no-cache' })).json()).stages;
   const res = await fetch('stages/stages.json', { cache: 'no-cache' });
   return (await res.json()).stages;
 }
@@ -247,7 +245,7 @@ function endlessOver() {
 }
 
 // ---------- 章（10面ごと）と着せかえ ----------
-const CHAPTERS = ['こおりのはら', 'ゆきやま', 'うみのきわ', 'ひびわれこおり', 'さかなのうみ'];
+const CHAPTERS = ['こおりのはら', 'ゆきやま', 'うみのきわ', 'ひびわれこおり', 'さかなのうみ', 'こどもペンギン'];
 const chapOf = i => Math.min(CHAPTERS.length, Math.floor(i / 10) + 1);
 const setCh = n => { document.getElementById('app').dataset.ch = n; };
 const chapStars = c => STAGES.slice((c - 1) * 10, c * 10).reduce((a, st) => a + starsOf(st), 0);
@@ -470,7 +468,7 @@ function showIntro(st) {
   const ch = challengeFor(st);
   const kb = save.streak.best || 0;
   const iceTip = s.t.flat().some(t => t === 'x' || t === 'z') ? `🧊 ひびの氷は2回通ると穴になるよ<span class="cks">${[2, 1, 0].map(A.crack).join('')}</span>` : '';
-  const rule = ch ? `🏁 ともだちの記録 ${ch.m}手・${Rank.fmt(ch.t)} に挑戦！` : L >= 0 && st.id !== 'custom' && TUTORIAL[L] || iceTip || (s.t.flat().includes('*') ? '❄ 雪の結晶に乗ると止まるよ' : '') || (s.sea ? EDGE_TIP.sea : st.daily && kb > 1 ? `🔥 さいこう記録 ${kb}日連続` : st.endless ? (st.endless > 1 ? `いま ${st.endless - 1}面つづけてクリア・さいこう ${save.endless.best}面` : `どこまでつづけられるかな？${save.endless.best ? `さいこう ${save.endless.best}面` : ""}`) : '');
+  const rule = ch ? `🏁 ともだちの記録 ${ch.m}手・${Rank.fmt(ch.t)} に挑戦！` : L >= 0 && st.id !== 'custom' && TUTORIAL[L] || (st.id === 's51' || (st.id === 'custom' && s.pens.some(p => p.kid)) ? KID_TIP : '') || iceTip || (s.t.flat().includes('*') ? '❄ 雪の結晶に乗ると止まるよ' : '') || (s.sea ? EDGE_TIP.sea : st.daily && kb > 1 ? `🔥 さいこう記録 ${kb}日連続` : st.endless ? (st.endless > 1 ? `いま ${st.endless - 1}面つづけてクリア・さいこう ${save.endless.best}面` : `どこまでつづけられるかな？${save.endless.best ? `さいこう ${save.endless.best}面` : ""}`) : '');
   $('bRule').classList.remove('alert');
   if (rule && rule === iceTip) $('bRule').innerHTML = rule; else $('bRule').textContent = rule; // 氷の見本だけ絵を入れる
   $('bRule').classList.toggle('sea', s.sea && rule === EDGE_TIP.sea);
@@ -529,7 +527,8 @@ function start(i, stage) {
     const e = document.createElement('div');
     e.className = p.kid ? 'pg kid' : 'pg'; e.innerHTML = A.penguin(p.c); e.dataset.c = p.c;
     e.setAttribute('role', 'button'); e.setAttribute('aria-label', A.NAME[p.c] + 'のペンギン');
-    if (!p.kid) e.addEventListener('pointerdown', ev => down(ev, p.id)); // 子ペンギンは自分では動かない
+    if (!p.kid) e.addEventListener('pointerdown', ev => down(ev, p.id));
+    else e.addEventListener('pointerdown', ev => { ev.stopPropagation(); kidTap(p); }); // 子ペンギンは自分では動かない
     boardEl.appendChild(e); els.set(p.id, e);
   }
   layout(); hud(); markHomes(); paintIce();
@@ -571,6 +570,29 @@ function paintIce() {
     c.classList.add('crack'); c.dataset.hp = hp; c.innerHTML = A.crack(HP[t]);
     if (hit) { c.classList.remove('hit'); void c.offsetWidth; c.classList.add('hit'); }
   }));
+}
+// 子ペンギン（第6章）: タップされたら親を小さく光らせて教える。クリアしたら親のおうちへぴょんと入る。
+const KID_TIP = 'こどもは親のうしろについてくるよ。こどもはカベと同じ';
+function kidTap(k) {
+  if (busy) return;
+  const pe = els.get(k.kid), ke = els.get(k.id); if (!pe) return;
+  pe.classList.add('parent'); setTimeout(() => pe.classList.remove('parent'), 2000);
+  ke.classList.remove('nope'); void ke.offsetWidth; ke.classList.add('nope'); setTimeout(() => ke.classList.remove('nope'), 400);
+  boardEl.querySelector('.kidmsg')?.remove();
+  const m = document.createElement('div'); m.className = 'kidmsg'; m.textContent = '親を動かしてね';
+  const par = s.pens.find(p => p.id === k.kid); put(m, pos(par.r, par.j)); boardEl.appendChild(m);
+  setTimeout(() => m.remove(), 2000);
+  Snd.play('tap');
+}
+async function kidsHome() {
+  const jobs = [];
+  for (const k of s.pens.filter(p => p.kid)) {
+    const par = s.pens.find(p => p.id === k.kid), e = els.get(k.id);
+    const a = pos(k.r, k.j), b = pos(par.r, par.j), mid = { x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) - cs * .6 };
+    jobs.push(e.animate([a, mid, b].map((p, i) => ({ left: p.x + 'px', top: p.y + 'px', transform: i === 2 ? 'scale(.4)' : 'none', opacity: i === 2 ? 0 : 1 })),
+      { duration: 480, easing: 'ease-in-out', fill: 'forwards' }).finished);
+  }
+  if (jobs.length) { Snd.play('home'); await Promise.all(jobs); }
 }
 // 魚（P15）: 取ったら .got でぴょんと消える。戻す・最初からでは戻ってくる。
 let fishAll = [];
@@ -901,6 +923,7 @@ async function end() {
   let earned = 0, gotWear = false, coins = 0; // もらったヒント券、着せかえ、さかなコイン
   const n = s.opt > 0 ? E.stars(s.moves, s.opt) : 3;
   const starsBefore = st.id && !st.daily && !st.endless ? starsOf(st) : 0;
+  await kidsHome();
   if (endless) { // 途中の面では結果を出さずに次の面へ（記録は終わったときにまとめて）
     if (st.endless > (save.endless.best || 0)) { save.endless.best = st.endless; persist(); }
     Snd.play('clear'); vib([20, 40, 20]);
