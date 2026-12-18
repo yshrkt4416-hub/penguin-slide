@@ -792,3 +792,9 @@ body:has(#app[data-ch="6"]){background:#3a8f4a}
 .tprog span:not(.hot):last-child{color:#7e9fc0}
 .tprog span:not(.hot):last-child i{filter:grayscale(1);opacity:.6}
 .tprog[hidden],#daily[hidden]{display:none}
+/* デザイン係 v11 追記（360px）: じっせきは2列、帯の面の名前は省略せず折り返す */
+@media (max-width:379px){
+  .bgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .btop{flex-wrap:wrap}
+  .bname{white-space:normal;overflow:visible;text-overflow:clip}
+}

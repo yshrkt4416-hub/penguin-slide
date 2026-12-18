@@ -541,7 +541,7 @@ function start(i, stage) {
     boardEl.appendChild(e); els.set(p.id, e);
   }
   layout(); hud(); markHomes(); paintIce();
-  showIntro(st); drawLives();
+  showIntro(st); drawLives(); drawUndo();
 }
 
 function layout() {
@@ -581,17 +581,26 @@ function paintIce() {
   }));
 }
 // 子ペンギン（第6章）: タップされたら親を小さく光らせて教える。クリアしたら親のおうちへぴょんと入る。
-const KID_TIP = 'こどもは親のうしろについてくるよ。こどもはカベと同じ';
+const KID_TIP = 'こどもは親のうしろについてくるよ。ほかのペンギンにとって、こどもはカベになるよ。';
 function kidTap(k) {
   if (busy) return;
   const pe = els.get(k.kid), ke = els.get(k.id); if (!pe) return;
   pe.classList.add('parent'); setTimeout(() => pe.classList.remove('parent'), 2000);
   ke.classList.remove('nope'); void ke.offsetWidth; ke.classList.add('nope'); setTimeout(() => ke.classList.remove('nope'), 400);
-  boardEl.querySelector('.kidmsg')?.remove();
-  const m = document.createElement('div'); m.className = 'kidmsg'; m.textContent = '親を動かしてね';
-  const par = s.pens.find(p => p.id === k.kid); put(m, pos(par.r, par.j)); boardEl.appendChild(m);
-  setTimeout(() => m.remove(), 2000);
+  const par = s.pens.find(p => p.id === k.kid); kidSay('親を動かしてね', par);
   Snd.play('tap');
+}
+function kidSay(text, at) { // ペンギンの上に小さな吹き出し（1つだけ）
+  boardEl.querySelector('.kidmsg')?.remove();
+  const m = document.createElement('div'); m.className = 'kidmsg'; m.textContent = text;
+  put(m, pos(at.r, at.j)); boardEl.appendChild(m); setTimeout(() => m.remove(), 2000);
+}
+// 親が自分の子にぶつかって動けないとき: 子が首をふって「こどもがじゃま！」
+function kidBlocks(id, dir) {
+  const p = s.pens.find(q => q.id === id), [dr, dc] = E.DIRS[dir];
+  const k = s.pens.find(q => q.kid === id && q.r === p.r + dr && q.j === p.j + dc); if (!k) return;
+  const ke = els.get(k.id); ke.classList.remove('nope'); void ke.offsetWidth; ke.classList.add('nope'); setTimeout(() => ke.classList.remove('nope'), 400);
+  kidSay('こどもがじゃま！', k);
 }
 async function kidsHome() {
   const jobs = [];
@@ -642,7 +651,13 @@ $('rs').onclick = () => {
   const keep = elapsed(), was = keep > 0; start(L, L < 0 ? CUR : undefined); clock.acc = keep; if (was) startClock(); }; // 最初からでもタイムは続く
 // 動いている間（おうちに入る演出など）に押された「戻す」は、終わってからやる
 let undoQueued = false;
-$('ud').onclick = () => { if (busy) { if (hist.length) { undoQueued = true; queue = []; } return; } if (!hist.length) return; clearHint(); s = hist.pop(); sel = null; moveLog.pop(); Snd.play('undo'); place(); markHomes(); paintIce(); paintFish(); hud(); showArrows(); afterMove(); };
+const UNDO_ENDLESS = 3; // エンドレスの「戻す」は1面3回まで（ライフ制が効くように）
+const undoLeft = () => run && CUR?.endless ? Math.max(0, UNDO_ENDLESS - (run.undo?.[CUR.endless] || 0)) : Infinity;
+function drawUndo() { $('ud').textContent = undoLeft() === Infinity ? '戻す' : `戻す ${undoLeft()}`; }
+$('ud').onclick = () => { if (busy) { if (hist.length && undoLeft() > 0) { undoQueued = true; queue = []; } return; } if (!hist.length) return;
+  if (undoLeft() <= 0) { Snd.play('nope'); hintMsg('この面の「戻す」はもう使えないよ'); return; }
+  if (CUR?.endless) { run.undo = run.undo || {}; run.undo[CUR.endless] = (run.undo[CUR.endless] || 0) + 1; drawUndo(); }
+  clearHint(); s = hist.pop(); sel = null; moveLog.pop(); Snd.play('undo'); place(); markHomes(); paintIce(); paintFish(); hud(); showArrows(); afterMove(); };
 
 // ---------- ヒント「次の一手」 ----------
 // 回数の数え方はここ1か所。あとで「広告を見て+1」「ヒント券」に差し替えるときは Hints だけを変える。
@@ -763,7 +778,7 @@ function stuck() {
 }
 // 手数が最短+3を超えたら💡を軽く光らせ、裏で「まだ解けるか」を調べる
 function afterMove() {
-  const over = s.opt > 0 && s.moves > s.opt + 3 && !E.won(s);
+  const over = s.opt > 0 && s.moves > s.opt + (L >= 30 ? 1 : 3) && !E.won(s); // 第4章からは最短+1で💡を光らせる
   $('hb').classList.toggle('glow', over && Hints.left(CUR) > 0);
   if (over) { const k = posKey(s); ensurePlan().then(m => { if (m === null && posKey(s) === k && !busy) stuck(); }); }
 }
@@ -873,7 +888,7 @@ async function go(id, dir) {
   const e = els.get(id);
   const [dr, dc] = E.DIRS[dir];
   if (!r) {
-    Snd.play('nope');
+    Snd.play('nope'); kidBlocks(id, dir);
     e.animate([{ transform: 'none' }, { transform: `translate(${dc * 6}px,${dr * 6}px)` }, { transform: 'none' }], { duration: 160 });
     return;
   }
