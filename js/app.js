@@ -6,9 +6,9 @@ import * as Rank from './ranking.js';
 import * as D from './daily.js';
 import { OPERATOR, HOME_SHORTCUT } from './config.js';
 import * as M from './monetize.js';
-import { policyHTML } from './policy.js';
+import { policyHTML, operatorMissing } from './policy.js';
 
-const VERSION = '0.29.0';
+const VERSION = '0.29.1';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -86,7 +86,7 @@ function drawTitle() {
   const t = D.jstDate(), done = !!save.daily[t]?.stars, k = streakNow();
   // P21 はじめての人は「あそぶ」だけ。3面クリアで「きょうの1問」が出る（出た日に1回だけお知らせ）
   const dOpen = DEV || mainClear() >= 3 || Object.keys(save.daily).length > 0;
-  if (dOpen && !save.dailyOpen) { save.dailyOpen = 1; persist(); if (mainClear() >= 3 && played) toastQ.push({ icon: '📅', tier: 'silver', head: 'あたらしいモード', name: 'きょうの1問が遊べるようになったよ！' }); setTimeout(nextToast, 400); }
+  if (dOpen && !save.dailyOpen) { save.dailyOpen = 1; persist(); if (mainClear() >= 3 && played) toastQ.push({ icon: '📅', tier: 'silver', head: 'あたらしいモード', name: 'きょうの1問があそべるようになったよ！' }); setTimeout(nextToast, 400); }
   $('daily').hidden = !dOpen;
   // P22 2回目からは進み具合を1行で
   const fishN = Object.values(save.fish).reduce((a, x) => a + x, 0);
@@ -203,7 +203,7 @@ $('aboutBtn').onclick = () => {
   for (const [k, v] of rows) { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; $('opInfo').append(dt, dd); }
   $('opInfo').hidden = !rows.length;
   $('aboutVer').textContent = 'バージョン ' + $('ver').textContent;
-  $('policy').innerHTML = policyHTML();
+  $('policy').innerHTML = (DEV && operatorMissing() ? '<p class="opwarn">⚠ OPERATOR未記入（js/config.js）。審査の前に運営者名と問い合わせ先を入れてください</p>' : '') + policyHTML();
   show('about');
 };
 $('aboutBack').onclick = () => show('title');
@@ -239,16 +239,16 @@ function endlessOver() {
   o.querySelector('h2').textContent = run.lives ? 'おつかれさま！' : 'ライフがなくなった！';
   $('eN').textContent = got;
   $('eNew').hidden = !best || !got;
-  $('eBest').hidden = !$('eNew').hidden; $('eBest').textContent = `自己ベスト ${save.endless.best}面`;
+  $('eBest').hidden = !$('eNew').hidden; $('eBest').textContent = `さいこう ${save.endless.best}面`;
   for (const id of ['getb', 'oTicket', 'oVs', 'oStreak', 'oBest']) $(id).hidden = true;
   $('oRank').textContent = '';
   $('oNext').hidden = false; $('oNext').textContent = 'もう一度'; $('oNext').classList.remove('long');
   $('oRetry').hidden = false; $('oRetry').textContent = 'もどる';
   $('oSel').hidden = true;
   $('oShare').hidden = false; $('oShare').textContent = Line.canShare() ? 'LINEで自慢する' : '結果をシェア';
-  const text = `🐧どこまでもペンギン ${got}面までいった！${best && got ? ' 自己ベスト更新！' : ''} 🏆さいこう${save.endless.best}面`;
+  const text = `🐧どこまでもペンギン ${got}面までいった！${best && got ? ' さいこう記録！' : ''} 🏆さいこう${save.endless.best}面`;
   $('oShare').onclick = async () => {
-    const r = await Line.shareAnywhere(text, '', { image: 'endless', title: `どこまでもペンギン ${got}面までいった！`, sub: best && got ? '自己ベスト更新！' : `さいこう ${save.endless.best}面`, rows: [['きろく', `${got}面`], ['さいこう', `${save.endless.best}面`]] });
+    const r = await Line.shareAnywhere(text, '', { image: 'endless', title: `どこまでもペンギン ${got}面までいった！`, sub: best && got ? 'さいこう記録！' : `さいこう ${save.endless.best}面`, rows: [['きろく', `${got}面`], ['さいこう', `${save.endless.best}面`]] });
     if (r === 'copied') { const t = $('oShare').textContent; $('oShare').textContent = 'コピーしたよ！'; setTimeout(() => { $('oShare').textContent = t; }, 1500); }
   };
   o.hidden = false;
@@ -347,7 +347,7 @@ const BADGES = [
   { id: 'ch1', name: 'こおりのはら制覇', how: '第1章をぜんぶクリア', icon: '🧊', tier: 'bronze', coin: 20, ok: () => chapDone(1) },
   { id: 'clear30', name: 'ぜんぶおうちへ', how: '30面クリア', icon: '🐧', tier: 'silver', coin: 30, ok: () => mainClear() >= 30 },
   { id: 'ch4', name: 'ひびにまけない', how: '第4章をぜんぶクリア', icon: '💥', tier: 'silver', coin: 30, ok: () => chapDone(4) },
-  { id: 'fish5', name: 'さかなハンター', how: '魚コンプリートを5面', icon: '🐟', tier: 'silver', coin: 30, ok: () => Object.keys(save.fcomp).length >= 5 },
+  { id: 'fish5', name: 'さかなハンター', how: 'さかなコンプリートを5面', icon: '🐟', tier: 'silver', coin: 30, ok: () => Object.keys(save.fcomp).length >= 5 },
   { id: 'day3', name: '3日つづけた', how: 'きょうの1問を🔥3日', icon: '🔥', tier: 'bronze', coin: 20, ok: () => Math.max(save.streak.best || 0, streakNow()) >= 3 },
   { id: 'day7', name: '7日つづけた', how: 'きょうの1問を🔥7日', icon: '🔥', tier: 'silver', coin: 40, ok: () => Math.max(save.streak.best || 0, streakNow()) >= 7 },
   { id: 'day30', name: '30日つづけた', how: 'きょうの1問を🔥30日', icon: '🔥', tier: 'gold', coin: 50, ok: () => Math.max(save.streak.best || 0, streakNow()) >= 30 },
@@ -397,9 +397,9 @@ function qDecode(q) {
 function edJudge(map) {
   const cols = ['r', 'b', 'y', 'g'], flat = map.join('');
   const pens = cols.filter(c => flat.includes(c.toUpperCase())), homes = cols.filter(c => flat.includes(c));
-  if (!pens.length) return { ng: 'まだ遊べないよ', why: 'ペンギンを置いてね' };
-  if (pens.some(c => !homes.includes(c))) return { ng: 'まだ遊べないよ', why: 'おうちがないペンギンがいるよ' };
-  if (homes.some(c => !pens.includes(c))) return { ng: 'まだ遊べないよ', why: 'ペンギンがいないおうちがあるよ' };
+  if (!pens.length) return { ng: 'まだあそべないよ', why: 'ペンギンを置いてね' };
+  if (pens.some(c => !homes.includes(c))) return { ng: 'まだあそべないよ', why: 'おうちがないペンギンがいるよ' };
+  if (homes.some(c => !pens.includes(c))) return { ng: 'まだあそべないよ', why: 'ペンギンがいないおうちがあるよ' };
   const path = E.solveState(E.load({ map }), 300000);
   if (!path) return { ng: '解けないよ', why: 'おうちに入れないペンギンがいるよ' };
   if (path.length <= 2) return { ng: 'かんたんすぎるよ', why: '最短3手以上にしてね', opt: path.length };
@@ -514,7 +514,7 @@ function drawShop() {
   };
   const wk = weekNow(), weekIds = A.WEEKLY[wk.n].filter(id => A.hasWear(id));
   const vcard = id => card({ id, name: wearLabel(id), price: WPRICE[id.split('@')[0]] }, penguinWith('b', id));
-  const weekly = weekIds.length ? `<div class="weekly"><p class="whead"><b>こんしゅうの品</b><span class="wleft${wk.left <= 1 ? ' last' : ''}">のこり<em>${wk.left}</em>日</span></p><div class="wrow">${weekIds.map(vcard).join('')}</div></div>` : '';
+  const weekly = weekIds.length ? `<div class="weekly"><p class="whead"><b>こんしゅうの品</b><span class="wleft${wk.left <= 1 ? ' last' : ''}">のこり<em>${wk.left}</em>日</span></p><div class="wrow">${weekIds.map(vcard).join('')}</div><p class="wnote">8週ごとにまた並ぶよ</p></div>` : '';
   const pastVars = Object.keys(save.own).filter(k => isVar(k) && save.own[k] && !weekIds.includes(k) && A.hasWear(k)); // 前の週に買った色違い
   $('items').innerHTML = weekly
     + WEARS.map(w => card(w, penguinWith('b', w.id))).join('') + pastVars.map(vcard).join('')
@@ -564,7 +564,7 @@ function drawSelect() {
   $('ctabs').innerHTML = Array.from({ length: nCh }, (_, k) => k + 1).map(c => { const open = unlocked((c - 1) * 10);
     const hasFish = STAGES.slice((c - 1) * 10, c * 10).some(st => st.map.some(r => r.includes('f')));
     return open ? `<button type="button" class="ctab" data-ch="${c}"${c === selCh ? ' aria-current="true"' : ''} aria-label="第${c}章 ${CHAPTERS[c - 1]} ★${chapStars(c)}"><b>${c}</b><span>★${chapStars(c)}</span>${hasFish ? `<span class="cf">🐟${fcompOf(c)}</span>` : ''}</button>`
-      : `<button type="button" class="ctab lock" data-ch="${c}" disabled aria-label="第${c}章 まだ遊べない"><b>${c}</b></button>`; }).join('');
+      : `<button type="button" class="ctab lock" data-ch="${c}" disabled aria-label="第${c}章 まだあそべない"><b>${c}</b></button>`; }).join('');
   requestAnimationFrame(() => $('ctabs').querySelector('[aria-current]')?.scrollIntoView({ inline: 'center', block: 'nearest' }));
   $('stages').innerHTML = STAGES.map((st, i) => {
     if (nCh > 1 && chapOf(i) !== selCh) return '';
@@ -574,7 +574,7 @@ function drawSelect() {
       ? `<h3 class="chap${open ? '' : ' lock'}" data-ch="${c}"><b>${c}</b>${CHAPTERS[c - 1]}<span>★ ${chapStars(c)}/${Math.min(10, STAGES.length - i) * 3}${fcompOf(c) ? ` <i class="cf">${A.fish()}${fcompOf(c)}</i>` : ''}</span></h3>` : '';
     const chal = open && n > 0 && n < 3 ? ' chal' : '';
     return head + `<button type="button" class="${cls}${chal}" data-i="${i}" ${open ? '' : 'disabled'} aria-label="ステージ${i + 1}${chal ? '（★3にちょうせん）' : ''}">
-      ${open ? i + 1 : '🔒'}${open && save.fcomp[st.id] ? `<i class="fcm" aria-label="魚コンプリート">${A.fish()}</i>` : ''}<span>${open && n ? '★'.repeat(n) + `<i>${'★'.repeat(3 - n)}</i>` : ''}</span></button>`;
+      ${open ? i + 1 : '🔒'}${open && save.fcomp[st.id] ? `<i class="fcm" aria-label="さかなコンプリート">${A.fish()}</i>` : ''}<span>${open && n ? '★'.repeat(n) + `<i>${'★'.repeat(3 - n)}</i>` : ''}</span></button>`;
   }).join('');
 }
 $('stages').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) start(+b.dataset.i); };
@@ -618,7 +618,7 @@ LAND.addEventListener('change', () => {
 
 // ---------- ステージの帯と、はじめての人向けの案内 ----------
 // 帯は盤面を覆わないので、表示中でもすぐ遊べる。タイマーは最初の1手から。
-const EDGE_TIP = { sea: '🌊 まわりは海！はしまで滑ると落ちるよ（1手ムダに）' };
+const EDGE_TIP = { sea: '🌊 まわりは海！はしまですべると落ちるよ（1手ムダに）' };
 const TUTORIAL = [
   'ペンギンをスワイプ！ぶつかるまで止まらないよ',
   '同じ色のおうちでだけ止まるよ（ちがう色は通りぬける）',
@@ -679,7 +679,7 @@ function start(i, stage) {
   $('over').hidden = true; $('over').classList.remove('endless');
   $('oRetry').textContent = 'もう一度'; $('oSel').hidden = false;
   $('lvn').textContent = st.id === 'custom' ? '?' : st.daily ? D.label(st.daily) : st.endless ? '∞' + st.endless : st.xmas ? '🎄' + st.xmas : i + 1;
-  setJa($('hint'), s.sea ? 'ペンギンをスワイプ。🌊はしは海に注意' : 'ペンギンをスワイプ。タップすると矢印が出ます');
+  setJa($('hint'), s.sea ? 'ペンギンをスワイプ。🌊はしは海に注意' : 'ペンギンをスワイプ。タップすると矢印が出るよ');
   hideFinger();
   boardEl.classList.toggle('sea', s.sea);
   boardEl.classList.toggle('wall', !s.sea);
@@ -813,9 +813,9 @@ $('rs').onclick = () => {
 let undoQueued = false;
 const UNDO_ENDLESS = 3; // エンドレスの「戻す」は1面3回まで（ライフ制が効くように）
 const undoLeft = () => run && CUR?.endless ? Math.max(0, UNDO_ENDLESS - (run.undo?.[CUR.endless] || 0)) : Infinity;
-function drawUndo() { $('ud').textContent = undoLeft() === Infinity ? '戻す' : `戻す ${undoLeft()}`; }
+function drawUndo() { $('ud').textContent = undoLeft() === Infinity ? 'もどす' : `もどす ${undoLeft()}`; }
 $('ud').onclick = () => { if (busy) { if (hist.length && undoLeft() > 0) { undoQueued = true; queue = []; } return; } if (!hist.length) return;
-  if (undoLeft() <= 0) { Snd.play('nope'); hintMsg('この面はもう戻せないよ', true); setTimeout(() => boardEl.querySelector('.hintmsg.top')?.remove(), 2500); return; }
+  if (undoLeft() <= 0) { Snd.play('nope'); hintMsg('この面はもうもどせないよ', true); setTimeout(() => boardEl.querySelector('.hintmsg.top')?.remove(), 2500); return; }
   if (CUR?.endless) { run.undo = run.undo || {}; run.undo[CUR.endless] = (run.undo[CUR.endless] || 0) + 1; drawUndo(); }
   clearHint(); s = hist.pop(); sel = null; moveLog.pop(); moveSeq.pop(); saveResume(); Snd.play('undo'); place(); markHomes(); paintIce(); paintFish(); hud(); showArrows(); afterMove(); };
 
@@ -982,11 +982,11 @@ $('hb').onclick = showHint;
 $('adNo').onclick = () => { $('adAsk').hidden = true; };
 $('adYes').onclick = async () => {
   $('adAsk').hidden = true;
-  if (await M.showRewarded()) { Hints.addTickets(1); hud(); hintMsg('ヒント券を1枚もらったよ！もう一度押してね'); }
+  if (await M.showRewarded()) { Hints.addTickets(1); hud(); hintMsg('ヒント券を1まいもらったよ！もう一度押してね'); }
 };
 // 今の盤面からはもう解けない: 「戻す」をぷるっと揺らして知らせる（ヒント回数は使わない）
 function stuck() {
-  hintMsg('行き止まりかも。戻してみよう');
+  hintMsg('行き止まりかも。もどしてみよう');
   const u = $('ud'); u.classList.remove('nudge'); void u.offsetWidth; u.classList.add('nudge');
   u.addEventListener('animationend', () => u.classList.remove('nudge'), { once: true });
 }
@@ -1182,7 +1182,7 @@ async function end() {
     if (st.endless > (save.endless.best || 0)) { save.endless.best = st.endless; persist(); }
     Snd.play('clear'); vib([20, 40, 20]);
     const at = pos((s.R - 1) / 2, (s.C - 1) / 2);
-    pop(st.endless % 5 ? `${st.endless}面クリア！` : `${st.endless}面クリア！ コイン+5`, at);
+    pop(st.endless % 5 ? `${st.endless}面クリア！` : `${st.endless}面クリア！ さかなコイン+5`, at);
     if (st.endless % 5 === 0) addCoins(5); // 5面ごとにさかなコイン+5
     await wait(1100);
     if (CUR === st && !run.over) startEndless(st.endless);
@@ -1267,7 +1267,7 @@ async function end() {
   }
   const ns = nextStage();
   $('oNext').hidden = !next && !all && !daily && !endless && !xmas;
-  $('oNext').textContent = all ? (endlessOpen() ? 'どこまでもペンギンへ' : '★をあつめなおす') : endless ? 'つぎの面へ' : daily ? (ns >= 0 ? `つづきの STAGE ${ns + 1} へ` : endlessOpen() ? 'どこまでもペンギンへ' : 'ステージをえらぶ') : '次へ';
+  $('oNext').textContent = all ? (endlessOpen() ? 'どこまでもペンギンへ' : '★をあつめなおす') : endless ? 'つぎの面へ' : daily ? (ns >= 0 ? `つづきの STAGE ${ns + 1} へ` : endlessOpen() ? 'どこまでもペンギンへ' : 'ステージをえらぶ') : 'つぎへ';
   if (xmas) $('oNext').textContent = st.xmas < 5 ? `つぎの面へ（${st.xmas + 1}/5）` : 'タイトルへ';
   $('oSel').textContent = daily || endless || xmas ? 'もどる' : 'えらぶ';
   $('oNext').classList.toggle('long', daily || all);
@@ -1281,7 +1281,7 @@ async function end() {
   $('o3').hidden = !d3; if (d3) $('o3').innerHTML = `あと<b>${d3}</b>手へらすと<i>★3</i>！`;
   $('oRetry').classList.toggle('push', !!d3);
   $('oShare').hidden = !Line.canShare() && !daily && !st.from; // デイリーと友だちの問題は LINE の外でも（共有シート／コピー）
-  $('oShare').textContent = daily ? '結果をシェア（ネタバレなし）' : st.from ? 'クリアしたよ！と返信' : '友だちに挑戦状をおくる';
+  $('oShare').textContent = daily ? '結果をシェア（ネタバレなし）' : st.from ? 'クリアしたよ！と返信' : 'ともだちに挑戦状をおくる';
   const rk = $('oRank');
   rk.className = 'rrank'; rk.textContent = '';
   let shareRank = '';

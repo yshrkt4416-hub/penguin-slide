@@ -18,13 +18,13 @@ function mockOverlay(text, ms) {
 // 動画リワード: 最後まで見たら true。ヒント+1 に使う。
 export async function showRewarded() {
   if (!adsOn()) return false;
-  if (MOCK) return mockOverlay('動画を最後まで見るとヒント+1', 1500);
+  if (MOCK) return mockOverlay('動画を最後まで見るとヒント券+1', 1500);
   return false; // TODO: 本番SDK
 }
 
 // 割り込み広告: ステージ選択へ戻るときの1か所だけ。最初の10面のあいだと、はじめて遊んだ日は出さない。
 // 出すのは「章をクリアした直後」か「前回の広告から3面以上クリア、かつ4分以上たったとき」だけ。
-let lastShown = 0, sinceAd = 0;
+let lastShown = Date.now(), sinceAd = 0; // 開いてから4分は出さない（章クリア直後の1回は別）
 export const noteClear = () => { sinceAd++; };
 export async function maybeInterstitial({ cleared, firstDay, chapterDone = false }) {
   if (!adsOn() || cleared < 10 || firstDay) return false;
