@@ -626,7 +626,7 @@ function showIntro(st) {
   const ch = challengeFor(st);
   const kb = save.streak.best || 0;
   const iceTip = s.t.flat().some(t => t === 'x' || t === 'z') ? `🧊 ひびの氷は<wbr>2回通ると<wbr>穴になるよ<span class="cks">${[2, 1, 0].map(A.crack).join('')}</span>` : '';
-  const rule = ch ? `🏁 ともだちの記録 ${ch.m}手・${Rank.fmt(ch.t)} に挑戦！` : L >= 0 && st.id !== 'custom' && TUTORIAL[L] || (L === 50 || (st.id === 'custom' && s.pens.some(p => p.kid)) ? KID_TIP : '') || (L === 40 ? FISH_TIP : '') || iceTip || (s.t.flat().includes('*') ? '❄ 雪の結晶に乗ると止まるよ' : '') || (s.sea ? EDGE_TIP.sea : st.daily && kb > 1 ? `🔥 さいこう記録 ${kb}日連続` : st.endless ? (st.endless > 1 ? `いま ${st.endless - 1}面つづけてクリア・さいこう ${save.endless.best}面` : `どこまでつづけられるかな？${save.endless.best ? `さいこう ${save.endless.best}面` : ""}`) : '');
+  const rule = ch ? `🏁 ともだちの記録 ${ch.m}手・${Rank.fmt(ch.t)} に挑戦！` : L >= 0 && st.id !== 'custom' && TUTORIAL[L] || (L === 50 || (st.id === 'custom' && s.pens.some(p => p.kid)) ? KID_TIP : '') || (L === 40 ? FISH_TIP : L === 60 ? '🌀 ごちゃまぜ！海・ひびの氷・さかなが全部出るよ' : '') || iceTip || (s.t.flat().includes('*') ? '❄ 雪の結晶に乗ると止まるよ' : '') || (s.sea ? EDGE_TIP.sea : st.daily && kb > 1 ? `🔥 さいこう記録 ${kb}日連続` : st.endless ? (st.endless > 1 ? `いま ${st.endless - 1}面つづけてクリア・さいこう ${save.endless.best}面` : `どこまでつづけられるかな？${save.endless.best ? `さいこう ${save.endless.best}面` : ""}`) : '');
   $('bRule').classList.remove('alert');
   if (rule && rule === iceTip) $('bRule').innerHTML = rule; else setJa($('bRule'), rule); // 氷の見本だけ絵を入れる
   $('bRule').classList.toggle('sea', s.sea && rule === EDGE_TIP.sea);
