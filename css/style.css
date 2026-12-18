@@ -92,7 +92,7 @@ button.big{font:800 28px "M PLUS Rounded 1c",sans-serif;letter-spacing:4px;paddi
 /* pills in game header */
 #game .bar .pill{padding:2px 8px}
 .pill .of{margin-left:2px}.pill .of b{font:400 16px "Lilita One";color:#0b3f7a;margin-left:2px}
-.pill.over #mv{color:#e0335f}
+.pill.excess #mv{color:#e0335f}
 .pill.time{min-width:74px;justify-content:center}
 .pill.time span{font-variant-numeric:tabular-nums}
 .snd{margin-left:auto;padding:4px 10px}

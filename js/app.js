@@ -371,7 +371,7 @@ function markHomes() {
 function hud() {
   $('mv').textContent = s.moves;
   $('op').textContent = s.opt > 0 ? s.opt : '-';
-  $('mv').parentElement.classList.toggle('over', s.opt > 0 && s.moves > s.opt);
+  $('mv').parentElement.classList.toggle('excess', s.opt > 0 && s.moves > s.opt);
   $('ud').disabled = !hist.length;
   const st = CUR, free = st ? Hints.free(st) : 0, left = st ? Hints.left(st) : 0;
   $('hn').textContent = free ? free : left ? '🎟' + left : '0';
