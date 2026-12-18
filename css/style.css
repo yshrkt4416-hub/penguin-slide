@@ -1247,3 +1247,6 @@ body:has(#app[data-ch="9"]){background:#0d2f5e}
 .ctab[data-ch="9"]{--c:#2f6fc2;--d:#0d2f5e}
 /* ---- 81面の帯: 「🔄 やじるしの氷にのると、その向きに曲がるよ」＋ 小さい矢印マス2つ ----
    `🔄 やじるしの氷にのると、<wbr>その向きに曲がるよ<span class="cks">${A.turn('^')}${A.turn('>')}</span>`（.cks は v4 のまま） */
+/* v27（テスト係の指摘 02:30）: 📅 をやめ、日付入りSVG A.calIcon(day) を使う */
+button.emb i svg.cal{width:30px;height:30px}
+.ecourse svg.cal{width:18px;height:18px;vertical-align:-4px;margin-right:4px}
