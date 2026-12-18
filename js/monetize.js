@@ -23,12 +23,14 @@ export async function showRewarded() {
 }
 
 // 割り込み広告: ステージ選択へ戻るときの1か所だけ。最初の10面のあいだと、はじめて遊んだ日は出さない。
-let lastShown = 0;
-export async function maybeInterstitial({ cleared, firstDay }) {
+// 出すのは「章をクリアした直後」か「前回の広告から3面以上クリア、かつ4分以上たったとき」だけ。
+let lastShown = 0, sinceAd = 0;
+export const noteClear = () => { sinceAd++; };
+export async function maybeInterstitial({ cleared, firstDay, chapterDone = false }) {
   if (!adsOn() || cleared < 10 || firstDay) return false;
-  if (Date.now() - lastShown < 3 * 60e3) return false; // 3分に1回まで
-  lastShown = Date.now();
-  if (MOCK) return mockOverlay('ステージ選択へ戻るときだけ', 1200);
+  if (!chapterDone && (sinceAd < 3 || Date.now() - lastShown < 4 * 60e3)) return false;
+  lastShown = Date.now(); sinceAd = 0;
+  if (MOCK) return mockOverlay(chapterDone ? '章クリアのあとだけ' : 'ステージ選択へ戻るときだけ', 1200);
   return false; // TODO: 本番SDK
 }
 

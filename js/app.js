@@ -6,8 +6,9 @@ import * as Rank from './ranking.js';
 import * as D from './daily.js';
 import { OPERATOR, HOME_SHORTCUT } from './config.js';
 import * as M from './monetize.js';
+import { policyHTML } from './policy.js';
 
-const VERSION = '0.16.0';
+const VERSION = '0.17.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -165,6 +166,7 @@ $('aboutBtn').onclick = () => {
   for (const [k, v] of rows) { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; $('opInfo').append(dt, dd); }
   $('opInfo').hidden = !rows.length;
   $('aboutVer').textContent = 'バージョン ' + $('ver').textContent;
+  $('policy').innerHTML = policyHTML();
   show('about');
 };
 $('aboutBack').onclick = () => show('title');
@@ -503,7 +505,8 @@ async function showHint() {
   const st = CUR, paid = paidKey === posKey(s);
   clearHint();
   if (!paid && !Hints.left(st)) {
-    if (M.adsOn()) { if (await M.showRewarded()) { Hints.addTickets(1); hintMsg('ヒント券を1枚もらったよ！もう一度押してね'); } return; }
+    if (M.adsOn()) { $('adAsk').hidden = false; return; } // 動画は、見るか聞いてから
+
     hintMsg('ヒント券がないよ。章クリアやきょうの1問でもらえるよ'); return;
   }
   const k = posKey(s), stage = L;
@@ -522,6 +525,11 @@ async function showHint() {
   Snd.play('ready');
 }
 $('hb').onclick = showHint;
+$('adNo').onclick = () => { $('adAsk').hidden = true; };
+$('adYes').onclick = async () => {
+  $('adAsk').hidden = true;
+  if (await M.showRewarded()) { Hints.addTickets(1); hud(); hintMsg('ヒント券を1枚もらったよ！もう一度押してね'); }
+};
 // 今の盤面からはもう解けない: 「戻す」をぷるっと揺らして知らせる（ヒント回数は使わない）
 function stuck() {
   hintMsg('行き止まりかも。戻してみよう');
@@ -732,6 +740,7 @@ async function end() {
     $('oStreak').innerHTML = `<b>🔥${streakNow()}日連続</b><small>あしたもまってるよ</small>`;
     persist();
   } else if (!custom) {
+    M.noteClear();
     const hadWear = wearOk();
     if (n > starsOf(st)) save.stars[st.id] = n;
     gotWear = !hadWear && wearOk();
@@ -742,7 +751,7 @@ async function end() {
   // 章（10面ごと）を全部クリアした最初の1回: ヒント券+3
   if (L >= 0 && !custom) {
     const c = Math.floor(L / 10), chap = STAGES.slice(c * 10, c * 10 + 10);
-    if (chap.length === 10 && chap.every(x => starsOf(x)) && !save.chapAward[c]) { save.chapAward[c] = 1; earned += 3; }
+    if (chap.length === 10 && chap.every(x => starsOf(x)) && !save.chapAward[c]) { save.chapAward[c] = 1; earned += 3; chapterDone = true; }
   }
   if (earned) { save.tickets = (save.tickets || 0) + earned; persist(); }
   $('getb').hidden = !gotWear;
@@ -826,8 +835,10 @@ $('oNext').onclick = () => {
   start(L + 1);
 };
 // 割り込み広告はステージ選択へ戻るこの1か所だけ（ADS オフの間は何もしない）
+let chapterDone = false; // 章をクリアした直後（そのあと最初にステージ選択へ戻るときだけ true）
 async function toSelectWithAd() {
-  await M.maybeInterstitial({ cleared: STAGES.filter(x => starsOf(x)).length, firstDay: save.first === D.jstDate() });
+  const ch = chapterDone; chapterDone = false;
+  await M.maybeInterstitial({ cleared: STAGES.filter(x => starsOf(x)).length, firstDay: save.first === D.jstDate(), chapterDone: ch });
 }
 $('oSel').onclick = async () => {
   if (CUR?.daily || CUR?.endless || STAGES.length < 2) return show('title');
