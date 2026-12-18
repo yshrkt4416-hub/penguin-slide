@@ -670,3 +670,4 @@ body:has(#app[data-ch="5"]){background:#0a6f86}
 .trow .buy .coin{width:22px;height:22px}
 .trow.lock .buy{background:#e6eef7;color:#7e9fc0;box-shadow:0 4px 0 #b9cde3}
 .tk{display:block}
+#select .bar h2{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:clip;font-size:clamp(20px,6.4vw,28px)}

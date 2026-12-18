@@ -8,7 +8,7 @@ import { OPERATOR, HOME_SHORTCUT } from './config.js';
 import * as M from './monetize.js';
 import { policyHTML } from './policy.js';
 
-const VERSION = '0.19.0';
+const VERSION = '0.19.1';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -325,7 +325,7 @@ $('wearbar').onclick = e => {
 
 function drawSelect() {
   const total = STAGES.reduce((a, st) => a + starsOf(st), 0);
-  $('starTotal').textContent = `${total}/${STAGES.length * 3}`;
+  $('starTotal').textContent = String(total);
   const cur = STAGES.findIndex((st, i) => !starsOf(st) && unlocked(i)); // 黄色は「次に遊ぶ面」1つだけ
   drawWear();
   $('stages').innerHTML = STAGES.map((st, i) => {
