@@ -10,7 +10,8 @@
     "test:bfs": "node tests/bfs.mjs",
     "test:play": "node tests/play.mjs",
     "test:oldsave": "node tests/oldsave.mjs",
-    "test:narrow": "node tests/narrow.mjs"
+    "test:narrow": "node tests/narrow.mjs",
+    "test:speed": "node tests/speed.mjs"
   },
   "devDependencies": {
     "playwright": "^1.57.0"

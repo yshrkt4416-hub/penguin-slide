@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.32.1';
+const VERSION = '0.33.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -1472,6 +1472,14 @@ $('oSel').onclick = async () => {
 };
 
 // ---------- boot ----------
+// P42 2回目からの起動を速くする（sw.js）。最初の読み込みが終わってから登録する。?nosw で外せる。
+function regSW() {
+  const sw = navigator.serviceWorker;
+  if (!sw) return;
+  if (params.has('nosw')) { sw.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {}); return; }
+  const go = () => setTimeout(() => sw.register('sw.js').catch(e => console.warn('[sw]', e)), 1500);
+  if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
+}
 // LIFF の読み込み（LINEのサーバー）を待たずに遊べるようにする。LIFF はシェアとバージョン表示にしか使わない。
 const verText = line => `v${VERSION}${DEV ? ' / DEV' : ''}${line?.ok ? (line.inClient ? ' / LINE' : ' / LIFF') : ''}`;
 $('ver').textContent = verText();
@@ -1502,5 +1510,6 @@ Line.initLine().then(line => { $('ver').textContent = verText(line); });
     const i = STAGES.findIndex(st => st.id === params.get('st'));
     if (i >= 0) { challenge = readChallenge(); start(i); }
   }
+  regSW();
   window.PS = { E, STAGES, start, go, save, get cur() { return CUR; }, get s() { return s; }, reset: () => { localStorage.removeItem(SAVE_KEY); location.reload(); } }; // コンソールからいじる用
 })();
