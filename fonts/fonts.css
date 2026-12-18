@@ -1,0 +1,4 @@
+/* tools/subset-fonts.py が作ったファイル。手で直さない。フォントは SIL Open Font License 1.1（fonts/OFL.txt） */
+@font-face{font-family:"M PLUS Rounded 1c";font-weight:500;font-style:normal;font-display:swap;src:url(mplus-500.woff2) format("woff2")}
+@font-face{font-family:"M PLUS Rounded 1c";font-weight:800;font-style:normal;font-display:swap;src:url(mplus-800.woff2) format("woff2")}
+@font-face{font-family:"Lilita One";font-weight:400;font-style:normal;font-display:swap;src:url(LilitaOne-Regular.ttf) format("truetype")}

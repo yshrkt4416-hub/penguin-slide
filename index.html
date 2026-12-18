@@ -6,12 +6,16 @@
 <meta name="theme-color" content="#5fd3ff">
 <title>PENGUIN SLIDE!</title>
 <meta name="claude:search" content="ペンギンを氷の上ですべらせて同じ色のおうちに帰す、スマホ向けの氷すべりパズル。LINEミニアプリ版の試作で、タイトル、ステージ選択、★評価つきのクリア画面がある。ポップな南極テーマで、倉庫番に近いパズルゲーム。">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E🐧%3C/text%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<meta property="og:title" content="PENGUIN SLIDE!">
+<meta property="og:description" content="ペンギンをすべらせて、おうちに帰そう">
+<meta property="og:image" content="https://yshrkt4416-hub.github.io/penguin-slide/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="modulepreload" href="js/engine.js">
 <link rel="preload" href="stages/stages.json" as="fetch" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<link rel="preload" href="fonts/LilitaOne-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -60,7 +64,7 @@
     <!-- ステージの帯（盤面を覆わない）: 面番号・名前・最短手数。下にチュートリアルや海の注意 -->
     <div class="band" id="band">
       <div class="btop"><b class="bst" id="bSt">STAGE 1</b><span class="bname" id="bName"></span><span class="bbest" id="bBest" hidden></span>
-        <span class="bopt">最短<b id="bOpt">3</b>手</span></div>
+        <span class="bopt">最短<b id="bOpt">3</b>手</span><span class="lives" id="lives" hidden></span></div>
       <p class="brule" id="bRule"></p>
     </div>
     <div class="stage-area" id="area">
@@ -71,6 +75,7 @@
     <footer class="bar bottom">
       <button type="button" class="ghost" id="ud">戻す</button>
       <button type="button" class="ghost" id="rs">最初から</button>
+      <button type="button" class="ghost" id="quit" hidden>おわる</button>
       <button type="button" class="hintb" id="hb" aria-label="ヒント"><span class="hi">💡</span>ヒント<b class="hn" id="hn">3</b></button>
     </footer>
     <p class="hint" id="hint">ペンギンをスワイプ。タップすると矢印が出ます</p>
@@ -88,10 +93,8 @@
       <p>ペンギンを氷の上ですべらせて、同じ色のおうちに帰すパズルゲームです。</p>
       <dl id="opInfo"></dl>
       <h3>プライバシーポリシー</h3>
-      <p>このアプリは、ゲームの進み具合（クリアした面・★・タイム・ヒントの使用回数・ヒント券・連続日数）を、お使いの端末の中（ブラウザの保存領域）にだけ保存します。これらの情報が運営者のサーバーに送られることはありません。</p>
-      <p>LINEのお名前・プロフィール画像・友だち一覧などは取得しません。「友だちに挑戦状をおくる」を使ったときは、LINEの送信先選択画面が開き、選んだ相手に記録のメッセージが送られます（送信はLINEの機能で行われ、運営者は内容や送り先を受け取りません）。</p>
-      <p>現在、広告の表示やアプリ内での購入はありません。導入する場合は、このページを更新してからお知らせします。</p>
-      <p>LINEミニアプリとしての利用には、LINEヤフー株式会社のプライバシーポリシーも適用されます。<br><a href="https://www.lycorp.co.jp/ja/company/privacypolicy/" target="_blank" rel="noopener">LINEヤフー プライバシーポリシー</a></p>
+      <div id="policy"></div>
+      <p><a href="privacy.html" target="_blank" rel="noopener">プライバシーポリシー（単独ページ）</a></p>
       <h3>データを消すには</h3>
       <p>端末の保存データを消すと、進み具合はすべて最初に戻ります。</p>
       <p class="docver" id="aboutVer"></p>
@@ -107,11 +110,24 @@
     </div>
   </div>
 
+  <!-- 動画リワードの確認（広告オンのときだけ。押したときだけ動画を流す） -->
+  <div class="over homeask" id="adAsk" hidden>
+    <div class="card">
+      <h2>ヒント券がないよ</h2>
+      <p>📺 動画を見てヒント券+1<br><small>最後まで見るともらえるよ</small></p>
+      <div class="row"><button type="button" id="adYes">動画を見る</button><div class="sub"><button type="button" class="ghost" id="adNo">やめる</button></div></div>
+    </div>
+  </div>
+
   <!-- クリア -->
   <div class="over" id="over" hidden>
     <div class="card">
       <h2>HOME SWEET HOME!</h2>
       <div class="getb" id="getb" hidden><div class="gp"></div><p><b>マフラーをゲット！</b><small>着せかえでつけられるよ</small></p><button type="button" class="gget">つける</button></div>
+      <div class="endr">
+        <p class="ereach"><b id="eN">0</b><span>面までいった！</span></p>
+        <p class="enew" id="eNew" hidden>自己ベスト更新！</p><p class="ebest" id="eBest" hidden></p>
+      </div>
       <div class="st" id="ost"></div>
       <p id="opp"></p>
       <div class="allc">

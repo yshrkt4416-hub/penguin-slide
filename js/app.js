@@ -6,8 +6,9 @@ import * as Rank from './ranking.js';
 import * as D from './daily.js';
 import { OPERATOR, HOME_SHORTCUT } from './config.js';
 import * as M from './monetize.js';
+import { policyHTML } from './policy.js';
 
-const VERSION = '0.15.0';
+const VERSION = '0.17.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -131,8 +132,11 @@ $('daily').onclick = () => startDaily();
 // ---------- エンドレス「どこまでもペンギン」（P11）----------
 // 30面クリアで解放。生成器で面を出し続け、だんだん難しく。何面つづけてクリアしたかの自己ベストを残す。
 // ヒントは1面1回だけ（券は使わない）。次の面は遊んでいる間に裏で作っておく。
+// ライフ🐧×3: 落ちる（海・穴）か「最初から」で1つへる。「戻す」ではへらない（落ちたあと戻してもライフは戻らない）。
+// 0 になるか「おわる」で終了し、そのときだけ結果画面を出す（途中の面では出さずに次へ進む）。
 const endlessOpen = () => DEV || starsOf(STAGES[29] || {}) > 0;
-let run = null; // { k: 今の面番号(0から), next: Promise<stage> }
+const LIVES = 3;
+let run = null; // { k: 今の面番号(0から), next: Promise<stage>, lives, over }
 function endlessOf(k) {
   const seed = Math.floor(Math.random() * 1e9);
   return worker ? new Promise(ok => { const n = ++wn; waiting.set(n, ok); worker.postMessage({ n, kind: 'endless', k, seed }); }).then(st => st || D.endlessStage(k, seed))
@@ -140,7 +144,7 @@ function endlessOf(k) {
 }
 async function startEndless(k = 0) {
   const b = $('endless'); b.disabled = true; b.classList.add('wait');
-  if (k === 0) run = { k: 0, next: endlessOf(0) };
+  if (k === 0) run = { k: 0, next: endlessOf(0), lives: LIVES, over: false, best0: save.endless.best || 0 };
   const st = await run.next;
   b.disabled = false; b.classList.remove('wait');
   run.k = k; run.next = endlessOf(k + 1); // 次の面を先に作っておく
@@ -162,10 +166,56 @@ $('aboutBtn').onclick = () => {
   for (const [k, v] of rows) { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; $('opInfo').append(dt, dd); }
   $('opInfo').hidden = !rows.length;
   $('aboutVer').textContent = 'バージョン ' + $('ver').textContent;
+  $('policy').innerHTML = policyHTML();
   show('about');
 };
 $('aboutBack').onclick = () => show('title');
-$('gBack').onclick = () => { if (!busy) show(STAGES.length === 1 || CUR?.daily || CUR?.endless ? 'title' : 'select'); };
+$('gBack').onclick = () => { if (busy) return; if (CUR?.endless) return endlessOver(); show(STAGES.length === 1 || CUR?.daily ? 'title' : 'select'); };
+$('quit').onclick = () => { if (!busy && CUR?.endless) endlessOver(); };
+function drawLives() {
+  const on = !!CUR?.endless && !!run;
+  $('lives').hidden = !on; $('quit').hidden = !on; $('game').classList.toggle('endless', on);
+  if (!on) return;
+  $('lives').setAttribute('aria-label', `のこり${run.lives}`);
+  $('lives').innerHTML = ['r', 'b', 'y'].map((c, i) => `<i class="lf${i >= run.lives ? ' lost' : ''}">${A.penguin(c)}</i>`).join('');
+}
+// ライフを1つへらす。0 になったら true（呼んだ側で結果画面へ）。
+function loseLife() {
+  if (!run || run.over || run.lives <= 0) return false;
+  run.lives--;
+  const lf = $('lives').children[run.lives];
+  lf?.classList.add('lose'); setTimeout(() => lf?.classList.add('lost'), 600);
+  boardEl.classList.remove('ouch'); void boardEl.offsetWidth; boardEl.classList.add('ouch'); setTimeout(() => boardEl.classList.remove('ouch'), 400);
+  $('lives').setAttribute('aria-label', `のこり${run.lives}`);
+  return run.lives === 0;
+}
+// エンドレスの終わり: 結果画面を1回だけ
+function endlessOver() {
+  if (!run || run.over) return;
+  run.over = true; queue = []; stopClock();
+  const got = CUR.endless - 1, best = got > run.best0;
+  if (got > (save.endless.best || 0)) { save.endless.best = got; persist(); }
+  const o = $('over');
+  o.classList.remove('all'); o.classList.add('endless');
+  o.querySelectorAll('.conf').forEach(c => c.remove());
+  o.querySelector('h2').textContent = run.lives ? 'おつかれさま！' : 'ライフがなくなった！';
+  $('eN').textContent = got;
+  $('eNew').hidden = !best || !got;
+  $('eBest').hidden = !$('eNew').hidden; $('eBest').textContent = `自己ベスト ${save.endless.best}面`;
+  for (const id of ['getb', 'oTicket', 'oVs', 'oStreak', 'oBest']) $(id).hidden = true;
+  $('oRank').textContent = '';
+  $('oNext').hidden = false; $('oNext').textContent = 'もう一回'; $('oNext').classList.remove('long');
+  $('oRetry').hidden = false; $('oRetry').textContent = 'もどる';
+  $('oSel').hidden = true;
+  $('oShare').hidden = false; $('oShare').textContent = Line.canShare() ? 'LINEで自慢する' : '結果をシェア';
+  const text = `🐧どこまでもペンギン ${got}面までいった！${best && got ? ' 自己ベスト更新！' : ''} 🏆さいこう${save.endless.best}面`;
+  $('oShare').onclick = async () => {
+    const r = await Line.shareAnywhere(text, '');
+    if (r === 'copied') { const t = $('oShare').textContent; $('oShare').textContent = 'コピーしたよ！'; setTimeout(() => { $('oShare').textContent = t; }, 1500); }
+  };
+  o.hidden = false;
+  Snd.play(best && got ? 'best' : 'clear'); Snd.duck(true);
+}
 
 // ---------- 章（10面ごと）と着せかえ ----------
 const CHAPTERS = ['こおりのはら', 'ゆきやま', 'うみのきわ', 'ひびわれこおり'];
@@ -305,7 +355,8 @@ function start(i, stage) {
   s.opt = st.opt;
   hist = []; sel = null; busy = false; queue = []; Hints.reset(); paidKey = null; holeTold = false; moveLog = []; hintCount = 0; lastHint = null; hintPlan = null; planning = null; clearHint(); $('hb').classList.remove('glow');
   resetClock();
-  $('over').hidden = true;
+  $('over').hidden = true; $('over').classList.remove('endless');
+  $('oRetry').textContent = 'もう一度'; $('oSel').hidden = false;
   $('lvn').textContent = st.id === 'custom' ? '?' : st.daily ? D.label(st.daily) : st.endless ? '∞' + st.endless : i + 1;
   $('hint').textContent = s.sea ? 'ペンギンをスワイプ。🌊はしは海に注意' : 'ペンギンをスワイプ。タップすると矢印が出ます';
   hideFinger();
@@ -324,7 +375,7 @@ function start(i, stage) {
     boardEl.appendChild(e); els.set(p.id, e);
   }
   layout(); hud(); markHomes(); paintIce();
-  showIntro(st);
+  showIntro(st); drawLives();
 }
 
 function layout() {
@@ -377,7 +428,10 @@ function hud() {
   $('hn').textContent = free ? free : left ? '🎟' + left : '0';
   $('hb').classList.toggle('zero', !left); $('hb').classList.toggle('ticket', !free && !!left);
 }
-$('rs').onclick = () => { if (busy) return; const keep = elapsed(), was = keep > 0; start(L, L < 0 ? CUR : undefined); clock.acc = keep; if (was) startClock(); }; // 最初からでもタイムは続く
+$('rs').onclick = () => {
+  if (busy) return;
+  if (CUR?.endless && s.moves > 0) { if (loseLife()) return void setTimeout(endlessOver, 700); }
+  const keep = elapsed(), was = keep > 0; start(L, L < 0 ? CUR : undefined); clock.acc = keep; if (was) startClock(); }; // 最初からでもタイムは続く
 $('ud').onclick = () => { if (busy || !hist.length) return; clearHint(); s = hist.pop(); sel = null; moveLog.pop(); Snd.play('undo'); place(); markHomes(); paintIce(); hud(); showArrows(); afterMove(); };
 
 // ---------- ヒント「次の一手」 ----------
@@ -451,7 +505,8 @@ async function showHint() {
   const st = CUR, paid = paidKey === posKey(s);
   clearHint();
   if (!paid && !Hints.left(st)) {
-    if (M.adsOn()) { if (await M.showRewarded()) { Hints.addTickets(1); hintMsg('ヒント券を1枚もらったよ！もう一度押してね'); } return; }
+    if (M.adsOn()) { $('adAsk').hidden = false; return; } // 動画は、見るか聞いてから
+
     hintMsg('ヒント券がないよ。章クリアやきょうの1問でもらえるよ'); return;
   }
   const k = posKey(s), stage = L;
@@ -470,6 +525,11 @@ async function showHint() {
   Snd.play('ready');
 }
 $('hb').onclick = showHint;
+$('adNo').onclick = () => { $('adAsk').hidden = true; };
+$('adYes').onclick = async () => {
+  $('adAsk').hidden = true;
+  if (await M.showRewarded()) { Hints.addTickets(1); hud(); hintMsg('ヒント券を1枚もらったよ！もう一度押してね'); }
+};
 // 今の盤面からはもう解けない: 「戻す」をぷるっと揺らして知らせる（ヒント回数は使わない）
 function stuck() {
   hintMsg('行き止まりかも。戻してみよう');
@@ -569,7 +629,7 @@ function markLines(marks) {
 }
 // 例: 🐧きょうのペンギン 12/18 ⭐⭐⭐ 9手(最短9) 🔥3日 💡0 ／ 🟩🟩⬜🟩…
 function dailyShareText(st, n) {
-  return `🐧きょうのペンギン ${D.label(st.daily)} ${'⭐'.repeat(n)} ${s.moves}手(最短${s.opt}) 🔥${streakNow()}日 💡${hintCount}\n${markLines(moveMarks())}`;
+  return `🐧きょうのペンギン ${D.label(st.daily)} ${'⭐'.repeat(n)} ${s.moves}手(最短${s.opt})${streakNow() ? ` 🔥${streakNow()}日` : ''} 💡${hintCount}\n${markLines(moveMarks())}`;
 }
 
 // アニメ中に来た操作は順番にためておき（10手まで）、終わったらすぐ次を実行。ためている間は演出を短くする。
@@ -611,7 +671,10 @@ async function go(id, dir) {
     put(e, pts[0]);
     await e.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1 }, { transform: 'none', opacity: 1 }], { duration: sp(300), easing: 'ease-out' }).finished;
     e.getAnimations().forEach(a => a.cancel());
-    busy = false; hud(); showArrows(); afterMove(); flushQueue();
+    busy = false; hud(); showArrows();
+    if (CUR.endless && loseLife()) { queue = []; pop('🐧 -1', off, 'bad'); setTimeout(endlessOver, 700); return; }
+    if (CUR.endless) pop('🐧 -1', pts[0], 'bad');
+    afterMove(); flushQueue();
     return;
   }
 
@@ -651,6 +714,15 @@ async function end() {
   const st = CUR, daily = !!st.daily, endless = !!st.endless;
   let earned = 0, gotWear = false; // もらったヒント券、着せかえ
   const n = s.opt > 0 ? E.stars(s.moves, s.opt) : 3;
+  if (endless) { // 途中の面では結果を出さずに次の面へ（記録は終わったときにまとめて）
+    if (st.endless > (save.endless.best || 0)) { save.endless.best = st.endless; persist(); }
+    Snd.play('clear'); vib([20, 40, 20]);
+    const at = pos((s.R - 1) / 2, (s.C - 1) / 2);
+    pop(`${st.endless}面クリア！`, at);
+    await wait(1100);
+    if (CUR === st && !run.over) startEndless(st.endless);
+    return;
+  }
   await wait(250);
   $('ost').innerHTML = [0, 1, 2].map(k => `<i class="${k < n ? 'on' : ''}">★</i>`).join('');
   $('opp').textContent = s.moves <= s.opt ? `最短の ${s.moves}手でクリア！` : `${s.moves}手でクリア（最短は ${s.opt}手）`;
@@ -661,11 +733,6 @@ async function end() {
   const isBest = !custom && (!prev || ms < prev);
   $('oBest').hidden = !isBest || !prev; // 初回は「自己ベスト！」を出さない
   $('oStreak').hidden = !daily && !endless;
-  if (endless) {
-    const got = st.endless, best = got > save.endless.best;
-    if (best) { save.endless.best = got; persist(); }
-    $('oStreak').innerHTML = `<b>${got}面つづけてクリア！</b><small>${best && got > 1 ? '自己ベスト更新！' : `さいこう ${save.endless.best}面`}</small>`;
-  }
   if (daily) {
     if (n > (dsave.stars || 0)) dsave.stars = n;
     if (isBest) dsave.best = Math.round(ms);
@@ -673,6 +740,7 @@ async function end() {
     $('oStreak').innerHTML = `<b>🔥${streakNow()}日連続</b><small>あしたもまってるよ</small>`;
     persist();
   } else if (!custom) {
+    M.noteClear();
     const hadWear = wearOk();
     if (n > starsOf(st)) save.stars[st.id] = n;
     gotWear = !hadWear && wearOk();
@@ -683,7 +751,7 @@ async function end() {
   // 章（10面ごと）を全部クリアした最初の1回: ヒント券+3
   if (L >= 0 && !custom) {
     const c = Math.floor(L / 10), chap = STAGES.slice(c * 10, c * 10 + 10);
-    if (chap.length === 10 && chap.every(x => starsOf(x)) && !save.chapAward[c]) { save.chapAward[c] = 1; earned += 3; }
+    if (chap.length === 10 && chap.every(x => starsOf(x)) && !save.chapAward[c]) { save.chapAward[c] = 1; earned += 3; chapterDone = true; }
   }
   if (earned) { save.tickets = (save.tickets || 0) + earned; persist(); }
   $('getb').hidden = !gotWear;
@@ -758,16 +826,19 @@ function maybeAskHome() {
 $('homeYes').onclick = async () => { $('homeAsk').hidden = true; if (await Line.addShortcut()) { save.homeDone = 1; persist(); } };
 $('homeNo').onclick = () => { $('homeAsk').hidden = true; };
 
-$('oRetry').onclick = () => start(L, L < 0 ? CUR : undefined);
+$('oRetry').onclick = () => $('over').classList.contains('endless') ? show('title') : start(L, L < 0 ? CUR : undefined);
 $('oNext').onclick = () => {
+  if ($('over').classList.contains('endless')) return startEndless(0);
   if ($('over').classList.contains('all')) return endlessOpen() ? startEndless(0) : show('select');
   if (CUR?.endless) return startEndless(CUR.endless);
   if (CUR?.daily) { const ns = nextStage(); return ns >= 0 ? start(ns) : endlessOpen() ? startEndless(0) : show('select'); }
   start(L + 1);
 };
 // 割り込み広告はステージ選択へ戻るこの1か所だけ（ADS オフの間は何もしない）
+let chapterDone = false; // 章をクリアした直後（そのあと最初にステージ選択へ戻るときだけ true）
 async function toSelectWithAd() {
-  await M.maybeInterstitial({ cleared: STAGES.filter(x => starsOf(x)).length, firstDay: save.first === D.jstDate() });
+  const ch = chapterDone; chapterDone = false;
+  await M.maybeInterstitial({ cleared: STAGES.filter(x => starsOf(x)).length, firstDay: save.first === D.jstDate(), chapterDone: ch });
 }
 $('oSel').onclick = async () => {
   if (CUR?.daily || CUR?.endless || STAGES.length < 2) return show('title');

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>プライバシーポリシー | PENGUIN SLIDE!</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+  body{margin:0;background:#e8f7ff;color:#0b2d5c;font:500 15px/1.8 "M PLUS Rounded 1c",system-ui,sans-serif}
+  main{max-width:640px;margin:0 auto;padding:24px 18px 48px}
+  h1{font:400 30px/1.2 "Lilita One",sans-serif;color:#2f9cf0;margin:0 0 4px}
+  h2{font-weight:800;font-size:18px;margin:28px 0 6px;border-left:6px solid #2f9cf0;padding-left:8px}
+  dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px}dt{font-weight:800}dd{margin:0}
+  a{color:#155fc2}
+  .back{display:inline-block;margin-top:24px;font-weight:800}
+</style>
+</head>
+<body>
+<main>
+  <h1>PENGUIN SLIDE!</h1>
+  <p>ペンギンを氷の上ですべらせて、同じ色のおうちに帰すパズルゲームです。</p>
+  <dl id="opInfo" hidden></dl>
+  <h2>プライバシーポリシー</h2>
+  <div id="policy"><p>読み込み中…</p></div>
+  <h2>データを消すには</h2>
+  <p>端末の保存データを消すと、進み具合はすべて最初に戻ります。</p>
+  <a class="back" href="./">ゲームへもどる</a>
+</main>
+<script type="module">
+  import { policyHTML } from './js/policy.js';
+  import { OPERATOR } from './js/config.js';
+  document.getElementById('policy').innerHTML = policyHTML();
+  const rows = [['運営者', OPERATOR.name], ['お問い合わせ', OPERATOR.contact]].filter(r => r[1]);
+  const dl = document.getElementById('opInfo');
+  for (const [k, v] of rows) { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; dl.append(dt, dd); }
+  dl.hidden = !rows.length;
+</script>
+</body>
+</html>
