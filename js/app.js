@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.39.0';
+const VERSION = '0.40.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -91,7 +91,7 @@ function show(name) {
     chOfScroll();
   }
   if (name === 'title' || name === 'about') setCh(save.lastCh || 1);
-  if (name === 'title') { drawTitle(); drawTitleGoal(); drawNews(); drawEvents(); if (evNow()) setCh(evNow().key); }
+  if (name === 'title') { drawTitle(); drawTitleGoal(); drawNews(); drawEvents(); drawRecap(); if (evNow()) setCh(evNow().key); }
   checkBadges();
   if (name === 'shop') { drawShop(); Mx.track('shop_open', { from: shopFrom }); }
   if (name === 'badges') drawBadges();
@@ -206,6 +206,49 @@ $('calPlay').onclick = async () => {
   $('calSheet').hidden = true; start(-1, st);
 };
 $('daily').onclick = () => openCal();
+
+// ---------- P45 年末ふりかえり「ことしのペンギン」（12/29〜1/3、?event=recap。デザイン v29）----------
+// 中身はセーブから計算するだけ。シェアするのも数字だけ（名前・マップ・ニックネームは送らない）。
+const RECAP = { year: '2026', from: '20261229', to: '20270103' };
+const recapOn = () => params.get('event') === 'recap' || (D.jstDate() >= RECAP.from && D.jstDate() <= RECAP.to);
+function drawRecap() { $('recap').hidden = !recapOn(); }
+function recapData() {
+  const cleared = STAGES.map((st, i) => ({ st, i })).filter(x => starsOf(x.st));
+  const mv = save.mv || {};
+  // いちばん手こずった面: 記録した最多手数が最短をいちばん超えた面。記録がない人は★がいちばん少なく最短がいちばん長い面
+  const withMv = cleared.filter(x => mv[x.st.id] && x.st.opt > 0);
+  const hard = withMv.length ? withMv.reduce((a, b) => mv[b.st.id] - b.st.opt > mv[a.st.id] - a.st.opt ? b : a)
+    : cleared.length ? cleared.reduce((a, b) => starsOf(b.st) < starsOf(a.st) || (starsOf(b.st) === starsOf(a.st) && b.st.opt > a.st.opt) ? b : a) : null;
+  return {
+    clear: cleared.length,
+    stars: STAGES.reduce((a, st) => a + starsOf(st), 0),
+    streak: Math.max(save.streak.best || 0, streakNow()),
+    fish: Object.values(save.fish || {}).reduce((a, b) => a + (+b || 0), 0),
+    hard: hard && { n: hard.i + 1, name: hard.st.name || '', mv: mv[hard.st.id] || 0, opt: hard.st.opt, stars: starsOf(hard.st) },
+  };
+}
+$('recap').onclick = () => {
+  const d = recapData();
+  $('rcY').textContent = RECAP.year;
+  $('rcHero').innerHTML = ['b', 'r', 'y', 'g'].map(c => `<div>${c === 'r' && A.WEAR.now ? penguinWith('r', A.WEAR.now) : A.penguin(c)}</div>`).join('');
+  const tile = (icon, v, label) => `<div class="rs${v ? '' : ' zero'}"><i>${icon}</i><b>${v}</b><small>${label}</small></div>`;
+  const h = d.hard;
+  $('rcGrid').innerHTML = tile('🏁', d.clear, 'クリアした面') + tile('⭐', d.stars, 'あつめた★') + tile('🔥', d.streak, 'さいこう連続') + tile('🐟', d.fish, 'とった魚') +
+    `<div class="rs wide"><i>🧗</i><p>${h ? `<small>いちばん手こずった面</small><b></b><em>${h.mv ? `${h.mv}手（最短 ${h.opt}手）` : `${'★'.repeat(h.stars)}（最短 ${h.opt}手）`}</em>` : '<small>いちばん手こずった面</small><b class="none">まだないよ。まずは1面から！</b>'}</p></div>`;
+  if (h) $('rcGrid').querySelector('.wide b').textContent = `STAGE ${h.n}${h.name ? ' ' + h.name : ''}`;
+  $('recapSheet').hidden = false;
+};
+$('rcClose').onclick = () => { $('recapSheet').hidden = true; };
+$('rcShare').onclick = async () => {
+  const d = recapData();
+  Mx.track('share', { kind: 'recap' });
+  const text = `🐧 ${RECAP.year} ことしのペンギン\nクリアした面 ${d.clear}・あつめた★ ${d.stars}・さいこう連続 🔥${d.streak}日・とった魚 ${d.fish}ひき`;
+  const r = await Line.shareAnywhere(text, '', {
+    image: 'recap', title: `${RECAP.year} ことしのペンギン`, sub: 'ことしもたくさんおうちに帰ったよ！',
+    rows: [['クリアした面', `${d.clear}面`], ['あつめた★', `${d.stars}`], ['さいこう連続', `🔥${d.streak}日`], ['とった魚', `${d.fish}ひき`], ...(d.hard ? [['手こずった面', `STAGE ${d.hard.n}`]] : [])],
+  });
+  if (r === 'copied') { $('rcShare').textContent = 'コピーしたよ！'; setTimeout(() => { $('rcShare').textContent = 'LINEでシェア'; }, 1500); }
+};
 
 // ---------- 期間限定イベント（P17 クリスマス・P35 お正月）----------
 // イベントはデータで定義する（期間・面のファイル・ごほうび・見た目）。次のイベントはここに1行足し、stages/<key>.json を置くだけ。
@@ -1428,6 +1471,7 @@ async function end() {
     M.noteClear();
     const hadWear = wearOk();
     if (n > starsOf(st)) save.stars[st.id] = n;
+    if (s.moves > (save.mv?.[st.id] || 0)) (save.mv ||= {})[st.id] = s.moves; // P45 いちばん手こずった面（クリアしたときの最多手数）
     gotWear = !hadWear && wearOk();
     if (gotWear) save.wearNew = true;
     if (isBest) save.best[st.id] = Math.round(ms);
@@ -1687,7 +1731,7 @@ Line.initLine().then(line => { $('ver').textContent = verText(line); });
   }
   applyWear(); setCh(save.lastCh || 1); drawTitleGoal(); drawCoins(); streakBrokeNotice();
   if (!save.dailyOpen && (mainClear() >= 3 || Object.keys(save.daily).length)) { save.dailyOpen = 1; persist(); } // 前から遊んでいた人にはお知らせなしでそのまま出す
-  drawTitle(); drawNews(); drawEvents(); loadOpenEvents(); if (evNow()) setCh(evNow().key);
+  drawTitle(); drawNews(); drawEvents(); drawRecap(); loadOpenEvents(); if (evNow()) setCh(evNow().key);
   otoshidama();
   if (!VIA_LINK) setTimeout(checkBadges, 600); // 前から遊んでいた人のじっせきも、ここでさかのぼって達成（リンクから来たときは帯に重ねないよう、クリア時にまとめて）
   if (params.has('map')) start(0);

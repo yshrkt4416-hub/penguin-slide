@@ -34,6 +34,7 @@
     <div class="menu">
       <button type="button" class="xmasb" id="xmas" hidden><b>ペンギンのクリスマス</b></button>
       <button type="button" class="nyb" id="newyear" hidden><b>ペンギンのおしょうがつ</b></button>
+      <button type="button" class="recapb" id="recap" hidden><span class="rcy">2026</span><b>ことしのペンギン</b><small>ふりかえり</small></button>
       <button type="button" class="big go" id="play"><span id="playMain">あそぶ</span></button>
       <button type="button" class="daily" id="daily" hidden><b>きょうの1問</b></button>
       <button type="button" class="ghost pick" id="pick" hidden>ステージをえらぶ</button>
@@ -197,6 +198,17 @@
       <h2>ヒント券がないよ</h2>
       <p>📺 動画を見てヒント券+1<br><small>最後まで見るともらえるよ</small></p>
       <div class="row"><button type="button" id="adYes">動画を見る</button><div class="sub"><button type="button" class="ghost" id="adNo">やめる</button></div></div>
+    </div>
+  </div>
+
+  <!-- P45 ことしのペンギン（ふりかえり） -->
+  <div class="over homeask recap" id="recapSheet" hidden>
+    <div class="card">
+      <p class="rch"><span id="rcY">2026</span>ことしのペンギン</p>
+      <div class="rhero" id="rcHero"></div>
+      <div class="rgrid" id="rcGrid"></div>
+      <button type="button" class="rshare" id="rcShare">LINEでシェア</button>
+      <div class="row"><div class="sub"><button type="button" class="ghost" id="rcClose">とじる</button></div></div>
     </div>
   </div>
 
