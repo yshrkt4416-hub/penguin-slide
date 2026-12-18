@@ -747,3 +747,4 @@ button.xmasb.done small{background:#fff;color:#178a5e;box-shadow:0 2px 0 #0e5e3f
 /* hidden 属性が display 指定に負けないように（.tgoal は inline-flex なので hidden でも出ていた） */
 .tgoal[hidden],.soff[hidden],.goal[hidden],.trow[hidden]{display:none}
 .bi b{text-wrap:balance}
+#badges[hidden]{display:none}

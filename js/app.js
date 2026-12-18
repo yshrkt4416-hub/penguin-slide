@@ -8,7 +8,7 @@ import { OPERATOR, HOME_SHORTCUT } from './config.js';
 import * as M from './monetize.js';
 import { policyHTML } from './policy.js';
 
-const VERSION = '0.20.0';
+const VERSION = '0.21.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -18,8 +18,8 @@ const DEV = params.has('dev');
 // ---------- data ----------
 let STAGES = [];
 const SAVE_KEY = 'penguin-slide-save-v1';
-let save = { stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 }, tickets: 0, chapAward: {}, first: '', wear: null, lastCh: 1, endless: { best: 0 }, coins: { free: 0, paid: 0 }, fish: {}, fcomp: {}, own: {}, xmas: {} };
-try { save = { stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 }, tickets: 0, chapAward: {}, first: '', wear: null, lastCh: 1, endless: { best: 0 }, coins: { free: 0, paid: 0 }, fish: {}, fcomp: {}, own: {}, xmas: {}, ...JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') }; } catch (e) {}
+let save = { stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 }, tickets: 0, chapAward: {}, first: '', wear: null, lastCh: 1, endless: { best: 0 }, coins: { free: 0, paid: 0 }, fish: {}, fcomp: {}, own: {}, xmas: {}, badges: {}, nohint: {} };
+try { save = { stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 }, tickets: 0, chapAward: {}, first: '', wear: null, lastCh: 1, endless: { best: 0 }, coins: { free: 0, paid: 0 }, fish: {}, fcomp: {}, own: {}, xmas: {}, badges: {}, nohint: {}, ...JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') }; } catch (e) {}
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
 const starsOf = st => save.stars[st.id] || 0;
 // クリア済みの面、または1つ前をクリアした面が遊べる（面の並び替えで古いセーブのクリア済み面が鍵にならないように）
@@ -49,7 +49,7 @@ sndLabel();
 function show(name) {
   if (name !== 'game') { stopClock(); hideFinger(); }
   Snd.duck(false);
-  for (const s of ['title', 'select', 'game', 'about', 'shop']) $(s).hidden = s !== name;
+  for (const s of ['title', 'select', 'game', 'about', 'shop', 'badges']) $(s).hidden = s !== name;
   $('over').hidden = true;
   if (name === 'select') {
     drawSelect(); M.bannerSlot($('banner'));
@@ -58,7 +58,9 @@ function show(name) {
   }
   if (name === 'title' || name === 'about') setCh(save.lastCh || 1);
   if (name === 'title') { drawTitle(); drawTitleGoal(); drawXmas(); }
+  checkBadges();
   if (name === 'shop') drawShop();
+  if (name === 'badges') drawBadges();
   drawCoins();
 }
 
@@ -219,6 +221,7 @@ function endlessOver() {
   run.over = true; queue = []; stopClock();
   const got = CUR.endless - 1, best = got > run.best0;
   if (got > (save.endless.best || 0)) { save.endless.best = got; persist(); }
+  setTimeout(checkBadges, 900);
   const o = $('over');
   o.classList.remove('all'); o.classList.add('endless');
   o.querySelectorAll('.conf').forEach(c => c.remove());
@@ -297,6 +300,50 @@ function drawTitleGoal() {
 function toggleWear(id) { save.wear = A.WEAR.now === id ? null : id; save.wearNew = false; persist(); applyWear(); drawWear(); drawTitleGoal(); if (!$('shop').hidden) drawShop(); }
 $('ward').onclick = () => { save.wearNew = false; persist(); shopFrom = 'title'; show('shop'); };
 
+// ---------- じっせき（P18）----------
+// 12個。条件はいまのセーブから計算するので、前から遊んでいた人もさかのぼって達成になる。達成でコイン＋トースト。
+const mainClear = () => STAGES.filter(st => starsOf(st) > 0).length;
+const chapDone = c => { const ch = STAGES.slice((c - 1) * 10, c * 10); return ch.length === 10 && ch.every(st => starsOf(st)); };
+const ownCount = () => WEARS.filter(owns).length;
+// ヒントなしのクリア: 記録を始める前のクリアは、その面でヒントを使った記録がなければ数える
+const noHintCount = () => STAGES.filter(st => starsOf(st) && (save.nohint[st.id] || !save.hints?.[st.id])).length;
+const BADGES = [
+  { id: 'first', name: 'はじめてのおかえり', how: '1面をクリア', icon: '🏠', tier: 'bronze', coin: 10, ok: () => mainClear() >= 1 },
+  { id: 'nohint10', name: 'じぶんの力で', how: 'ヒントなしで10面クリア', icon: '💡', tier: 'bronze', coin: 20, ok: () => noHintCount() >= 10 },
+  { id: 'star30', name: '★あつめ名人', how: '★3を30面', icon: '⭐', tier: 'gold', coin: 50, ok: () => STAGES.filter(st => starsOf(st) === 3).length >= 30 },
+  { id: 'ch1', name: 'こおりのはら制覇', how: '第1章をぜんぶクリア', icon: '🧊', tier: 'bronze', coin: 20, ok: () => chapDone(1) },
+  { id: 'clear30', name: 'ぜんぶおうちへ', how: '30面クリア', icon: '🐧', tier: 'silver', coin: 30, ok: () => mainClear() >= 30 },
+  { id: 'ch4', name: 'ひびにまけない', how: '第4章をぜんぶクリア', icon: '💥', tier: 'silver', coin: 30, ok: () => chapDone(4) },
+  { id: 'fish5', name: 'さかなハンター', how: '魚コンプリートを5面', icon: '🐟', tier: 'silver', coin: 30, ok: () => Object.keys(save.fcomp).length >= 5 },
+  { id: 'day3', name: '3日つづけた', how: 'きょうの1問を🔥3日', icon: '🔥', tier: 'bronze', coin: 20, ok: () => Math.max(save.streak.best || 0, streakNow()) >= 3 },
+  { id: 'day7', name: '7日つづけた', how: 'きょうの1問を🔥7日', icon: '🔥', tier: 'silver', coin: 40, ok: () => Math.max(save.streak.best || 0, streakNow()) >= 7 },
+  { id: 'day30', name: '30日つづけた', how: 'きょうの1問を🔥30日', icon: '🔥', tier: 'gold', coin: 50, ok: () => Math.max(save.streak.best || 0, streakNow()) >= 30 },
+  { id: 'endless10', name: 'どこまでも10', how: 'どこまでもペンギンで10面', icon: '♾️', tier: 'silver', coin: 30, ok: () => (save.endless.best || 0) >= 10 },
+  { id: 'wear3', name: 'おしゃれペンギン', how: '着せかえを3つ持つ', icon: '🧣', tier: 'bronze', coin: 20, ok: () => ownCount() >= 3 },
+];
+let toastQ = [], toasting = false;
+function checkBadges() {
+  if (!STAGES.length) return;
+  for (const b of BADGES) if (!save.badges[b.id] && b.ok()) { save.badges[b.id] = 1; persist(); addCoins(b.coin); toastQ.push(b); }
+  nextToast();
+}
+function nextToast() {
+  if (toasting || !toastQ.length) return;
+  const b = toastQ.shift(); toasting = true;
+  const t = document.createElement('div');
+  t.className = 'toast'; t.setAttribute('role', 'status');
+  t.innerHTML = `${A.badge(b.icon, b.tier)}<p><small>じっせき達成！</small><b></b></p><em>${A.coin()}+${b.coin}</em>`;
+  t.querySelector('b').textContent = b.name;
+  $('app').appendChild(t); Snd.play('best');
+  setTimeout(() => { t.remove(); toasting = false; nextToast(); }, 3000);
+}
+function drawBadges() {
+  $('bdgN').textContent = `${BADGES.filter(b => save.badges[b.id]).length}/${BADGES.length}`;
+  $('bgrid').innerHTML = BADGES.map(b => `<div class="bi${save.badges[b.id] ? ' got' : ''}"><span>${A.badge(b.icon, b.tier)}</span><b>${b.name}</b><small>${b.how}</small><em>${A.coin()}${b.coin}</em></div>`).join('');
+}
+$('bdgBtn').onclick = () => show('badges');
+$('bdgBack').onclick = () => show('title');
+
 // ---------- 着せかえショップ（P16）----------
 let pvColor = 'b';
 function drawShop() {
@@ -326,7 +373,7 @@ $('shop').addEventListener('click', e => {
   if (b.dataset.buy) {
     const w = WEARS.find(x => x.id === b.dataset.buy);
     if (!w || save.own[w.id] || !spendCoins(w.price)) return;
-    save.own[w.id] = 1; persist();
+    save.own[w.id] = 1; persist(); setTimeout(checkBadges, 300);
     Snd.play('best'); vib(30);
     toggleWear(w.id); // 買ったらそのままつける
   }
@@ -893,6 +940,8 @@ async function end() {
   if (comp) $('oFcomp').innerHTML = `${A.fish()}コンプリート！${comp === 'new' ? `<span>${A.coin()}+3</span>` : ''}`;
   $('oCoin').hidden = !coins;
   if (coins) { $('oCoin').innerHTML = `${A.coin()}さかなコイン <b>+${coins}</b>`; addCoins(coins); }
+  if (!custom && !daily && !hintCount) { save.nohint[st.id] = 1; persist(); }
+  setTimeout(checkBadges, 900);
   // クリスマスの5面: ★を記録し、5面そろった最初の1回にトナカイのつの
   if (xmas) {
     if (n > (save.xmas[st.id] || 0)) save.xmas[st.id] = n;
@@ -1013,6 +1062,7 @@ Line.initLine().then(line => { $('ver').textContent = verText(line); });
   if (!save.first) { save.first = D.jstDate(); persist(); }
   applyWear(); setCh(save.lastCh || 1); drawTitleGoal(); drawCoins(); streakBrokeNotice();
   drawTitle(); drawXmas(); if (xmasOn()) loadXmas().then(drawXmas);
+  setTimeout(checkBadges, 600); // 前から遊んでいた人のじっせきも、ここでさかのぼって達成
   if (params.has('map')) start(0);
   else if (D.isYmd(params.get('daily')) && params.get('daily') <= D.jstDate()) { challenge = readChallenge(); startDaily(params.get('daily')); }
   else if (params.get('st')) {
