@@ -150,6 +150,27 @@ jobs:
           path: test-results/homefit/
           retention-days: 14
 
+  tutorial:
+    name: チュートリアル（はじめての人として1〜10面）
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: ?fresh=1 で吹き出しが1回ずつ出る・画面に収まる・タイマーが止まる・とばす／見る
+        run: node tests/tutorial.mjs
+      - name: スクリーンショットを保存
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tutorial
+          path: test-results/tutorial/
+          retention-days: 14
+
   speed:
     name: 起動の速さ（sw.js）
     runs-on: ubuntu-latest
