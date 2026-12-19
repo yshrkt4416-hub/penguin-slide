@@ -1574,3 +1574,8 @@ body.bigmark .cell .home .mkg{translate:0 -4px}
 .stages button.last{outline:4px solid #0b2d5c;outline-offset:-4px;animation:lastGlow 1s ease-in-out 3} /* 内がわに描く（一覧のふちで切れないように） */
 @keyframes lastGlow{0%,100%{outline-color:#0b2d5c}50%{outline-color:#fff}}
 @media (prefers-reduced-motion:reduce){.stages button.last{animation:none}}
+/* P61 タイトルの達成率「ぜんぶで n%」。100% は金色の帯 */
+.tprog span.pct small{margin-right:2px}
+.tprog span.pct.all{background:linear-gradient(#ffe27a,#ffc93c);color:#7a4a00}
+.tprog span.st{display:none} /* P61 達成率を1行に収めるため ST は出さない（すぐ下の「つづきから STAGE n」と同じ数字） */
+@media (max-width:359px){.tprog{gap:4px}.tprog span{padding:1px 8px 1px 6px}}
