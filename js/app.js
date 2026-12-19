@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.45.1';
+const VERSION = '0.46.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -813,7 +813,21 @@ $('wearbar').onclick = e => {
   toggleWear(b.dataset.w);
 };
 
+// P54 「★3まだの面へ」: クリアしたけど★3でない面を、章の順に1つずつ開く（最後まで行ったら先頭へ）。ぜんぶ★3なら出さない
+let go3Last = -1;
+const go3List = () => STAGES.map((st, i) => i).filter(i => starsOf(STAGES[i]) > 0 && starsOf(STAGES[i]) < 3);
+function drawGo3() {
+  const list = go3List();
+  $('s3go').hidden = !list.length;
+  if (list.length) $('s3n').textContent = `あと${list.length}面`;
+}
+$('s3go').onclick = () => {
+  const list = go3List(); if (!list.length) return;
+  const i = list.find(k => k > go3Last) ?? list[0];
+  go3Last = i; Snd.play('tap'); start(i);
+};
 function drawSelect() {
+  drawGo3();
   const total = STAGES.reduce((a, st) => a + starsOf(st), 0);
   $('starTotal').textContent = String(total);
   const cur = STAGES.findIndex((st, i) => !starsOf(st) && unlocked(i)); // 黄色は「次に遊ぶ面」1つだけ
