@@ -1452,3 +1452,39 @@ body:has(#app[data-ch="10"]){background:#150f3d}
 /* 91面の帯（app.js）:
    const WARP_TIP = () => `同じ色のあなはつながってるよ。<wbr>入ると反対から出てくるよ<span class="cks">${A.warp('o')}${A.warp('o')}</span>`;
    （.cks は v4 のまま。絵文字は付けない） */
+
+/* ==== デザイン係 v33 P51 せつぶん・バレンタイン: style.css の末尾に追記 ==== */
+/* ---- 背景 ---- */
+/* せつぶん: 夜の紺むらさき＋まばらな豆（クリームの点）。動かない */
+#app[data-ch="setsubun"]{--sky:#283a7a;--sky2:#b9c7ff;--sea:#1a2756}
+body:has(#app[data-ch="setsubun"]){background:#1a2756}
+#app[data-ch="setsubun"] .logo,#app[data-ch="setsubun"] .bar h2{text-shadow:0 6px 0 #b97f46}
+#app[data-ch="setsubun"] .tag,#app[data-ch="setsubun"] .sname{color:#fff}
+#app[data-ch="setsubun"]::after{content:"";position:absolute;left:0;right:0;top:0;height:58%;pointer-events:none;opacity:.85;
+  background:radial-gradient(ellipse 5px 4px,#fff1d6 0 90%,transparent 100%) 10px 20px/71px 63px,radial-gradient(ellipse 4px 3.5px,#ecd3a8 0 90%,transparent 100%) 44px 50px/89px 77px}
+/* バレンタイン: ミルクチョコの空＋クリーム＋ビターの海。ハート・ピンクは使わない */
+#app[data-ch="valentine"]{--sky:#8a4b2d;--sky2:#ffe3c4;--sea:#4a2414}
+body:has(#app[data-ch="valentine"]){background:#4a2414}
+#app[data-ch="valentine"] .logo,#app[data-ch="valentine"] .bar h2{text-shadow:0 6px 0 #4a2414}
+#app[data-ch="valentine"] .tag,#app[data-ch="valentine"] .sname{color:#fff}
+#app[data-ch="valentine"]::after{content:"";position:absolute;left:0;right:0;top:0;height:58%;pointer-events:none;opacity:.5;
+  background:radial-gradient(circle,#ffe3c4 0 1.6px,transparent 2.4px) 0 0/43px 51px}
+#app[data-ch="setsubun"] .screen,#app[data-ch="valentine"] .screen{z-index:1}
+
+/* ---- 入口ボタン（イベント枠。お正月の .nyb と同じ形。どのイベントも button.evb[data-ev] で共通にしてよい） ----
+   <button type="button" class="evb" data-ev="setsubun"><span class="xf">${A.masu()}</span><b>ペンギンのせつぶん</b><span class="xp">0/5</span><small>2/3まで</small></button>
+   <button type="button" class="evb" data-ev="valentine"><span class="xf">${A.chocoBar()}</span><b>ペンギンのバレンタイン</b><span class="xp">0/5</span><small>2/14まで</small></button> */
+button.evb{position:relative;display:flex;align-items:center;gap:10px;min-width:250px;max-width:100%;justify-content:center;padding:8px 18px 8px 10px}
+button.evb .xf{width:34px;height:34px;flex:none}.evb .xf svg{width:100%;height:100%}
+button.evb b{font-size:17px;white-space:nowrap}
+button.evb .xp{font:400 16px "Lilita One";border-radius:999px;padding:1px 9px}
+button.evb small{position:absolute;top:-10px;right:-8px;font-size:12px;border-radius:999px;padding:2px 9px}
+button.evb.done .xp{background:#14b85a;color:#fff}
+button.evb[data-ev="setsubun"]{background:#fff1d6;color:#5a3a1a;box-shadow:0 5px 0 #d9a066}
+button.evb[data-ev="setsubun"] .xp{background:#f4dcb4}
+button.evb[data-ev="setsubun"] small{background:#26335e;color:#fff;box-shadow:0 2px 0 #121a33}
+button.evb[data-ev="valentine"]{background:#7a4326;color:#fff;box-shadow:0 5px 0 #4a2414}
+button.evb[data-ev="valentine"] .xp{background:rgba(255,255,255,.2)}
+button.evb[data-ev="valentine"] small{background:#f3d6b0;color:#5a2f19;box-shadow:0 2px 0 #b98a5a}
+@media (max-width:374px){button.evb{min-width:0;width:100%;padding:8px 12px 8px 8px;gap:6px}button.evb b{font-size:15px}}
+button.evb[hidden]{display:none}
