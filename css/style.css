@@ -1521,3 +1521,36 @@ button.evb[hidden]{display:none}
 
 /* ステージ選択の見出し: 📖 が入ってから 320〜390px で「ステ」だけ見えていた（テスト係）。せまい画面では見出しを出さない（section に aria-label）（ボタンと★・コインを優先） */
 @media (max-width:429px){#select .bar h2{display:none}#select .bar #zkSel{margin-left:auto}}
+
+/* ==== デザイン係 v37 P56 ひなまつり(3/1〜3/3)・ホワイトデー(3/12〜3/14): css/style.css の末尾に追記 ==== */
+/* 背景: ひなまつり = 夜のこい紅に、白い花びらの点（もも色は使わない。ペンギンのピンクがしずまないように） */
+#app[data-ch="hina"]{--sky:#8f1a33;--sky2:#fff6e0;--sea:#4a0f1f}
+body:has(#app[data-ch="hina"]){background:#4a0f1f}
+#app[data-ch="hina"] .logo,#app[data-ch="hina"] .bar h2{text-shadow:0 6px 0 #4a0f1f}
+#app[data-ch="hina"] .tag,#app[data-ch="hina"] .sname{color:#fff}
+#app[data-ch="hina"]::after{content:"";position:absolute;left:0;right:0;top:0;height:55%;pointer-events:none;opacity:.7;
+  background:radial-gradient(circle at 10% 14%,#fff 0 2px,transparent 2.6px),radial-gradient(circle at 30% 30%,#fff 0 1.6px,transparent 2.2px),
+    radial-gradient(circle at 52% 10%,#fff 0 2px,transparent 2.6px),radial-gradient(circle at 74% 26%,#fff 0 1.8px,transparent 2.4px),
+    radial-gradient(circle at 90% 12%,#fff 0 1.5px,transparent 2.1px),radial-gradient(circle at 64% 44%,#fff 0 1.4px,transparent 2px),
+    radial-gradient(circle at 18% 48%,#fff 0 1.6px,transparent 2.2px)}
+/* 背景: ホワイトデー = ぎん色がかった水色の空に、白い粒 */
+#app[data-ch="white"]{--sky:#8fa6cf;--sky2:#f4f8ff;--sea:#3f5487}
+body:has(#app[data-ch="white"]){background:#3f5487}
+#app[data-ch="white"] .logo,#app[data-ch="white"] .bar h2{text-shadow:0 6px 0 #3f5487}
+#app[data-ch="white"] .tag,#app[data-ch="white"] .sname{color:#2b3a7a}
+#app[data-ch="white"]::after{content:"";position:absolute;left:0;right:0;top:0;height:55%;pointer-events:none;opacity:.85;
+  background:radial-gradient(circle at 12% 18%,#fff 0 2.4px,transparent 3px),radial-gradient(circle at 36% 8%,#fff 0 1.6px,transparent 2.2px),
+    radial-gradient(circle at 60% 24%,#fff 0 2.2px,transparent 2.8px),radial-gradient(circle at 84% 12%,#fff 0 1.8px,transparent 2.4px),
+    radial-gradient(circle at 26% 40%,#fff 0 1.5px,transparent 2.1px),radial-gradient(circle at 76% 40%,#fff 0 1.6px,transparent 2.2px)}
+#app[data-ch="hina"] .screen,#app[data-ch="white"] .screen{z-index:1}
+
+/* 入口ボタン（v33 の button.evb[data-ev] と同じ形）:
+   <button type="button" class="evb" data-ev="hina"><span class="xf">${A.bonbori()}</span><b>ペンギンのひなまつり</b><span class="xp">0/5</span><small>3/3まで</small></button>
+   <button type="button" class="evb" data-ev="white"><span class="xf">${A.candy()}</span><b>ペンギンのホワイトデー</b><span class="xp">0/5</span><small>3/14まで</small></button> */
+button.evb[data-ev="hina"]{background:#fff;color:#8f1a33;box-shadow:0 5px 0 #c8203a}
+button.evb[data-ev="hina"] .xp{background:#ffe9d6}
+button.evb[data-ev="hina"] small{background:#c8203a;color:#fff;box-shadow:0 2px 0 #8f1a33}
+button.evb[data-ev="white"]{background:#fff;color:#2b3a7a;box-shadow:0 5px 0 #9aa8bb}
+button.evb[data-ev="white"] .xp{background:#eaf1fa}
+button.evb[data-ev="white"] small{background:#2b3a7a;color:#fff;box-shadow:0 2px 0 #1d2b4f}
+@media (max-width:340px){button.evb[data-ev="white"] b{font-size:15px}}

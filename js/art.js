@@ -484,3 +484,43 @@ export const chocoBar = () => `<svg viewBox="0 0 40 40" aria-hidden="true">
   <g fill="#8f5534"><rect x="11" y="9" width="7" height="7" rx="1.5"/><rect x="11" y="19" width="7" height="7" rx="1.5"/><rect x="21" y="9" width="7" height="7" rx="1.5"/></g>
   <rect x="6" y="20" width="28" height="14" rx="2" fill="#f3d6b0"/><rect x="6" y="24" width="28" height="3" fill="#c8203a"/>
  </svg>`;
+// ==== デザイン係 v37 P56 ひなまつり・ホワイトデー: js/art.js の末尾に追記 ====
+// 色ルール: ピンク・ハート・青・黄・オレンジは使わない（もも色・ハートのかわりに、えぼしの黒と紅、うさみみの白とぎん）。
+Object.assign(WEAR_SVG, {
+  // ひなまつり限定「えぼし」: 黒いたかい帽子＋金のひも（おだいりさま風）
+  eboshi: `<g class="wear">
+    <path d="M34 22 C33 6 42 -8 58 -10 C60 -2 62 8 66 22Z" fill="#2a2d36"/>
+    <path d="M50 -6 C56 -9 60 -6 58 -10 C60 -2 62 8 66 22 L56 22 C56 10 54 2 50 -6Z" fill="#171a21"/>
+    <path d="M30 20 Q50 14 70 20 L70 26 Q50 20 30 26Z" fill="#2a2d36"/>
+    <path d="M32 24 Q50 19 68 24" fill="none" stroke="#e0b64a" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M40 6 C42 -2 48 -6 54 -8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".35"/>
+  </g>`,
+  // ホワイトデー限定「しろうさみみ」: 白いうさぎの耳のカチューシャ。耳の内側はぎん（ピンクにしない）
+  usamimi: `<g class="wear">
+    <path d="M37 19 C27 4 27 -16 34 -20 C42 -22 46 -4 45 15Z" fill="#b8c5d6"/>
+    <path d="M36 18 C28 4 28 -14 34 -18 C40 -20 44 -4 44 14Z" fill="#ffffff"/>
+    <path d="M36 12 C32 2 32 -10 35 -13 C38 -13 40 -2 40 10Z" fill="#d9e3ee"/>
+    <path d="M55 15 C55 -4 61 -22 68 -20 C76 -16 73 4 65 19Z" fill="#b8c5d6"/>
+    <path d="M56 14 C56 -4 62 -20 68 -18 C74 -14 72 4 64 18Z" fill="#ffffff"/>
+    <path d="M60 10 C60 -2 63 -13 66 -13 C69 -10 68 2 64 12Z" fill="#d9e3ee"/>
+    <path d="M24 26 Q50 6 76 26" fill="none" stroke="#c9d3e0" stroke-width="5" stroke-linecap="round"/>
+    <path d="M24 26 Q50 6 76 26" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+  </g>`,
+});
+WEAR_VB.eboshi = '22 -14 56 44';
+WEAR_VB.usamimi = '18 -22 64 52';
+
+// ひなまつり: ぼんぼり（クリームの灯り＋紅のふた・台）。 A.bonbori()
+export const bonbori = () => `<svg viewBox="0 0 40 40" aria-hidden="true">
+  <rect x="18.5" y="30" width="3" height="7" fill="#7a4326"/><rect x="12" y="36" width="16" height="3" rx="1.5" fill="#c8203a"/>
+  <path d="M10 14 C10 8 30 8 30 14 L30 26 C30 32 10 32 10 26Z" fill="#fff6d6"/>
+  <path d="M20 9 C27 9 30 11 30 14 L30 26 C30 31 26 32 22 32 C25 28 25 14 20 9Z" fill="#f4dcb4"/>
+  <rect x="9" y="7" width="22" height="4" rx="2" fill="#c8203a"/><rect x="9" y="28" width="22" height="4" rx="2" fill="#c8203a"/>
+ </svg>`;
+// ホワイトデー: つつんだ白いあめ（ねじった両はしは銀）。 A.candy()
+export const candy = () => `<svg viewBox="0 0 40 40" aria-hidden="true">
+  <path d="M1 10 L11 17 L11 23 L1 30 L5 20Z" fill="#9aa8bb"/><path d="M39 10 L29 17 L29 23 L39 30 L35 20Z" fill="#9aa8bb"/>
+  <ellipse cx="20" cy="20" rx="12" ry="10.5" fill="#fff"/><path d="M20 9.5 C28 10 32 15 32 20 C32 26 26 30.5 20 30.5 C26 27 27 14 20 9.5Z" fill="#dfe8f3"/>
+  <path d="M13 13 L19 29 M20 10.5 L26 27" stroke="#8fa6cf" stroke-width="3" stroke-linecap="round"/>
+  <ellipse cx="16" cy="16" rx="3" ry="1.6" fill="#fff" opacity=".9"/>
+ </svg>`;
