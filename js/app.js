@@ -1912,7 +1912,9 @@ function coach({ at, text, sub = '', step = '', tap = false, doText = '' }) {
     const box = o.querySelector('.cm-box'), r0 = rs[0] || { x: W / 2, y: H / 2, w: 0, h: 0 }, below = r0.y + r0.h / 2 < H / 2;
     box.classList.add(below ? 'down' : 'up');
     box.style[below ? 'top' : 'bottom'] = (below ? r0.y + r0.h + 16 : H - r0.y + 16) + 'px';
-    const bx = box.getBoundingClientRect(); box.style.setProperty('--tail', Math.min(bx.width - 24, Math.max(24, r0.x + r0.w / 2 - bx.left)) + 'px');
+    let bx = box.getBoundingClientRect();
+    if (bx.top < 8 || bx.bottom > H - 8) { box.style.bottom = ''; box.style.top = Math.max(8, Math.min(H - 8 - bx.height, bx.top)) + 'px'; bx = box.getBoundingClientRect(); } // 指す場所が大きいときも、吹き出しは画面の中に
+    box.style.setProperty('--tail', Math.min(bx.width - 24, Math.max(24, r0.x + r0.w / 2 - bx.left)) + 'px');
     const end = v => { if (coachClose === close) coachClose = null; o.remove(); done(v); }, close = () => end({});
     coachClose = close;
     o.querySelector('.cm-skip').onclick = () => end({ skip: true });
@@ -1970,7 +1972,9 @@ async function tutTitle() {
   if (done(4) && tutOn('t5')) return tut('t5', { at: $('daily'), text: 'きょうの1問がひらいたよ！ 毎日1問、🔥つづけると記録がのびるよ', sub: 'ヒントは1日3回（やり直しでは戻らない）' }, 'title');
   if (done(7) && tutOn('t8')) return tut('t8', { at: $('ward'), text: '🐟コインが30たまると、きせかえと交換できるよ', sub: 'ヒント券とも交換できる', tap: true, doText: 'きせかえをおしてみよう' }, 'title');
   if (done(8) && tutOn('t9')) return tut('t9', { at: [$('tSet'), $('bdgBtn')], text: '🏅じっせき・⚙️せっていはここだよ。📖ずかんはせっていからも開けるよ' }, 'title');
-  if (done(9) && tutOn('t10')) return tut('t10', { at: $('tgoal'), text: '第1章クリア！ ★をあつめるとマフラーがもらえるよ' }, 'title');
+  if (done(9) && tutOn('t10')) return shown($('tgoal')) // ★の目標がまだあれば目標を、もうもらっていれば「ステージをえらぶ」を指す
+    ? tut('t10', { at: $('tgoal'), text: '第1章クリア！ ★をあつめるとマフラーがもらえるよ' }, 'title')
+    : tut('t10', { at: $('pick'), text: '第1章クリア！ 前の面にもどって★3をねらえるよ' }, 'title');
 }
 
 // ---------- 画面確認用 ?show=…（デザイン・テスト用。遊ぶ人には関係なし。セーブは書きかえない）----------
