@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.58.0';
+const VERSION = '0.58.1';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -1939,6 +1939,7 @@ async function tut(k, opts, where = 'game') {
   const run = clock.on; if (where === 'game') pauseClock();
   const r = await coach({ ...opts, at });
   tutBusy = false;
+  Mx.track('tut', { step: k, skip: !!r.skip }); // P70 どの吹き出しまで見たか・どこでとばしたか（ステップ名だけ）
   if (where === 'game' && run && !$('game').hidden && s && !E.won(s)) startClock();
   if (r.skip) { save.tut2 = { ...(save.tut2 || {}), all: 1 }; persist(); return false; }
   return true;
@@ -2041,7 +2042,7 @@ Line.initLine().then(line => { $('ver').textContent = verText(line); });
     const t = D.jstDate(), ymd = v => Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8));
     const day = Math.round((ymd(t) - ymd(save.first)) / 864e5) + 1, firstToday = save.lastOpen !== t;
     if (firstToday) { save.lastOpen = t; persist(); }
-    Mx.init({ v: VERSION, day }); Mx.track('launch', { first_today: firstToday, cleared: mainClear(), coins: coinsNow() });
+    Mx.init({ v: VERSION, day, ...(FRESH ? { trial: true } : {}) }); /* おためし（?fresh=1）は集計から外せるように印だけ */ Mx.track('launch', { first_today: firstToday, cleared: mainClear(), coins: coinsNow() });
   }
   applyWear(); setCh(save.lastCh || 1); drawTitleGoal(); drawCoins(); streakBrokeNotice();
   if (!save.tut2 && mainClear() >= 10) { save.tut2 = { all: 1 }; persist(); } // P64 前から遊んでいる人（10面以上クリア）にはチュートリアルを出さない
