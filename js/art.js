@@ -16,8 +16,9 @@ const MARK = {
   g: 'M10 2 A8 8 0 1 1 9.99 2Z',
 };
 // x,y を中心に大きさ size でマークを描く
-export const mark = (c, x, y, size, fill) =>
-  `<path d="${MARK[c]}" fill="${fill}" transform="translate(${x - size / 2} ${y - size / 2}) scale(${size / 20})"/>`;
+// デザイン係 v39（P57）: <g class="mkg"> で包み、白いふち .mko（ふだんは見えない）を足す。中心より少し上を軸に大きくする
+export const mark = (c, x, y, size, fill) => { const t = `translate(${x - size / 2} ${y - size / 2}) scale(${size / 20})`;
+  return `<g class="mkg" style="transform-origin:${x}px ${y - size / 4}px"><path class="mko" d="${MARK[c]}" fill="#fff" stroke="#fff" stroke-width="3.4" stroke-linejoin="round" transform="${t}"/><path d="${MARK[c]}" fill="${fill}" transform="${t}"/></g>`; };
 export const markSvg = (c, fill = COL[c]) => `<svg viewBox="0 0 20 20" class="mk">${mark(c, 10, 10, 20, fill)}</svg>`;
 
 export function penguin(c) {
@@ -431,19 +432,19 @@ export const warp = k => { const [c, d] = WARP_COL[k] || WARP_COL.o; return `<sv
   ${WARP_DOT[k].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#fff"/>`).join('')}
  </svg>`; };
 
-// 常設品「うちゅうヘルメット」（第10章）: すきとおった丸い玉＋ぎんの首わ＋むらさきのアンテナ。
+// 常設品「うちゅうヘルメット」（第10章, v39 で首わを上へ）: すきとおった丸い玉＋ぎんの首わ＋むらさきのアンテナ。
 Object.assign(WEAR_SVG, {
   helmet: `<g class="wear">
-    <circle cx="50" cy="36" r="33" fill="#dff3ff" opacity=".3"/>
-    <circle cx="50" cy="36" r="33" fill="none" stroke="#c9d3e0" stroke-width="3.5"/>
-    <path d="M26 24 C30 14 40 8 50 7" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" opacity=".9"/>
-    <path d="M20 58 Q50 72 80 58 L80 66 Q50 80 20 66Z" fill="#c9d3e0"/>
-    <path d="M50 70 Q66 69 80 58 L80 66 Q66 76 50 77Z" fill="#9aa8bb"/>
-    <path d="M50 3 V-6" stroke="#9aa8bb" stroke-width="3" stroke-linecap="round"/>
-    <circle cx="50" cy="-8" r="5" fill="#8a4fe0"/>
+    <circle cx="50" cy="32" r="27" fill="#dff3ff" opacity=".3"/>
+    <circle cx="50" cy="32" r="27" fill="none" stroke="#c9d3e0" stroke-width="3.5"/>
+    <path d="M30 22 C33 13 41 8 50 7" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" opacity=".9"/>
+    <path d="M24 47 Q50 56 76 47 L76 52 Q50 61 24 52Z" fill="#c9d3e0"/>
+    <path d="M50 56.5 Q64 56 76 47 L76 52 Q64 60 50 60.5Z" fill="#9aa8bb"/>
+    <path d="M50 5 V-3" stroke="#9aa8bb" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="50" cy="-5" r="5" fill="#8a4fe0"/>
   </g>`,
 });
-WEAR_VB.helmet = '12 -16 76 96';
+WEAR_VB.helmet = '18 -12 64 76'; // v39 首わをマークより上へ
 // ==== デザイン係 v33 P51 せつぶん・バレンタイン: js/art.js の末尾に追記 ====
 // 色ルールのため、ハート（ピンクのペンギンのマーク）と4色は使わない。バレンタインは「チョコ」で表す。
 // --- 限定きせかえ「おにのつの」（id: oni）: クリーム色の2本のつの＋茶色のしま、根元に紺の巻き毛 ---
