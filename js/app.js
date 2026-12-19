@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.54.0';
+const VERSION = '0.55.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -418,14 +418,25 @@ function endlessTip(st) {
 function endlessSave() {
   run.over = true; queue = []; stopClock();
   const got = CUR.endless - 1, best = got > run.best0, course = run.course;
-  if (course) { if (save.course?.d !== course) save.course = { d: course, best: 0 }; if (got > save.course.best) save.course.best = got; save.courseMax = Math.max(save.courseMax || 0, got); persist(); }
+  let first = false;
+  if (course) {
+    // P63 日付ごとの記録 save.courseLog {日付: その日のさいこう}（端末内だけ、30日分）。前の版の save.course も引きつぐ
+    const log = save.courseLog ||= {};
+    if (save.course?.d && save.course.best && !log[save.course.d]) log[save.course.d] = save.course.best;
+    const todayBefore = log[course] || 0;
+    first = !Object.keys(log).some(d => d !== course) && (save.courseMax || 0) <= todayBefore; // ほかの日に遊んだあとがない
+    if (save.course?.d !== course) save.course = { d: course, best: 0 }; if (got > save.course.best) save.course.best = got; save.courseMax = Math.max(save.courseMax || 0, got);
+    log[course] = Math.max(todayBefore, got);
+    for (const d of Object.keys(log).sort().slice(0, -30)) delete log[d];
+    persist();
+  }
   else if (got > (save.endless.best || 0)) { save.endless.best = got; persist(); }
   setTimeout(checkBadges, 900);
-  return { got, best, course, top: course ? save.course.best : save.endless.best };
+  return { got, best, course, first, top: course ? save.course.best : save.endless.best };
 }
 function endlessOver() {
   if (!run || run.over) return;
-  const { got, best, course, top } = endlessSave();
+  const { got, best, course, first, top } = endlessSave();
   const o = $('over');
   o.classList.remove('all'); o.classList.add('endless');
   o.querySelectorAll('.conf').forEach(c => c.remove());
@@ -433,7 +444,10 @@ function endlessOver() {
   $('eN').textContent = got;
   $('eNew').hidden = !best || !got;
   $('eNew').textContent = course ? 'きょうのさいこう！' : 'さいこう記録！';
-  $('eBest').hidden = !$('eNew').hidden; $('eBest').textContent = `${course ? 'きょうのさいこう' : 'さいこう'} ${top}面`;
+  $('eBest').hidden = !$('eNew').hidden || !!course; $('eBest').textContent = `さいこう ${top}面`;
+  $('eCmp').hidden = !course; // P63 きょうのコース: きのう → きょう と、これまでのさいこう
+  if (course) { const y = save.courseLog?.[D.prevDay(course)];
+    $('eCmp').innerHTML = `<span>${first ? 'きょうが はじめて！' : y != null ? `きのう ${y}面 → きょう <b>${top}面</b>` : `きょう <b>${top}面</b>`}</span><span>さいこう ${save.courseMax || top}面</span>`; }
   $('eCourse').hidden = !course; if (course) $('eCourse').innerHTML = `${A.calIcon(+course.slice(6))}きょうのコース ${D.label(course)}`;
   const go1 = VIA_LINK && !endlessOpen() && !!STAGES[0] && !starsOf(STAGES[0]); // P29 と同じ: まだ開いていない人がリンクから来たら1面へ
   for (const id of ['getb', 'oTicket', 'oVs', 'oStreak', 'oBest', 'oNx']) $(id).hidden = true;
