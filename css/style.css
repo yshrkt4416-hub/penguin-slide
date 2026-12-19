@@ -1614,3 +1614,9 @@ body.bigmark .cell .home .mkg{translate:0 -4px}
 /* 3) 「▼ まだあるよ」（#title.more）はスクロール前提の表示なので消す。app.js で .more を付ける処理も外す。 */
 #title.more::after{content:none}
 #title.fit4 .soff{display:none}            /* エンジニア係: 🔥がとぎれた声かけも、おしらせ帯と同じ段で省く */
+/* エンジニア係 P65 追補: 360×460（LINE内の低いAndroid）・文字1.3倍でもあふれないように、さらに2段 */
+#title.fit8 .logo br{display:none}#title.fit8 .logo{white-space:nowrap;font-size:min(24px,6.6vw)!important}
+#title.fit8 :is(.xmasb,.nyb,.evb,.recapb){padding-top:4px;padding-bottom:4px}
+#title.fit8 .menu2 .sub small{display:none}#title.fit8 .menu2 .sub b{display:inline-block;white-space:nowrap;font-size:min(.9em,3.6vw);letter-spacing:-.04em}
+#title.fit9 .menu{gap:4px}#title.fit9 .links{margin-top:2px}#title.fit9 .logo{font-size:min(20px,5.6vw)!important}
+#title.fit9 button.big.go{padding-top:3px;padding-bottom:5px}

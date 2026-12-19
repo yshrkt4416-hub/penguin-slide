@@ -118,7 +118,7 @@ const nextStage = () => STAGES.findIndex((st, i) => !starsOf(st) && unlocked(i))
 // ふだんは CSS の dvh で縮む。それでもあふれたら fit1〜fit7 を1つずつ足して詰める（ボタンは消さない）
 function titleFade() {
   const t = $('title'); if (!t || t.hidden) return;
-  const steps = ['fit1', 'fit2', 'fit3', 'fit4', 'fit5', 'fit6', 'fit7'];
+  const steps = ['fit1', 'fit2', 'fit3', 'fit4', 'fit5', 'fit6', 'fit7', 'fit8', 'fit9'];
   t.classList.remove(...steps);
   for (const c of steps) { if (t.scrollHeight <= t.clientHeight) break; t.classList.add(c); }
 }
