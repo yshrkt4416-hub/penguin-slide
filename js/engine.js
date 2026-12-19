@@ -166,6 +166,8 @@ export function solveState(s0, cap = 400000) {
   const fastOk = !s0.pens.some(p => p.kid) && !s0.t.flat().some(ch => TILES[ch].onEnter || TILES[ch].arrow || TILES[ch].warp) && !Object.keys(s0.extra || {}).length
     && s0.R * s0.C <= 256 && s0.pens.length <= 4 && s0.t.flat().filter(ch => ch in LEVEL).length <= 12;
   if (fastOk) return fastSolve(s0, cap);
+  // 矢印・ワープの面（第9・10章、デイリー木金、エンドレス）も速い版で（データ係: 約4倍速い、最短手数一致 100/100）。使えない面は undefined が返り、下のふつうの探索へ
+  if (s0.t.flat().some(ch => TILES[ch].arrow || TILES[ch].warp)) { const f = fastSolveExt(s0, cap); if (f !== undefined) return f; }
   const start = clone(s0);
   const seen = new Map([[key(start), null]]); // key -> [parentKey, move]
   let fr = [start];
@@ -190,6 +192,78 @@ export function solveState(s0, cap = 400000) {
   return null;
 }
 
+// データ係 gen-ext の fastSolveExt: fastSolve に矢印・ワープを足したもの（生成用。エンジニア係へ: engine の fastSolve をこれに置きかえれば、
+// 矢印・ワープの面のヒント・最短の計算も速くなる）。子・onEnter のある面、5匹以上、ひび13個以上は null（＝使えない）を返す。
+// 動きは engine.slide と同じ: 矢印に乗ると曲がる（同じ矢印に2回＝その手は無し）、ワープは出口にペンギンがいれば岩と同じ、
+// 同じ穴に同じ向きで2回＝その手は無し、出発マスが穴でもワープしない。落ちる手は何か割れたときだけ数える。
+export function fastSolveExt(s0, cap = 400000, loopCheck = false) { // loopCheck=true: 行ける状態をぜんぶ回ってループ手があれば false、なければ true
+  const { R, C, t, sea } = s0, N = s0.pens.length, ids = s0.pens.map(p => p.id);
+  if (s0.pens.some(p => p.kid) || N > 4 || R * C > 256 || Object.keys(s0.extra || {}).length) return undefined;
+  const flat = t.flat();
+  if (flat.some(ch => TILES[ch].onEnter)) return undefined;
+  const solid = flat.map(ch => !!TILES[ch].solid), nest = flat.map(ch => TILES[ch].nest), stopAt = flat.map(ch => !!TILES[ch].stop);
+  const arrow = flat.map(ch => TILES[ch].arrow || null);
+  const wp = new Array(R * C).fill(-1); { const at = {}; flat.forEach((ch, q) => { if (TILES[ch].warp) (at[ch] ||= []).push(q); }); for (const ch in at) { const [a, b] = at[ch]; wp[a] = b; wp[b] = a; } }
+  const crackAt = new Map(); flat.forEach((ch, q) => { if (ch in LEVEL) crackAt.set(q, crackAt.size); });
+  const K = crackAt.size; if (K > 12) return undefined;
+  const col = s0.pens.map(p => p.c);
+  const enc = a => { let k = 0; for (let i = 0; i < N; i++) k = k * 256 + a[i]; for (let i = N; i < N + K; i++) k = k * 3 + a[i]; return k; };
+  const dirs = Object.entries(DIRS);
+  const start = [...s0.pens.map(p => p.r * C + p.j), ...[...crackAt.keys()].map(q => LEVEL[flat[q]])];
+  const done = a => { for (let i = 0; i < N; i++) if (nest[a[i]] !== col[i]) return false; return true; };
+  const occupied = (a, q) => { for (let i = 0; i < N; i++) if (a[i] === q) return true; return false; };
+  const crack = (b, q) => { const k = crackAt.get(q); if (k !== undefined && b[N + k] < 2) b[N + k]++; };
+  const seen = new Map([[enc(start), -1]]), mv = new Map();
+  let fr = [start];
+  while (fr.length) {
+    const nx = [];
+    for (const a of fr) {
+      const ka = enc(a);
+      if (!loopCheck && done(a)) { const out = []; for (let k = ka; seen.get(k) !== -1; k = seen.get(k)) out.unshift(mv.get(k)); return out; }
+      for (let i = 0; i < N; i++) {
+        if (nest[a[i]] === col[i]) continue;
+        if (loopCheck && done(a)) continue;
+        for (const [dir, [d0r, d0c]] of dirs) {
+          let r = Math.floor(a[i] / C), j = a[i] % C, dr = d0r, dc = d0c, fall = false, loop = false;
+          const path = []; const seenA = new Set(), seenW = new Set();
+          for (;;) {
+            const nr = r + dr, nj = j + dc;
+            if (nr < 0 || nj < 0 || nr >= R || nj >= C) { fall = sea; break; }
+            const q = nr * C + nj;
+            if (solid[q] || occupied(a, q)) break;
+            const k = crackAt.get(q);
+            if (k !== undefined && a[N + k] === 2) { fall = true; break; }
+            if (wp[q] >= 0) {
+              const w = wp[q]; if (occupied(a, w)) break;
+              const wk = q * 9 + (dr + 1) * 3 + (dc + 1); if (seenW.has(wk)) { loop = true; break; } seenW.add(wk);
+              path.push(q); r = Math.floor(w / C); j = w % C; path.push(w); continue;
+            }
+            r = nr; j = nj; path.push(q);
+            if (nest[q] === col[i] || stopAt[q]) break;
+            if (arrow[q]) { if (seenA.has(q)) { loop = true; break; } seenA.add(q); [dr, dc] = arrow[q]; }
+          }
+          if (loop) { if (loopCheck) return false; continue; }
+          let b;
+          if (fall) {
+            if (!path.some(q => crackAt.has(q) && a[N + crackAt.get(q)] < 2)) continue;
+            b = a.slice(); for (const q of path) crack(b, q);
+          } else {
+            if (!path.length) continue;
+            b = a.slice(); crack(b, a[i]); for (let x = 0; x < path.length - 1; x++) crack(b, path[x]);
+            b[i] = r * C + j;
+          }
+          const kb = enc(b);
+          if (seen.has(kb)) continue;
+          seen.set(kb, ka); mv.set(kb, { id: ids[i], dir }); nx.push(b);
+          if (seen.size > cap) return null;
+        }
+      }
+    }
+    fr = nx;
+  }
+  return loopCheck ? true : null;
+}
+// 速いBFSのループ検査（状態が cap を超えたら null）
 // Same search, packed into one number per state, for boards whose only changing tiles are cracking ice (x z _).
 // State = pen positions (base 256) + crack level of each crack cell (base 3: 0=x 1=z 2=hole).
 const LEVEL = { x: 0, z: 1, _: 2 };
