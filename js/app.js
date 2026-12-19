@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.52.0';
+const VERSION = '0.53.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -129,8 +129,8 @@ function drawTitle() {
   // P22 2回目からは進み具合を1行で
   const fishN = Object.values(save.fish).reduce((a, x) => a + x, 0);
   $('tprog').hidden = !played;
-  $('tprog').innerHTML = [`<span><small>ST</small>${n < 0 ? STAGES.length : n + 1}</span>`, `<span><i>★</i>${STAGES.reduce((a, x) => a + starsOf(x), 0)}</span>`,
-    fishN ? `<span><i>🐟</i>${fishN}</span>` : '', k ? `<span class="fire${done ? ' hot' : ''}"><i>🔥</i>${k}</span>` : ''].join('');
+  $('tprog').innerHTML = [`<span class="st"><small>ST</small>${n < 0 ? STAGES.length : n + 1}</span>`, `<span><i>★</i>${STAGES.reduce((a, x) => a + starsOf(x), 0)}</span>`,
+    fishN ? `<span><i>🐟</i>${fishN}</span>` : '', k ? `<span class="fire${done ? ' hot' : ''}"><i>🔥</i>${k}</span>` : '', pctTag()].join('');
   $('daily').classList.toggle('done', done);
   $('daily').innerHTML = `${done ? '' : '<i class="dot" aria-label="未クリア"></i>'}<b>きょうの1問</b>${k ? `<span class="fire">🔥${k}日</span>` : ''}`;
   $('endless').hidden = !endlessOpen();
@@ -527,6 +527,11 @@ function applyWear() {
 }
 const wearOk = () => WEARS[0].need();
 const penguinWith = (c, id) => { const keep = A.WEAR.now; A.WEAR.now = id; const h = A.penguin(c); A.WEAR.now = keep; return h; };
+// P61 達成率: 本編の★合計 ÷ 本編の★最大（面が増えれば分母も増える）。100% になるまで切り捨て
+function pctTag() {
+  const got = STAGES.reduce((a, x) => a + starsOf(x), 0), max = STAGES.length * 3, p = Math.floor(got * 100 / max);
+  return got >= max ? '<span class="pct all" aria-label="ぜんぶで100%">👑 100%</span>' : `<span class="pct" aria-label="ぜんぶで${p}%"><small>ぜんぶで</small>${p}%</span>`;
+}
 function drawTitleGoal() {
   const w = WEARS[0], have = chapStars(1), ok = w.need();
   $('tgoal').hidden = ok || !STAGES.some(st => starsOf(st));
