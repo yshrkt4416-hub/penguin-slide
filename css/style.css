@@ -1519,3 +1519,5 @@ button.evb[hidden]{display:none}
 .brule.first{background:#fff6d6;box-shadow:inset 0 0 0 2px #f0d27a}
 .brule .fst{display:inline-block;margin-right:6px;padding:1px 7px 2px;border-radius:999px;background:#0b2d5c;color:#fff;font-size:12px;font-weight:900;vertical-align:1px}
 
+/* ステージ選択の見出し: 📖 が入ってから 320〜390px で「ステ」だけ見えていた（テスト係）。せまい画面では見出しを出さない（section に aria-label）（ボタンと★・コインを優先） */
+@media (max-width:429px){#select .bar h2{display:none}#select .bar #zkSel{margin-left:auto}}
