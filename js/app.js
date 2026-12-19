@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.45.0';
+const VERSION = '0.45.1';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -92,7 +92,7 @@ function show(name) {
     chOfScroll();
   }
   if (name === 'title' || name === 'about') setCh(save.lastCh || 1);
-  if (name === 'title') { drawTitle(); drawTitleGoal(); drawNews(); drawEvents(); drawRecap(); if (evNow()) setCh(evNow().key); }
+  if (name === 'title') { drawTitle(); drawTitleGoal(); drawNews(); drawEvents(); drawRecap(); if (evNow()) setCh(evNow().key); requestAnimationFrame(titleFade); }
   checkBadges();
   if (name === 'shop') { drawShop(); Mx.track('shop_open', { from: shopFrom }); }
   if (name === 'badges') drawBadges();
@@ -105,6 +105,10 @@ let selCh = 1; // P30 ステージ選択で開いている章
 $('ctabs').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; selCh = +b.dataset.ch; drawSelect(); $('stages').scrollTop = 0; chOfScroll(); };
 // タイトル: 未クリアの面があれば「つづきから STAGE n」で1タップでゲームへ。はじめての人は「あそぶ」で1面へ。
 const nextStage = () => STAGES.findIndex((st, i) => !starsOf(st) && unlocked(i));
+// タイトルが縦に収まらないとき（320×568 でボタンが多い日など）、下のふちをうすくして「下にまだある」とわかるようにする
+function titleFade() { const t = $('title'); if (!t || t.hidden) return; t.classList.toggle('more', t.scrollHeight - t.clientHeight - t.scrollTop > 6); }
+addEventListener('resize', () => titleFade());
+$('title')?.addEventListener('scroll', titleFade, { passive: true });
 function drawTitle() {
   if (!STAGES.length) return;
   const n = nextStage(), played = STAGES.some(st => starsOf(st));
@@ -212,7 +216,7 @@ $('daily').onclick = () => openCal();
 // 中身はセーブから計算するだけ。シェアするのも数字だけ（名前・マップ・ニックネームは送らない）。
 const RECAP = { year: '2026', from: '20261229', to: '20270103' };
 const recapOn = () => params.get('event') === 'recap' || (D.jstDate() >= RECAP.from && D.jstDate() <= RECAP.to);
-function drawRecap() { $('recap').hidden = !recapOn(); }
+function drawRecap() { $('recap').hidden = !recapOn() || !!evNow(); } // お正月など別のイベント中はタイトルに出さず🔔から（デザイン v38、イベント枠は1つ）
 function recapData() {
   const cleared = STAGES.map((st, i) => ({ st, i })).filter(x => starsOf(x.st));
   const mv = save.mv || {};
@@ -280,6 +284,7 @@ function drawEvents() {
     b.innerHTML = `<span class="xf">${ev.icon()}</span><b>${ev.title}</b><span class="xp">${n >= 5 ? 'クリア！' : `${n}/5`}</span><small>${ev.until}</small>`;
     b.classList.toggle('done', n >= 5);
   }
+  requestAnimationFrame(titleFade);
 }
 async function startEvent(ev, k) {
   const list = await loadEvent(ev);
@@ -518,7 +523,9 @@ const NEWS = [
   { id: 'n5', date: '20270201', to: '20270203', ev: 'setsubun', text: 'ペンギンのせつぶんがはじまったよ！ とくべつな5面は2/3まで', band: 'せつぶんの5面が登場！', go: 'setsubun' },
   { id: 'n4', date: '20261231', to: '20270107', ev: 'newyear', text: 'ペンギンのおしょうがつがはじまったよ！ とくべつな5面は1/7まで', band: 'おしょうがつの5面が登場！', go: 'newyear' },
   { id: 'n2', date: '20261220', to: '20261225', ev: 'xmas', text: 'ペンギンのクリスマスがはじまったよ！ とくべつな5面は12/25まで', band: 'クリスマスのとくべつ面！', go: 'xmas' },
-  { id: 'n1', date: '20261219', text: '第7章「ごちゃまぜ」まで、ぜんぶで70面になったよ！', band: '第7章までぜんぶで70面！', go: 'select' },
+  // 章が増えた知らせは30日で消す（to を付ける）
+  { id: 'n3r', date: '20261231', to: '20270103', text: '「2026 ことしのペンギン」で1年をふりかえろう！ シェアもできるよ', band: 'ことしのペンギンを見よう', go: 'recap' },
+  { id: 'n7', date: '20261219', to: '20270117', text: '第10章「ワープのあな」まで、ぜんぶで100面になったよ！', band: '第10章まで100面に！', go: 'select' },
 ];
 const newsOpen = () => DEV || mainClear() >= 3;
 // 週替わりのおしらせは毎週月曜に自動で作る（その週の7日間だけ。12/21 からの週ごと）
@@ -548,6 +555,7 @@ function newsGo(g) {
   if (EV[g]) return startEvent(EV[g]);
   if (g === 'shop') { shopFrom = 'title'; return show('shop'); }
   if (g === 'select') return show('select');
+  if (g === 'recap') return $('recap').onclick();
 }
 $('news').onclick = () => {
   const list = newsList(), un = new Set(newsUnread().map(n => n.id));
