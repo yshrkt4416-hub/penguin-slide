@@ -1384,3 +1384,37 @@ button.recapb[hidden]{display:none}
 @media (max-height:700px){#title .ver{display:none}#title .menu{margin-bottom:22px}}
 #title button b{text-wrap:balance}
 @media (max-width:339px){#title .menu2 button b{font-size:13px;white-space:nowrap}}
+
+/* ==== デザイン係 v31 P48 ルールずかん: style.css の末尾に追記 ==== */
+/* 画面（じっせきと同じ形の section）。ステージ選択の上バー・せってい・ゲーム中の≡ から開く。タイトルには置かない（layout-map.md）
+   <section class="screen" id="zukan" hidden>
+     <header class="bar"><button type="button" class="ghost sm" id="zkBack">もどる</button><h2>ずかん</h2><div class="pill"><small>みつけた</small><span>6/9</span></div></header>
+     <div class="zgrid">
+       <div class="zk"><div class="zkp"><div class="cell rock"><i></i></div></div><b>いわ</b><p>ぶつかると止まるよ</p></div>
+       <div class="zk"><div class="zkp"><div class="cell" data-c="r">${A.home('r')}</div></div><b>おうち</b><p>同じ色のおうちでだけ止まるよ（ちがう色は通りぬける）</p></div>
+       …
+       <div class="zk no"><div class="zkp"><span class="zq">？</span></div><b>？？？</b><p>第9章で出会えるよ</p></div>
+     </div></section>
+   ・絵は盤のマスそのもの（.cell）を 64px の箱に入れる。新しい絵は作らない（海だけ .zsea）。
+   ・ゲーム中に開いたときはタイマーを止め、もどるでゲームへ。 */
+.zgrid{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px 2px;align-content:start}
+.zk{background:#fff;border-radius:18px;padding:10px 10px 12px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;box-shadow:0 5px 0 #8cc9ec}
+.zkp{width:64px;height:64px;position:relative;--ice:#e9f8ff;--ice2:#cdeefe}
+.zkp .cell{width:100%;height:100%}
+.zkp .cell .pen{position:absolute;inset:6%;z-index:2}.zkp .cell .pen svg{width:100%;height:100%;overflow:visible}
+.zkp .cell .kid{position:absolute;inset:22%;z-index:2}.zkp .cell .kid svg{width:100%;height:100%}
+.zk b{font-weight:800;font-size:14px;color:#0b2d5c}
+.zk p{margin:0;font-weight:800;font-size:12px;line-height:1.4;color:#3a6aa3;word-break:normal;line-break:strict}
+/* 海（盤の外まわり）の見本: 氷のマスの右半分が海 */
+.zsea{position:absolute;inset:2px;border-radius:10px;overflow:hidden;background:linear-gradient(90deg,#cdeefe 0 46%,#2b8be0 46%)}
+.zsea::after{content:"";position:absolute;left:46%;right:0;top:0;bottom:0;background:radial-gradient(ellipse 9px 4px at 50% 0,#7fc4ff 0 60%,transparent 64%) 0 6px/16px 14px}
+/* まだ出会っていない */
+.zk.no{background:#eef5fc;box-shadow:0 5px 0 #c4dcf1}
+.zk.no .zkp{border-radius:12px;background:#dbe8f5;display:flex;align-items:center;justify-content:center}
+.zk.no .zq{font:400 32px "Lilita One";color:#9fb6cf}
+.zk.no b{color:#7e9fc0}
+.zk.no p{color:#7e9fc0}
+/* 入口ボタン（ステージ選択の上バー、★の左。340pxで並びが詰まるので文字なしの本アイコン） */
+button.zkb{min-width:40px;min-height:36px;padding:0 8px;font-size:18px;background:#fff;color:#0b2d5c;box-shadow:0 4px 0 #8cc9ec}
+@media (max-width:374px){.zgrid{gap:8px}.zk{padding:8px 6px 10px}.zkp{width:56px;height:56px}.zk p{font-size:11.5px}}
+.zk p{text-wrap:balance;word-break:keep-all} /* エンジニア係: 1字だけ次の行に落ちないように。語の途中で折れないように（setJa の <wbr> だけで折る。overflow-wrap:anywhere は付けない） */

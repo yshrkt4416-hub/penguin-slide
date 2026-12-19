@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.40.1';
+const VERSION = '0.41.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -81,7 +81,7 @@ $('setSheet').querySelector('.srows').onclick = e => {
 function show(name) {
   if (name !== 'game') { stopDemo(); mQuit(); stopClock(); hideFinger(); clearResume(); }
   Snd.duck(false);
-  for (const s of ['title', 'select', 'game', 'about', 'shop', 'badges', 'editor']) $(s).hidden = s !== name;
+  for (const s of ['title', 'select', 'game', 'about', 'shop', 'badges', 'editor', 'zukan']) $(s).hidden = s !== name;
   $('over').hidden = true;
   if (name === 'editor') edOpen();
   if (name === 'select') {
@@ -352,7 +352,20 @@ $('aboutBtn').onclick = () => {
   show('about');
 };
 $('aboutBack').onclick = () => show('title');
-$('gBack').onclick = () => { if (busy) return; if (CUR?.endless) return endlessOver(); show(STAGES.length === 1 || CUR?.daily || CUR?.ev ? 'title' : 'select'); };
+// P48 ≡ はメニュー（つづける／ずかん／もどる）。開いている間はタイマーを止める。
+const leaveGame = () => { if (CUR?.endless) return endlessOver(); show(STAGES.length === 1 || CUR?.daily || CUR?.ev ? 'title' : 'select'); };
+let menuClock = false;
+$('gBack').onclick = () => {
+  if (busy) return;
+  if (demo) return leaveGame(); // 最短の手順の再生中はそのまま戻る
+  menuClock = clock.on; pauseClock();
+  $('gmLeave').textContent = CUR?.endless ? 'おわる' : STAGES.length === 1 || CUR?.daily || CUR?.ev ? 'タイトルへ' : 'えらぶ';
+  $('gMenu').hidden = false;
+};
+const menuBack = () => { $('gMenu').hidden = true; if (menuClock && !E.won(s)) { menuClock = false; startClock(); } };
+$('gmGo').onclick = menuBack;
+$('gmLeave').onclick = () => { $('gMenu').hidden = true; menuClock = false; leaveGame(); };
+$('gmZk').onclick = () => { $('gMenu').hidden = true; openZukan('game'); };
 $('quit').onclick = () => { if (!busy && CUR?.endless) endlessOver(); };
 function drawLives() {
   const on = !!CUR?.endless && !!run;
@@ -1139,7 +1152,8 @@ function clearHint() {
 // P23 日本語の折り返し: 文節（単語）のあいだにだけ改行の候補を入れる（CSS は word-break:keep-all）。
 const SEG = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('ja', { granularity: 'word' }) : null;
 const esc = t => t.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-function setJa(el, text) {
+function setJa(el, text) { // text の中の | はそこで折ってよい印（文節の区切りがかなだけで見つからないとき用）
+  if (text.includes('|')) { el.innerHTML = text.split('|').map(t => { const d = document.createElement('span'); setJa(d, t); return d.innerHTML; }).join('<wbr>'); return; }
   if (!SEG) { el.textContent = text; return; }
   const parts = []; let cur = '';
   for (const { segment, isWordLike } of SEG.segment(text)) {
@@ -1704,6 +1718,46 @@ $('oSel').onclick = async () => {
   await toSelectWithAd(); show('select');
 };
 
+// ---------- P48 ルールずかん（デザイン v31）----------
+// マスごとに絵1枚＋ルール1〜2行。遊べる面（鍵の開いた面）に出てくるマスだけ見せ、まだのマスは「？」と「第n章で出会えるよ」。
+const ZK = [
+  { k: 'ice', name: 'こおり', text: 'ペンギンをスワイプ！ぶつかるまで止まらないよ', pic: () => `<div class="cell"><span class="pen">${A.penguin('b')}</span></div>`, has: () => true },
+  { k: 'rock', name: 'いわ', text: 'ぶつかると止まるよ', pic: () => '<div class="cell rock"><i></i></div>', has: st => st.map.some(r => r.includes('#')) },
+  { k: 'home', name: 'おうち', text: '同じ色のおうちでだけ止まるよ。ちがう色は通りぬける', pic: () => `<div class="cell" data-c="r">${A.home('r')}</div>`, has: () => true },
+  { k: 'sea', name: 'うみ', text: 'はしまですべると落ちるよ（1手ムダに）', pic: () => '<div class="cell"><span class="zsea"></span></div>', has: st => st.edge === 'sea' },
+  { k: 'crack', name: 'ひびの氷', text: '2回通ると穴になるよ', pic: () => `<div class="cell crack">${A.crack(1)}</div>`, has: st => st.map.some(r => /[xz]/.test(r)) },
+  { k: 'fish', name: 'さかな', text: '上をすべると取れるよ。ぜんぶ取るとコンプリート！', pic: () => `<div class="cell fish">${A.fish()}</div>`, has: st => st.map.some(r => r.includes('f')) },
+  { k: 'kid', name: 'こども', text: '親の|うしろに|ついてくるよ。ほかのペンギンには|カベになるよ', pic: () => `<div class="cell"><span class="kid">${A.penguin('r')}</span></div>`, has: st => st.map.some(r => /[1-4]/.test(r)) },
+  { k: 'turn', name: 'やじるしの氷', text: 'のると、その向きに曲がるよ', pic: () => `<div class="cell turn" data-dir=">">${A.turn('>')}</div>`, has: st => st.map.some(r => /[\^v<>]/.test(r)) },
+  { k: 'snow', name: 'ゆきのけっしょう', text: 'のると止まるよ', pic: () => `<div class="cell flake">${A.snow()}</div>`, has: st => st.map.some(r => r.includes('*')), ev: true },
+];
+function zkMet(z) {
+  if (z.ev) return Object.keys(save.xmas || {}).length > 0 || STAGES.some((st, i) => unlocked(i) && z.has(st));
+  return STAGES.some((st, i) => unlocked(i) && z.has(st));
+}
+function zkWhere(z) {
+  const i = STAGES.findIndex(st => z.has(st));
+  return i >= 0 ? `第${chapOf(i)}章で出会えるよ` : 'イベントで出会えるよ';
+}
+let zkFrom = 'select', zkClock = false;
+function openZukan(from) {
+  zkFrom = from;
+  const met = ZK.map(zkMet);
+  $('zkN').textContent = `${met.filter(Boolean).length}/${ZK.length}`;
+  $('zgrid').innerHTML = ZK.map((z, k) => met[k]
+    ? `<div class="zk"><div class="zkp">${z.pic()}</div><b>${z.name}</b><p></p></div>`
+    : `<div class="zk no"><div class="zkp"><span class="zq">？</span></div><b>？？？</b><p>${zkWhere(z)}</p></div>`).join('');
+  $('zgrid').querySelectorAll('.zk:not(.no) p').forEach((e, k) => setJa(e, ZK.filter((z, j) => met[j])[k].text));
+  if (from === 'game') { $('game').hidden = true; $('zukan').hidden = false; } // ゲームは止めたまま裏に残す（show() を使うと遊んでいた面が終わってしまう）
+  else show('zukan');
+}
+$('zkBack').onclick = () => {
+  if (zkFrom === 'game') { $('zukan').hidden = true; $('game').hidden = false; menuBack(); return; }
+  show(zkFrom);
+};
+$('zkSel').onclick = () => openZukan('select');
+$('setZk').onclick = () => { $('setSheet').hidden = true; openZukan('title'); };
+
 // ---------- 画面確認用 ?show=…（デザイン・テスト用。遊ぶ人には関係なし。セーブは書きかえない）----------
 // 例: ?show=clear&n=10（10面を★2でクリアした画面）/ ?show=clear&n=5&stars=3 / ?show=watch&n=5 / ?show=recap
 // 使える名前は SHOWS のキー。&n= は面の番号（1から）。
@@ -1711,6 +1765,7 @@ const SHOWS = {
   title: () => show('title'), select: () => show('select'), shop: () => { shopFrom = 'title'; show('shop'); }, badges: () => show('badges'),
   about: () => $('aboutBtn').onclick(), editor: () => show('editor'), settings: () => $('tSet').onclick(), cal: () => openCal(),
   emode: () => openEMode(), course: () => openEMode(true), recap: () => $('recap').onclick(), news: () => $('news').onclick(),
+  zukan: () => openZukan('select'), menu: n => { start(n); $('gBack').onclick(); },
   game: n => start(n), clear: (n, stars) => showClear(n, stars), watch: n => showClear(n, 2).then(() => { start(n); playDemo(n, E.solveState(s)); }),
   watchask: n => showClear(n, 2).then(() => $('oWatch').onclick()),
 };
