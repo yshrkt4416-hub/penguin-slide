@@ -31,6 +31,8 @@ jobs:
         run: node tests/bfs.mjs
       - name: 矢印の氷のループ検査（P43、矢印のある面だけ）
         run: node tests/data/loopcheck.mjs --repo .
+      - name: さかなコインの収支（一度きり÷常設 35〜50%、毎日÷週替わり 30〜50%）
+        run: node tests/data/coins.mjs --repo . --check
 
   play:
     name: 通しプレイ ${{ matrix.shard }}/7

@@ -1368,3 +1368,13 @@ button.recapb[hidden]{display:none}
 @media (max-height:660px){#title:has(#recap:not([hidden])):has(.nband:not([hidden]),#newyear:not([hidden])) .tprog{display:none}}
 .rs.wide b.none{white-space:normal;font-size:14px}
 #title:has(#recap:not([hidden])) .ver{display:none} /* ふりかえりボタンがある間は版の表記を出さない（390×844 で下のボタンと重なる、テスト係 #48） */
+/* エンジニア係: 320×568（iPhone SE 第1世代など）でタイトル下の「じっせき／このアプリについて」まで収める */
+@media (max-height:600px){
+  #title{padding-top:calc(var(--st) + 52px)}
+  #title .tag{display:none}
+  .logo{font-size:38px}
+  .hero{margin:4px 0 0}.hero>div{width:44px;height:44px}
+  #title .menu{gap:7px;margin-bottom:34px}
+  #title .ver{display:none}
+}
+@media (max-height:600px){#title:has(#xmas:not([hidden]),#newyear:not([hidden]),#recap:not([hidden])) :is(.tgoal,.tprog){display:none}}

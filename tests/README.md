@@ -34,3 +34,13 @@ npm run test:narrow              # NARROW_H=568 で高さも変えられる
 - ほかのテストでは sw.js は止めてある（`lib.mjs` の `serviceWorkers: 'block'`）。
 - 新しい画面を足したら `tests/narrow.mjs` で開いて `check(page, '<section id>', '名前')` を1行足す。
 - 面が増えても `play.mjs` / `bfs.mjs` は stages.json から全部読むので、そのままでよい。
+
+## 画面確認用URL ?show=…（第3期）
+セーブを書きかえずに、その画面を直接開く。`&n=` は面の番号（1から、省略時10）、`&stars=` は 2（省略時）か 3。
+- 画面: `title` `select` `shop` `badges` `about` `editor` `game`
+- シート: `settings` `cal` `emode` `course`（おわったよ）`recap` `news` 
+- クリア画面: `clear`（例 `?show=clear&n=10` 章末★2＋次章予告、`?show=clear&n=5&stars=3`）、`watchask`（最短の手順の確認）、`watch`（再生中）
+- 日付は `?event=xmas|newyear|recap` や Playwright の clock と組み合わせる。知らない名前ならコンソールに一覧が出る。
+
+## さかなコインの収支（第3期）
+`node tests/data/coins.mjs --repo . --check` … ① 一度きり÷常設 35〜50%、② 毎日÷週替わり 30〜50%。外れたら CI が落ちる。値を変えたら business/coin-economy.md も同じPRで直す。
