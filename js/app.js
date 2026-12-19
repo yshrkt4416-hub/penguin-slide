@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.51.1';
+const VERSION = '0.52.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -87,10 +87,12 @@ function show(name) {
   $('over').hidden = true;
   if (name === 'editor') edOpen();
   if (name === 'select') {
-    // P30 開いたときは遊んでいた面（なければ「つづき」）の章
-    const n = nextStage(); selCh = chapOf(L >= 0 && CUR ? L : n >= 0 ? n : save.lastCh > 1 ? save.lastCh * 10 - 10 : STAGES.length - 1); // 全クリでつづきがなければ最後の章
+    // P30/P60 開いたときは最後に遊んだ面（起動しなおしても save.lastSt で覚えている）の章。なければ「つづき」の章
+    const n = nextStage(), last = L >= 0 && CUR ? L : STAGES.findIndex((st, i) => st.id === save.lastSt && unlocked(i));
+    selCh = chapOf(last >= 0 ? last : n >= 0 ? n : save.lastCh > 1 ? save.lastCh * 10 - 10 : STAGES.length - 1); // 全クリでつづきがなければ最後の章
     drawSelect(); M.bannerSlot($('banner'));
-    if (L >= 0 && CUR) $('stages').querySelector(`button[data-i="${L}"]`)?.scrollIntoView({ block: 'center' }); // 遊んでいた面のあたりを見せる
+    const lb = last >= 0 && $('stages').querySelector(`button[data-i="${last}"]`);
+    if (lb) { lb.scrollIntoView({ block: 'center' }); lb.classList.add('last'); } // 遊んでいた面のあたりを見せて、枠を光らせる
     chOfScroll();
   }
   if (name === 'title' || name === 'about') setCh(save.lastCh || 1);
@@ -969,7 +971,7 @@ function start(i, stage) {
   stopDemo();
   const st = stage || STAGES[i];
   L = stage ? -1 : i; CUR = st; show('game');
-  if (L >= 0) { save.lastCh = chapOf(L); persist(); }
+  if (L >= 0) { save.lastCh = chapOf(L); save.lastSt = st.id; persist(); }
   setCh(L >= 0 ? chapOf(L) : st.ch || st.ev || save.lastCh || 1);
   if (st.daily || st.endless) Snd.style(st.daily ? 'daily' : 'endless');
   s = E.load(st);
