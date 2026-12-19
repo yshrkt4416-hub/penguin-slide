@@ -1583,3 +1583,6 @@ body.bigmark .cell .home .mkg{translate:0 -4px}
 .card .row .onx{order:-2;margin:0 0 -6px;font:800 12.5px/1.3 "M PLUS Rounded 1c";color:#3a6aa3;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card .row .onx span{color:#0b2d5c}
 .onx[hidden]{display:none}
+/* 小さい画面でクリア画面の中身がたくさんのとき: カードの中だけスクロールして、下のボタンまで届くように（紙吹雪は .over 側なので影響なし） */
+#over .card{max-height:100%;overflow-y:auto;overscroll-behavior:contain}
+@media (max-height:700px){#over{padding-top:8px;padding-bottom:8px}}
