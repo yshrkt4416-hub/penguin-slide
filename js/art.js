@@ -309,16 +309,25 @@ export const wearAny = id => { if (!id) return ''; const [b, p] = id.split('@');
 export const wearBackAny = id => { if (!id) return ''; const [b, p] = id.split('@'); const s = wearBack(b); return p && PAL[p] && BASE[b] ? tint(s, BASE[b], PAL[p]) : s; };
 export const wearName = (id, names) => { const [b, p] = id.split('@'); return (p && PAL[p] ? PAL[p][2] + 'の' : '') + (names[b] || b); };
 
-// 8週ぶん×2品。週の番号 = (2026-12-21(月) からの週数) % 8。月曜 0:00 JST に切り替え。
+// 16週ぶん×2品。週の番号 = (2026-12-21(月) からの週数) % 16。月曜 0:00 JST に切り替え。
+// 9〜16週は 1〜8週・ふだんの色（初期色）と同じ組み合わせを使わない。色ルール4色（ピンク/青/黄/オレンジ）は使わない。
 export const WEEKLY = [
   ['muffler@enji', 'hat@lime'],     // 1: えんじのマフラー / わかくさのニットぼう
-  ['glasses@brown', 'ribbon@mint'], // 2: ちゃいろのまるめがね（べっこう風）/ ミントのリボン
+  ['glasses@brown', 'ribbon@mint'], // 2: ちゃいろのめがね / ミントのリボン
   ['santa@green', 'cape@enji'],     // 3: ふかみどりのサンタぼうし / えんじのマント
   ['crown@silver', 'phones@mint'],  // 4: ぎんのおうかん / ミントのヘッドホン
   ['muffler@purple', 'hat@navy'],   // 5
   ['glasses@wine', 'ribbon@enji'],  // 6
   ['santa@navy', 'cape@green'],     // 7
   ['crown@ice', 'phones@silver'],   // 8
+  ['muffler@navy', 'hat@wine'],     // 9: こんのマフラー / ワインのニットぼう
+  ['glasses@enji', 'ribbon@navy'],  // 10: えんじのめがね / こんのリボン
+  ['santa@wine', 'cape@navy'],      // 11: ワインのサンタぼうし / こんのマント
+  ['crown@purple', 'phones@black'], // 12: むらさきのおうかん / くろのヘッドホン
+  ['muffler@brown', 'hat@mint'],    // 13: ちゃいろのマフラー / ミントのニットぼう
+  ['glasses@green', 'ribbon@wine'], // 14: ふかみどりのめがね / ワインのリボン
+  ['santa@lav', 'cape@black'],      // 15: ラベンダーのサンタぼうし / くろのマント
+  ['crown@navy', 'phones@enji'],    // 16: こんのおうかん / えんじのヘッドホン
 ];
 // ==== デザイン係 v20 P35 お正月: js/art.js の末尾に追記 ====
 // --- 限定着せかえ「おもちぼうし」: 白い2段のおもち＋みどりの葉＋紅白の台紙。色ルール4色は使わない ---
