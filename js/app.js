@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.53.0';
+const VERSION = '0.54.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -436,7 +436,7 @@ function endlessOver() {
   $('eBest').hidden = !$('eNew').hidden; $('eBest').textContent = `${course ? 'きょうのさいこう' : 'さいこう'} ${top}面`;
   $('eCourse').hidden = !course; if (course) $('eCourse').innerHTML = `${A.calIcon(+course.slice(6))}きょうのコース ${D.label(course)}`;
   const go1 = VIA_LINK && !endlessOpen() && !!STAGES[0] && !starsOf(STAGES[0]); // P29 と同じ: まだ開いていない人がリンクから来たら1面へ
-  for (const id of ['getb', 'oTicket', 'oVs', 'oStreak', 'oBest']) $(id).hidden = true;
+  for (const id of ['getb', 'oTicket', 'oVs', 'oStreak', 'oBest', 'oNx']) $(id).hidden = true;
   $('oRank').textContent = '';
   $('oNext').hidden = false; $('oNext').dataset.go1 = go1 ? '1' : '';
   $('oNext').textContent = go1 ? '1面からあそぶ' : 'もう一度'; $('oNext').classList.toggle('long', go1);
@@ -1630,6 +1630,10 @@ async function end() {
   const go1 = VIA_LINK && !endless && !xmas && L !== 0 && !!STAGES[0] && !starsOf(STAGES[0]);
   $('oNext').dataset.go1 = go1 ? '1' : '';
   if (go1) { $('oNext').hidden = false; $('oNext').textContent = '1面からあそぶ'; $('oNext').classList.add('long'); }
+  // P62 「つぎへ」の上に次の面の名前（章の最後の面は次章予告があるので出さない）
+  const nx = next && !custom && !all && !go1 && L % 10 !== 9 ? STAGES[L + 1] : null;
+  $('oNx').hidden = !nx;
+  if (nx) $('oNx').innerHTML = `つぎ：ST ${L + 2}<span>『${esc(nx.name || '')}』</span>`;
   $('oRetry').hidden = endless; // エンドレスはやり直さず先へ
   // P26 ★3まであと何手か。「もう一度」を目立たせる（「次へ」は大きいまま）
   const d3 = !endless && s.opt > 0 && n < 3 ? s.moves - s.opt : 0;

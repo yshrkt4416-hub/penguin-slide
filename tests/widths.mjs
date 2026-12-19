@@ -126,6 +126,18 @@ try {
       }
       if (errors.length) fails.push(`${sz}@${dn} エラー ${errors[0]}`); await ctx.close();
     }
+    // クリア画面がいちばん高くなる組み合わせ: 1章の他の9面を★2ずつ(18) → 5面を★2でクリア → 着せかえゲット＋章クリアの券＋あと何手で★3＋つぎの面
+    { const { page, ctx, errors } = await pageAt(w, h, DATES.plain, { tut: 1, dailyOpen: 1, first: '20261201' });
+      await page.evaluate(k => { const ids = PS.STAGES.map(s => s.id); localStorage.setItem(k, JSON.stringify({ tut: 1, dailyOpen: 1, nohintMig: 1, first: '20261201', stars: Object.fromEntries(ids.slice(0, 10).filter((_, i) => i !== 4).map(i => [i, 2])) })); }, SAVE_KEY);
+      await home(page); await page.evaluate(() => PS.start(4)); await page.waitForTimeout(2700);
+      const det = await page.evaluate(async () => { const E = await import('./js/engine.js'); const s = PS.s, n = E.solveState(s).length; for (const p of s.pens) for (const d of ['up', 'down', 'left', 'right']) { const c = E.clone(s); const r = E.slide(c, p.id, d); if (!r || r.fall || !r.cells.length) continue; const sol = E.solveState(c); if (sol && sol.length === n) return [p.id, d]; } return null; });
+      if (det) { await step(page, ...det); await settle(page); }
+      const path = await page.evaluate(async () => (await import('./js/engine.js')).solveState(PS.s).map(m => [m.id, m.dir]));
+      for (const [p, d] of path) { await step(page, p, d); await settle(page); }
+      await page.waitForFunction(() => !document.getElementById('over').hidden, null, { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(2600);
+      await page.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove()));
+      await check(page, 'over', 'clear', `${sz}/clear-wear-ticket-star2`);
+      if (errors.length) fails.push(`${sz}@heavy エラー ${errors[0]}`); await ctx.close(); }
   }
 } catch (e) { fails.push('例外: ' + e.message.split('\n')[0]); console.error(e); }
 
