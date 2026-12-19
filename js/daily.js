@@ -105,8 +105,18 @@ export function endlessParams(k) {
   const m = crack ? Math.min(min, 9) : min;
   return { R: pens === 3 ? 7 : 6, C: 6, pens, min: m, max: m + 2, sea, crack };
 }
-export function endlessStage(k, seed) {
+// P55（データ係 p53-p55）: 11面目（k=10）から3面に1回 矢印2枚、21面目（k=20）から6面に1回 ワープ1組（その面はひびなし）。子は出さない。
+// きょうのコースは日付シードで全員同じ。ENDLESS_FROM より前の日のコースは今までの条件（ext=false）。
+export const ENDLESS_FROM = '20261221';
+export function endlessParamsExt(k) {
   const o = endlessParams(k);
+  // 矢印・ワープの面は「使う」面だけ残すので探すのに時間がかかる → 割れる氷の面と同じく最短は9手までにおさえる
+  if (k >= 10 && k % 3 === 1 && !o.sea) Object.assign(o, { arrows: 2, min: Math.min(o.min, 9), max: Math.min(o.min, 9) + 2 });
+  if (k >= 20 && k % 6 === 0) Object.assign(o, { warps: 1, crack: 0, min: Math.min(o.min, 9), max: Math.min(o.min, 9) + 2 });
+  return o;
+}
+export function endlessStage(k, seed, ext = true) {
+  const o = ext ? endlessParamsExt(k) : endlessParams(k);
   let st = null, s = seed;
   while (!st) st = generate(s++, o, 2000, true);
   return { id: 'e', endless: k + 1, name: `${k + 1}面目`, map: st.map, opt: st.opt, ...(o.sea ? { edge: 'sea' } : {}) };

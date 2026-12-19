@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.47.0';
+const VERSION = '0.48.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -319,9 +319,9 @@ let run = null; // { k: 今の面番号(0から), next: Promise<stage>, lives, o
 const courseSeed = (ymd, k) => Math.floor(D.rngOf(+ymd * 131 + k * 7919 + 3)() * 1e9);
 const courseBest = () => save.course?.d === D.jstDate() ? save.course.best || 0 : 0;
 function endlessOf(k) {
-  const seed = run?.course ? courseSeed(run.course, k) : Math.floor(Math.random() * 1e9);
-  return worker ? new Promise(ok => { const n = ++wn; waiting.set(n, ok); worker.postMessage({ n, kind: 'endless', k, seed }); }).then(st => st || D.endlessStage(k, seed))
-    : Promise.resolve(D.endlessStage(k, seed));
+  const seed = run?.course ? courseSeed(run.course, k) : Math.floor(Math.random() * 1e9), ext = !run?.course || run.course >= D.ENDLESS_FROM; // P55 矢印・ワープも出る
+  return worker ? new Promise(ok => { const n = ++wn; waiting.set(n, ok); worker.postMessage({ n, kind: 'endless', k, seed, ext }); }).then(st => st || D.endlessStage(k, seed, ext))
+    : Promise.resolve(D.endlessStage(k, seed, ext));
 }
 async function startEndless(k = 0, course = null) {
   const b = $('endless'); b.disabled = true; b.classList.add('wait');
@@ -396,6 +396,13 @@ function loseLife() {
   boardEl.classList.remove('ouch'); void boardEl.offsetWidth; boardEl.classList.add('ouch'); setTimeout(() => boardEl.classList.remove('ouch'), 400);
   $('lives').setAttribute('aria-label', `のこり${run.lives}`);
   return run.lives === 0;
+}
+// P55 エンドレスで矢印・ワープが「はじめて」出た面だけ、帯でルールを1行（デザイン v36。両方なら矢印だけ。save.seen に1回ずつ記録）
+function endlessFirst(st) {
+  const m = st.map.join(''), seen = save.seen || {};
+  if (/[\^v<>]/.test(m) && !seen.arrow) return { k: 'arrow', html: `<b class="fst">はじめて！</b>やじるしの氷にのると、<wbr>その向きに曲がるよ<span class="cks">${A.turn('^')}${A.turn('>')}</span>` };
+  if (/[opq]/.test(m) && !seen.warp) return { k: 'warp', html: `<b class="fst">はじめて！</b>同じ色のあなは<wbr>つながってるよ<span class="cks">${A.warp('o')}${A.warp('o')}</span>` };
+  return null;
 }
 function endlessTip(st) {
   const c = run?.course, b = c ? courseBest() : save.endless.best || 0, w = c ? 'きょうのさいこう' : 'さいこう';
@@ -911,9 +918,12 @@ function showIntro(st) {
   const ch = challengeFor(st);
   const kb = save.streak.best || 0;
   const iceTip = s.t.flat().some(t => t === 'x' || t === 'z') ? `🧊 ひびの氷は<wbr>2回通ると<wbr>穴になるよ<span class="cks">${[2, 1, 0].map(A.crack).join('')}</span>` : '';
-  const rule = ch ? `🏁 ともだちの記録 ${ch.m}手・${Rank.fmt(ch.t)} に挑戦！` : L >= 0 && st.id !== 'custom' && TUTORIAL[L] || (L === 50 || (st.id === 'custom' && s.pens.some(p => p.kid)) ? KID_TIP : '') || (L === 40 ? FISH_TIP : L === 60 ? MIX_TIP : L === 70 || L === 71 ? KID8_TIP[L - 70] : L === 80 ? TURN_TIP() : L === 90 ? WARP_TIP() : '') || iceTip || (s.t.flat().includes('*') ? '❄ 雪の結晶に乗ると止まるよ' : '') || (s.sea ? EDGE_TIP.sea : st.daily && kb > 1 ? `🔥 さいこう記録 ${kb}日連続` : st.endless ? endlessTip(st)  : '');
+  const fst = st.endless && !ch ? endlessFirst(st) : null;
+  if (fst) { save.seen = { ...(save.seen || {}), [fst.k]: 1 }; persist(); }
+  const rule = fst ? fst.html : ch ? `🏁 ともだちの記録 ${ch.m}手・${Rank.fmt(ch.t)} に挑戦！` : L >= 0 && st.id !== 'custom' && TUTORIAL[L] || (L === 50 || (st.id === 'custom' && s.pens.some(p => p.kid)) ? KID_TIP : '') || (L === 40 ? FISH_TIP : L === 60 ? MIX_TIP : L === 70 || L === 71 ? KID8_TIP[L - 70] : L === 80 ? TURN_TIP() : L === 90 ? WARP_TIP() : '') || iceTip || (s.t.flat().includes('*') ? '❄ 雪の結晶に乗ると止まるよ' : '') || (s.sea ? EDGE_TIP.sea : st.daily && kb > 1 ? `🔥 さいこう記録 ${kb}日連続` : st.endless ? endlessTip(st)  : '');
   $('bRule').classList.remove('alert');
-  if (rule && (rule === iceTip || rule === MIX_TIP || (L === 80 && rule === TURN_TIP()) || (L === 90 && rule === WARP_TIP()))) $('bRule').innerHTML = rule; else setJa($('bRule'), rule); // 氷の見本だけ絵を入れる
+  $('bRule').classList.toggle('first', !!fst);
+  if (rule && (fst || rule === iceTip || rule === MIX_TIP || (L === 80 && rule === TURN_TIP()) || (L === 90 && rule === WARP_TIP()))) $('bRule').innerHTML = rule; else setJa($('bRule'), rule); // 氷の見本だけ絵を入れる
   $('bRule').classList.toggle('sea', s.sea && rule === EDGE_TIP.sea);
   const band = $('band'); band.classList.remove('in'); void band.offsetWidth; band.classList.add('in');
   Snd.play('ready');
