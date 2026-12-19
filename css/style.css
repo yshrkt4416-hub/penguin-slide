@@ -1417,4 +1417,4 @@ button.recapb[hidden]{display:none}
 /* 入口ボタン（ステージ選択の上バー、★の左。340pxで並びが詰まるので文字なしの本アイコン） */
 button.zkb{min-width:40px;min-height:36px;padding:0 8px;font-size:18px;background:#fff;color:#0b2d5c;box-shadow:0 4px 0 #8cc9ec}
 @media (max-width:374px){.zgrid{gap:8px}.zk{padding:8px 6px 10px}.zkp{width:56px;height:56px}.zk p{font-size:11.5px}}
-.zk p{text-wrap:balance} /* エンジニア係: 1字だけ次の行に落ちないように */
+.zk p{text-wrap:balance;word-break:keep-all} /* エンジニア係: 1字だけ次の行に落ちないように。語の途中で折れないように（setJa の <wbr> だけで折る。overflow-wrap:anywhere は付けない） */

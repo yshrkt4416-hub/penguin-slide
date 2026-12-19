@@ -1152,7 +1152,8 @@ function clearHint() {
 // P23 日本語の折り返し: 文節（単語）のあいだにだけ改行の候補を入れる（CSS は word-break:keep-all）。
 const SEG = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('ja', { granularity: 'word' }) : null;
 const esc = t => t.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-function setJa(el, text) {
+function setJa(el, text) { // text の中の | はそこで折ってよい印（文節の区切りがかなだけで見つからないとき用）
+  if (text.includes('|')) { el.innerHTML = text.split('|').map(t => { const d = document.createElement('span'); setJa(d, t); return d.innerHTML; }).join('<wbr>'); return; }
   if (!SEG) { el.textContent = text; return; }
   const parts = []; let cur = '';
   for (const { segment, isWordLike } of SEG.segment(text)) {
@@ -1726,7 +1727,7 @@ const ZK = [
   { k: 'sea', name: 'うみ', text: 'はしまですべると落ちるよ（1手ムダに）', pic: () => '<div class="cell"><span class="zsea"></span></div>', has: st => st.edge === 'sea' },
   { k: 'crack', name: 'ひびの氷', text: '2回通ると穴になるよ', pic: () => `<div class="cell crack">${A.crack(1)}</div>`, has: st => st.map.some(r => /[xz]/.test(r)) },
   { k: 'fish', name: 'さかな', text: '上をすべると取れるよ。ぜんぶ取るとコンプリート！', pic: () => `<div class="cell fish">${A.fish()}</div>`, has: st => st.map.some(r => r.includes('f')) },
-  { k: 'kid', name: 'こども', text: '親のうしろについてくるよ。ほかのペンギンにはカベになるよ', pic: () => `<div class="cell"><span class="kid">${A.penguin('r')}</span></div>`, has: st => st.map.some(r => /[1-4]/.test(r)) },
+  { k: 'kid', name: 'こども', text: '親の|うしろに|ついてくるよ。ほかのペンギンには|カベになるよ', pic: () => `<div class="cell"><span class="kid">${A.penguin('r')}</span></div>`, has: st => st.map.some(r => /[1-4]/.test(r)) },
   { k: 'turn', name: 'やじるしの氷', text: 'のると、その向きに曲がるよ', pic: () => `<div class="cell turn" data-dir=">">${A.turn('>')}</div>`, has: st => st.map.some(r => /[\^v<>]/.test(r)) },
   { k: 'snow', name: 'ゆきのけっしょう', text: 'のると止まるよ', pic: () => `<div class="cell flake">${A.snow()}</div>`, has: st => st.map.some(r => r.includes('*')), ev: true },
 ];
