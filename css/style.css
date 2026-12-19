@@ -1643,3 +1643,7 @@ body.bigmark .cell .home .mkg{translate:0 -4px}
 @media (max-width:340px){.coach .cm-t{font-size:14px}}
 /* 指ガイド（1面の今の A.finger）はコーチマークの上にそのまま重ねてよい（z-index:91） */
 .coach .finger{z-index:91}
+/* エンジニア係 P67 NEW の印は紺（ピンク・赤はペンギンの色なので使わない） */
+button.new::after{background:#1d2f6f;box-shadow:0 2px 0 #0b1440}
+.nlist li.new time::after,button.emb.course.new::after{background:#1d2f6f}
+button.emb.course.new::after{box-shadow:0 2px 0 #0b1440}
