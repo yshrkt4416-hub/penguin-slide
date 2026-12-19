@@ -55,18 +55,63 @@ export function deadRate(st, cap = 20000) {
   return 100 * (states.length - good.reduce((a, b) => a + b, 0)) / states.length;
 }
 
+// P53（データ係 p53-p55、企画係の決定 16:46）: 木=矢印2枚・金=ワープ1組を混ぜる。デイリーは全員同じ盤面（章を解放していない人にも同じ。帯で「はじめて！」）。
+// GIMMICK_FROM より前の日は今のまま（配った盤面を変えない）。ギミックの日は「はじめての人でも解ける」基準（行き止まり≤40%、遠回り罰≤3）で作る。
+export const GIMMICK_FROM = '20261224';
+export const FIRST_DEAD = 40, FIRST_DETOUR = 3;
+export function dailyOpts(ymd) {
+  const wd = weekday(ymd), o = { ...DAILY_CURVE[wd] };
+  if (ymd >= GIMMICK_FROM && wd === 4) Object.assign(o, { crack: 0, arrows: 2, R: 6, dead: FIRST_DEAD }); // 木: ひびの代わりに矢印2枚（6×6）
+  if (ymd >= GIMMICK_FROM && wd === 5) Object.assign(o, { warps: 1, dead: FIRST_DEAD });                 // 金: ワープ1組（海はそのまま）
+  return o;
+}
+// 行き止まり率と遠回り罰（data/metrics.mjs の measure と同じ数え方）を1回のBFSで出す。状態が cap を超えたら null。
+// D.deadRate を広げたもの。遠回り罰 = でたらめ2手（その場に戻るだけの落ちる手も1手）のあと最短で解き直した増分の平均、詰んだ分は除く。
+export function firstTimeRate(st, cap = 60000) {
+  const s0 = E.load(st);
+  const key = s => s.pens.map(p => p.r + ',' + p.j).join(';') + (s.dyn ? '|' + s.t.map(r => r.join('')).join('') : '');
+  const ids = new Map([[key(s0), 0]]), states = [s0], out = [], stay = [], won = [];
+  for (let h = 0; h < states.length; h++) {
+    const s = states[h]; won[h] = E.won(s); out[h] = []; stay[h] = 0;
+    if (!won[h]) for (const p of s.pens) if (!p.home && !p.kid) for (const d in E.DIRS) {
+      const t = E.clone(s); const r = E.slide(t, p.id, d);
+      if (!r) continue;
+      if (r.fall && !r.cracked) { stay[h]++; continue; }
+      const k = key(t); let i = ids.get(k);
+      if (i === undefined) { if (states.length >= cap) return null; i = states.length; ids.set(k, i); states.push(t); }
+      out[h].push(i);
+    }
+  }
+  const n = states.length, dist = new Int32Array(n).fill(-1), rev = Array.from({ length: n }, () => []);
+  out.forEach((o, a) => o.forEach(b => rev[b].push(a)));
+  let q = []; for (let i = 0; i < n; i++) if (won[i]) { dist[i] = 0; q.push(i); }
+  while (q.length) { const nq = []; for (const b of q) for (const a of rev[b]) if (dist[a] < 0) { dist[a] = dist[b] + 1; nq.push(a); } q = nq; }
+  const opt = dist[0]; if (opt < 0) return null;
+  const choices = a => [...out[a], ...Array(stay[a]).fill(a)];
+  let pen = 0, wAlive = 0; const c0 = choices(0);
+  for (const a of c0) {
+    const ca = dist[a] === 0 ? [] : choices(a);
+    for (const b of (ca.length ? ca : [a])) { const w = 1 / c0.length / Math.max(1, ca.length); if (dist[b] >= 0) { pen += w * ((ca.length ? 2 : 1) + dist[b] - opt); wAlive += w; } }
+  }
+  return { dead: 100 * dist.reduce((c, d) => c + (d < 0), 0) / n, detour: wAlive ? pen / wAlive : 0 };
+}
 export function dailyStage(ymd) {
   if (ymd >= CURVE_FROM) return dailyStageCurve(ymd);
   return dailyStageOld(ymd);
 }
 function dailyStageCurve(ymd) {
-  const o = DAILY_CURVE[weekday(ymd)];
+  const o = dailyOpts(ymd), gim = !!(o.arrows || o.warps);
   const r = rng(+ymd * 31 + 7);
   const sea = r() < o.sea;
   let seed = Math.floor(r() * 1e9), st = null;
   for (;;) {
-    st = generate(seed++, { R: o.R, C: o.C, pens: o.pens, min: o.min, max: o.max, sea, crack: o.crack }, 3000, true);
+    st = generate(seed++, { R: o.R, C: o.C, pens: o.pens, min: o.min, max: o.max, sea, crack: o.crack, arrows: o.arrows || 0, warps: o.warps || 0 }, 3000, true);
     if (!st) continue;
+    if (gim) { // ギミックの日は海でなくても見る
+      const f = firstTimeRate({ map: st.map, ...(sea ? { edge: 'sea' } : {}) });
+      if (f && f.dead <= o.dead && +f.detour.toFixed(2) <= FIRST_DETOUR) break;
+      continue;
+    }
     if (!sea) break; // 海でない面は行き止まりが低いので見ない
     const d = deadRate({ map: st.map, edge: 'sea' });
     if (d !== null && d <= o.dead) break;
@@ -96,8 +141,18 @@ export function endlessParams(k) {
   const m = crack ? Math.min(min, 9) : min;
   return { R: pens === 3 ? 7 : 6, C: 6, pens, min: m, max: m + 2, sea, crack };
 }
-export function endlessStage(k, seed) {
+// P55（データ係 p53-p55）: 11面目（k=10）から3面に1回 矢印2枚、21面目（k=20）から6面に1回 ワープ1組（その面はひびなし）。子は出さない。
+// きょうのコースは日付シードで全員同じ。ENDLESS_FROM より前の日のコースは今までの条件（ext=false）。
+export const ENDLESS_FROM = '20261221';
+export function endlessParamsExt(k) {
   const o = endlessParams(k);
+  // 矢印・ワープの面は「使う」面だけ残すので探すのに時間がかかる → 割れる氷の面と同じく最短は9手までにおさえる
+  if (k >= 10 && k % 3 === 1 && !o.sea) Object.assign(o, { arrows: 2, min: Math.min(o.min, 9), max: Math.min(o.min, 9) + 2 });
+  if (k >= 20 && k % 6 === 0) Object.assign(o, { warps: 1, crack: 0, min: Math.min(o.min, 9), max: Math.min(o.min, 9) + 2 });
+  return o;
+}
+export function endlessStage(k, seed, ext = true) {
+  const o = ext ? endlessParamsExt(k) : endlessParams(k);
   let st = null, s = seed;
   while (!st) st = generate(s++, o, 2000, true);
   return { id: 'e', endless: k + 1, name: `${k + 1}面目`, map: st.map, opt: st.opt, ...(o.sea ? { edge: 'sea' } : {}) };
