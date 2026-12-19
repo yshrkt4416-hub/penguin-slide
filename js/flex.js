@@ -8,7 +8,7 @@ const APP = 'PENGUIN SLIDE!';
 const GO_BTN = 'https://vos.line-scdn.net/service-notifier/footer_go_btn.png';
 
 // card: { alt, title, sub, rows: [[ラベル, 説明], ...], url, button, image: 'stage'|'daily'|'endless' }
-export function flexMessage({ alt, title, sub, rows = [], url, button = 'ぼくもあそぶ', image = 'stage' }) {
+export function flexMessage({ alt, title, sub, rows = [], url, button = 'いっしょにあそぶ', image = 'stage' }) {
   const top = `https://miniapp.line.me/${LIFF_ID}`;
   const body = [
     { type: 'text', text: title, size: 'lg', color: '#000000', weight: 'bold', wrap: true, maxLines: 2 },
