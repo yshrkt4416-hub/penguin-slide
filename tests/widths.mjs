@@ -12,7 +12,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { serve, launch, step, settle, SAVE_KEY } from './lib.mjs';
 
 const SIZES = [[320, 568], [340, 640], [375, 667], [390, 844], [430, 932]].filter(([w]) => !process.env.WIDTHS || process.env.WIDTHS.split(',').includes(String(w)));
-const DATES = { plain: '2027-01-12T10:00:00+09:00', xmas: '2026-12-22T10:00:00+09:00', newyear: '2027-01-01T10:00:00+09:00' };
+const DATES = { plain: '2027-01-12T10:00:00+09:00', xmas: '2026-12-22T10:00:00+09:00', newyear: '2027-01-01T10:00:00+09:00', hina: '2027-03-02T10:00:00+09:00', white: '2027-03-13T10:00:00+09:00' };
 // 既知の問題: 「幅x高さ/画面ラベル」→ 理由。中身が一致する問題だけ見のがす（ほかの問題が出たら赤）。
 const KNOWN = {
 };
