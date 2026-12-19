@@ -1921,7 +1921,7 @@ function coach({ at, text, sub = '', step = '', tap = false, doText = '' }) {
   });
 }
 
-const tutOn = k => !SHOW && !demo && !save.tut2?.all && !save.tut2?.[k];
+const tutOn = k => !SHOW && !demo && !window.__noTut && !save.tut2?.all && !save.tut2?.[k];
 const tutMark = k => { (save.tut2 ||= {})[k] = 1; persist(); };
 const shown = e => !!e && !e.closest('[hidden]') && e.getBoundingClientRect().width > 0;
 let tutBusy = false;
