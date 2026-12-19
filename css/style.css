@@ -1647,3 +1647,10 @@ body.bigmark .cell .home .mkg{translate:0 -4px}
 button.new::after{background:#1d2f6f;box-shadow:0 2px 0 #0b1440}
 .nlist li.new time::after,button.emb.course.new::after{background:#1d2f6f}
 button.emb.course.new::after{box-shadow:0 2px 0 #0b1440}
+/* エンジニア係 P69 おためし中（?fresh=1 のときだけ）: ロゴの上に小さく */
+#title .trial{margin:0 0 2px;font-size:12px;font-weight:800;color:#0b2d5c;background:#fff;border-radius:999px;padding:2px 10px;box-shadow:0 2px 0 #8cc9ec}
+#title .trial[hidden]{display:none}
+#setTrialRow[hidden]{display:none}
+/* エンジニア係 P69: せっていは低い画面で行を詰め、それでも入らなければカードの中だけスクロール */
+.set .card{max-height:100%;overflow-y:auto;overscroll-behavior:contain}
+@media (max-height:620px){.srows{gap:5px}.srows li{min-height:44px;padding-top:4px;padding-bottom:4px}.set .card h2{margin-bottom:4px}}

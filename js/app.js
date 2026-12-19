@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.57.1';
+const VERSION = '0.58.1';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -24,10 +24,11 @@ let STAGES = [];
 const FRESH = params.get('fresh') === '1';
 const SAVE_KEY = FRESH ? 'penguin-slide-fresh' : 'penguin-slide-save-v1';
 if (FRESH) try { if (!sessionStorage.getItem('penguin-slide-fresh-tab')) { localStorage.removeItem(SAVE_KEY); sessionStorage.setItem('penguin-slide-fresh-tab', '1'); } } catch (e) {}
+let wiping = false; // おためしをやり直す間は書かない
 let save = { stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 }, tickets: 0, chapAward: {}, first: '', wear: null, lastCh: 1, endless: { best: 0 }, coins: { free: 0, paid: 0 }, fish: {}, fcomp: {}, own: {}, xmas: {}, badges: {}, nohint: {} };
 try { save = { stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 }, tickets: 0, chapAward: {}, first: '', wear: null, lastCh: 1, endless: { best: 0 }, coins: { free: 0, paid: 0 }, fish: {}, fcomp: {}, own: {}, xmas: {}, badges: {}, nohint: {}, ...JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') }; } catch (e) {}
 const SHOW = params.get('show') || ''; // 画面確認用 ?show=…（このときはセーブを書きかえない）
-const persist = () => { if (SHOW) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
+const persist = () => { if (SHOW || wiping) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
 const starsOf = st => save.stars[st.id] || 0;
 // クリア済みの面、または1つ前をクリアした面が遊べる（面の並び替えで古いセーブのクリア済み面が鍵にならないように）
 const unlocked = i => DEV || i === 0 || starsOf(STAGES[i]) > 0 || starsOf(STAGES[i - 1]) > 0;
@@ -1891,6 +1892,9 @@ async function practiceEnd() {
   if (CUR === st) openZukan(prFrom);
 }
 $('setZk').onclick = () => { $('setSheet').hidden = true; openZukan('title'); };
+// P69 おためし（?fresh=1）: タイトルに印、せっていから最初からやり直せる（ふだんのセーブには触らない）
+if (FRESH) { $('trial').hidden = false; $('setTrialRow').hidden = false; }
+$('setTrial').onclick = () => { if (!FRESH) return; wiping = true; try { localStorage.removeItem(SAVE_KEY); } catch (e) {} location.reload(); };
 $('setTut').onclick = () => { save.tut2 = save.tut2?.gift ? { gift: 1 } : {}; persist(); $('setTut').textContent = 'OK！'; setTimeout(() => { $('setTut').textContent = '見る'; }, 1200); }; // P64 チュートリアルをもう一度（券はもう配らない）
 
 
@@ -1935,6 +1939,7 @@ async function tut(k, opts, where = 'game') {
   const run = clock.on; if (where === 'game') pauseClock();
   const r = await coach({ ...opts, at });
   tutBusy = false;
+  Mx.track('tut', { step: k, skip: !!r.skip }); // P70 どの吹き出しまで見たか・どこでとばしたか（ステップ名だけ）
   if (where === 'game' && run && !$('game').hidden && s && !E.won(s)) startClock();
   if (r.skip) { save.tut2 = { ...(save.tut2 || {}), all: 1 }; persist(); return false; }
   return true;
@@ -2037,7 +2042,7 @@ Line.initLine().then(line => { $('ver').textContent = verText(line); });
     const t = D.jstDate(), ymd = v => Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8));
     const day = Math.round((ymd(t) - ymd(save.first)) / 864e5) + 1, firstToday = save.lastOpen !== t;
     if (firstToday) { save.lastOpen = t; persist(); }
-    Mx.init({ v: VERSION, day }); Mx.track('launch', { first_today: firstToday, cleared: mainClear(), coins: coinsNow() });
+    Mx.init({ v: VERSION, day, ...(FRESH ? { trial: true } : {}) }); /* おためし（?fresh=1）は集計から外せるように印だけ */ Mx.track('launch', { first_today: firstToday, cleared: mainClear(), coins: coinsNow() });
   }
   applyWear(); setCh(save.lastCh || 1); drawTitleGoal(); drawCoins(); streakBrokeNotice();
   if (!save.tut2 && mainClear() >= 10) { save.tut2 = { all: 1 }; persist(); } // P64 前から遊んでいる人（10面以上クリア）にはチュートリアルを出さない
