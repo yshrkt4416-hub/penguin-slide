@@ -754,7 +754,7 @@ function drawShop() {
       : have ? `<button type="button" class="eq" ${eq}="${w.id}">つける</button>`
       : w.price ? `<button type="button" class="buy" data-buy="${w.id}"${can ? '' : ' disabled'}>${A.coin()}${w.price}</button>`
       : `<p class="note">${w.ev ? (evOn(EV[w.ev]) ? w.how : EV[w.ev].limited) : w.how}${w.id === 'muffler' ? `<br><small>こおりのはら ★${chapStars(1)}/20</small>` : w.ev && evOn(EV[w.ev]) && w.id === 'antlers' ? `<br><small>${EV[w.ev].until}</small>` : ''}</p>`;
-    return `<div class="item ${cls}${have ? ' got' : ''}"><div class="ip">${pic}</div><b>${w.name.replace("の", "の<wbr>")}</b>${btn}</div>`;
+    return `<div class="item ${cls}${have ? ' got' : ''}"><div class="ip">${pic}</div><b>${w.name.replace("の", "の<wbr>").replace(/([ぁ-ん])([ァ-ヶ])/u, "$1<wbr>$2")}</b>${btn}</div>`;
   };
   const wk = weekNow(), weekIds = A.WEEKLY[wk.n].filter(id => A.hasWear(id));
   const vcard = id => card({ id, name: wearLabel(id), price: WPRICE[id.split('@')[0]] }, penguinWith('b', id));
