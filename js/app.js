@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.57.1';
+const VERSION = '0.58.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -24,10 +24,11 @@ let STAGES = [];
 const FRESH = params.get('fresh') === '1';
 const SAVE_KEY = FRESH ? 'penguin-slide-fresh' : 'penguin-slide-save-v1';
 if (FRESH) try { if (!sessionStorage.getItem('penguin-slide-fresh-tab')) { localStorage.removeItem(SAVE_KEY); sessionStorage.setItem('penguin-slide-fresh-tab', '1'); } } catch (e) {}
+let wiping = false; // おためしをやり直す間は書かない
 let save = { stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 }, tickets: 0, chapAward: {}, first: '', wear: null, lastCh: 1, endless: { best: 0 }, coins: { free: 0, paid: 0 }, fish: {}, fcomp: {}, own: {}, xmas: {}, badges: {}, nohint: {} };
 try { save = { stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 }, tickets: 0, chapAward: {}, first: '', wear: null, lastCh: 1, endless: { best: 0 }, coins: { free: 0, paid: 0 }, fish: {}, fcomp: {}, own: {}, xmas: {}, badges: {}, nohint: {}, ...JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') }; } catch (e) {}
 const SHOW = params.get('show') || ''; // 画面確認用 ?show=…（このときはセーブを書きかえない）
-const persist = () => { if (SHOW) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
+const persist = () => { if (SHOW || wiping) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
 const starsOf = st => save.stars[st.id] || 0;
 // クリア済みの面、または1つ前をクリアした面が遊べる（面の並び替えで古いセーブのクリア済み面が鍵にならないように）
 const unlocked = i => DEV || i === 0 || starsOf(STAGES[i]) > 0 || starsOf(STAGES[i - 1]) > 0;
@@ -1891,6 +1892,9 @@ async function practiceEnd() {
   if (CUR === st) openZukan(prFrom);
 }
 $('setZk').onclick = () => { $('setSheet').hidden = true; openZukan('title'); };
+// P69 おためし（?fresh=1）: タイトルに印、せっていから最初からやり直せる（ふだんのセーブには触らない）
+if (FRESH) { $('trial').hidden = false; $('setTrialRow').hidden = false; }
+$('setTrial').onclick = () => { if (!FRESH) return; wiping = true; try { localStorage.removeItem(SAVE_KEY); } catch (e) {} location.reload(); };
 $('setTut').onclick = () => { save.tut2 = save.tut2?.gift ? { gift: 1 } : {}; persist(); $('setTut').textContent = 'OK！'; setTimeout(() => { $('setTut').textContent = '見る'; }, 1200); }; // P64 チュートリアルをもう一度（券はもう配らない）
 
 
