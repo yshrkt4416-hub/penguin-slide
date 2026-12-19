@@ -20,7 +20,7 @@ const OUT = new URL('../test-results/widths/', import.meta.url);
 mkdirSync(OUT, { recursive: true });
 const { stages } = JSON.parse(readFileSync(new URL('../stages/stages.json', import.meta.url)));
 const ids = stages.map(s => s.id);
-const VET = { stars: Object.fromEntries(ids.slice(0, 40).map(i => [i, 3])), coins: { free: 500, paid: 0 }, tickets: 2, tut: 1, dailyOpen: 1, nohintMig: 1, first: '20261201', badges: { first: 1 }, streak: { last: '', n: 0, best: 3 }, fish: { s01: 1 } };
+const VET = { stars: Object.fromEntries(ids.slice(0, 40).map((id, k) => [id, [2, 7, 11, 35].includes(k) ? 2 : 3])), lastCh: 2, coins: { free: 500, paid: 0 }, tickets: 2, tut: 1, dailyOpen: 1, nohintMig: 1, first: '20261201', badges: { first: 1 }, streak: { last: '', n: 0, best: 3 }, fish: { s01: 1 } };
 
 const inspect = (page, root) => page.evaluate(([root]) => {
   const W = innerWidth, H = innerHeight, out = [];
@@ -37,6 +37,8 @@ const inspect = (page, root) => page.evaluate(([root]) => {
     if (!scroller(e, 'overflowY') && (r.top < -1 || r.bottom > H + 1)) out.push(`${name(e)} が${r.top < -1 ? '上' : '下'}に切れる (${Math.round(r.top)}〜${Math.round(r.bottom)}px / 高さ${H})`);
   }
   for (const e of btns) if (getComputedStyle(e).overflow !== 'visible' && e.scrollWidth > e.clientWidth + 2) out.push(`${name(e)} の文字が切れる`);
+  // 見出しなど1行の文字が自分の枠からはみ出して、となりのボタンの下にもぐる（例: ステージ選択の h2 と 📖）
+  for (const e of texts) { if (e.tagName === 'SMALL') continue; const cs = getComputedStyle(e); if (cs.whiteSpace === 'nowrap' && e.scrollWidth > e.clientWidth + 4) out.push(`${name(e)} の文字が枠からはみ出す (${e.scrollWidth}>${e.clientWidth}px)`); }
   // 重なり: ボタン×ボタン、ボタン×（ボタンの外の）文字
   const hit = (p, q) => { const ix = Math.min(p.right, q.right) - Math.max(p.left, q.left), iy = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top); return ix > 3 && iy > 3 ? `${Math.round(ix)}×${Math.round(iy)}px` : ''; };
   for (let a = 0; a < btns.length; a++) for (let b = a + 1; b < btns.length; b++) {
