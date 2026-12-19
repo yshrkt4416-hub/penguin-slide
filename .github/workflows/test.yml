@@ -31,6 +31,12 @@ jobs:
         run: node tests/bfs.mjs
       - name: 矢印の氷のループ検査（P43、矢印のある面だけ）
         run: node tests/data/loopcheck.mjs --repo .
+      - name: さかなコインの収支の基準（一度きり÷常設 35〜50%、毎日÷週替わり 30〜50%）
+        if: always()
+        run: node tests/economy.mjs
+      - name: 設定とプライバシーポリシーの文の食い違い
+        if: always()
+        run: node tests/policy.mjs
 
   play:
     name: 通しプレイ ${{ matrix.shard }}/7
@@ -74,6 +80,33 @@ jobs:
         with:
           name: narrow-340px
           path: test-results/narrow/
+          retention-days: 14
+
+  widths:
+    name: 見た目 幅${{ matrix.width }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [320, 340, 375, 390, 430]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: はみ出し・重なり・1字だけの行（ふだん・クリスマス・お正月）
+        run: node tests/widths.mjs
+        env:
+          WIDTHS: ${{ matrix.width }}
+      - name: スクリーンショットを保存
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: widths-${{ matrix.width }}
+          path: test-results/widths/
           retention-days: 14
 
   speed:

@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.40.0';
+const VERSION = '0.40.1';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -22,7 +22,8 @@ let STAGES = [];
 const SAVE_KEY = 'penguin-slide-save-v1';
 let save = { stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 }, tickets: 0, chapAward: {}, first: '', wear: null, lastCh: 1, endless: { best: 0 }, coins: { free: 0, paid: 0 }, fish: {}, fcomp: {}, own: {}, xmas: {}, badges: {}, nohint: {} };
 try { save = { stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 }, tickets: 0, chapAward: {}, first: '', wear: null, lastCh: 1, endless: { best: 0 }, coins: { free: 0, paid: 0 }, fish: {}, fcomp: {}, own: {}, xmas: {}, badges: {}, nohint: {}, ...JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') }; } catch (e) {}
-const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
+const SHOW = params.get('show') || ''; // 画面確認用 ?show=…（このときはセーブを書きかえない）
+const persist = () => { if (SHOW) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
 const starsOf = st => save.stars[st.id] || 0;
 // クリア済みの面、または1つ前をクリアした面が遊べる（面の並び替えで古いセーブのクリア済み面が鍵にならないように）
 const unlocked = i => DEV || i === 0 || starsOf(STAGES[i]) > 0 || starsOf(STAGES[i - 1]) > 0;
@@ -1703,6 +1704,41 @@ $('oSel').onclick = async () => {
   await toSelectWithAd(); show('select');
 };
 
+// ---------- 画面確認用 ?show=…（デザイン・テスト用。遊ぶ人には関係なし。セーブは書きかえない）----------
+// 例: ?show=clear&n=10（10面を★2でクリアした画面）/ ?show=clear&n=5&stars=3 / ?show=watch&n=5 / ?show=recap
+// 使える名前は SHOWS のキー。&n= は面の番号（1から）。
+const SHOWS = {
+  title: () => show('title'), select: () => show('select'), shop: () => { shopFrom = 'title'; show('shop'); }, badges: () => show('badges'),
+  about: () => $('aboutBtn').onclick(), editor: () => show('editor'), settings: () => $('tSet').onclick(), cal: () => openCal(),
+  emode: () => openEMode(), course: () => openEMode(true), recap: () => $('recap').onclick(), news: () => $('news').onclick(),
+  game: n => start(n), clear: (n, stars) => showClear(n, stars), watch: n => showClear(n, 2).then(() => { start(n); playDemo(n, E.solveState(s)); }),
+  watchask: n => showClear(n, 2).then(() => $('oWatch').onclick()),
+};
+function showScreen(name) {
+  const f = SHOWS[name];
+  if (!f) { console.warn('[show] 使える名前:', Object.keys(SHOWS).join(', ')); return; }
+  const n = Math.max(0, Math.min(STAGES.length - 1, (+params.get('n') || 10) - 1)), stars = +params.get('stars') || 2;
+  return f(n, stars);
+}
+// 面を最初から解いてクリア画面を出す（★2はムダな1手を先に入れる）。アニメはしない。
+async function showClear(i, stars) {
+  start(i);
+  if (stars < 3) {
+    const k0 = E.solveState(s)?.length ?? 0, ok = [];
+    for (const p of s.pens) for (const d of ['up', 'down', 'left', 'right']) { // 遠回りになる最初の1手（★2はいちばん小さい遠回り、★1は大きいほう）
+      if (p.kid || p.home) continue;
+      const t = E.clone(s), r = E.slide(t, p.id, d);
+      const rest = r && !r.fall && !E.won(t) && E.solveState(t);
+      if (rest && rest.length + 1 > k0) ok.push({ id: p.id, d, n: rest.length + 1 });
+    }
+    ok.sort((x, y) => stars === 1 ? y.n - x.n : x.n - y.n);
+    if (ok[0]) E.slide(s, ok[0].id, ok[0].d);
+  }
+  for (const m of E.solveState(s) || []) E.slide(s, m.id, m.dir);
+  place(); markHomes(); paintIce(); hud();
+  if (E.won(s)) await end();
+}
+
 // ---------- boot ----------
 // P42 2回目からの起動を速くする（sw.js）。最初の読み込みが終わってから登録する。?nosw で外せる。
 function regSW() {
@@ -1743,6 +1779,7 @@ Line.initLine().then(line => { $('ver').textContent = verText(line); });
     const i = STAGES.findIndex(st => st.id === params.get('st'));
     if (i >= 0) { challenge = readChallenge(); start(i); }
   }
+  if (SHOW) showScreen(SHOW);
   regSW();
   window.PS = { E, STAGES, start, go, save, get cur() { return CUR; }, get s() { return s; }, reset: () => { localStorage.removeItem(SAVE_KEY); location.reload(); } }; // コンソールからいじる用
 })();

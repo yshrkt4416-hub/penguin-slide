@@ -1,0 +1,127 @@
+// CI 8: 幅ごと・季節ごとの見た目検査（第3期、テスト係）。
+// 幅 320/340/375/390/430（高さはその幅の代表的なスマホ）× 日付（ふだん・クリスマス・お正月＋ふりかえり）で主な画面を開き、
+//   ・横スクロール／画面の外に切れるボタンや文字（スクロールする入れ物の中は除く）
+//   ・ボタンどうし、ボタンと文字（版表記 .ver など）の重なり
+//   ・ボタンの文字の切れ（scrollWidth > clientWidth）
+//   ・日本語の文が1字だけ次の行に落ちていないか（「…クリ／ア」）
+// を見る。既知の問題は KNOWN に理由つきで書くと「既知」と出して赤にしない（直したら消す）。
+// スクショは test-results/widths/ に保存（CI では成果物 widths）。
+//   node tests/widths.mjs            ぜんぶ
+//   WIDTHS=390 node tests/widths.mjs  幅をしぼる（カンマ区切り）
+import { mkdirSync, readFileSync } from 'node:fs';
+import { serve, launch, step, settle, SAVE_KEY } from './lib.mjs';
+
+const SIZES = [[320, 568], [340, 640], [375, 667], [390, 844], [430, 932]].filter(([w]) => !process.env.WIDTHS || process.env.WIDTHS.split(',').includes(String(w)));
+const DATES = { plain: '2027-01-12T10:00:00+09:00', xmas: '2026-12-22T10:00:00+09:00', newyear: '2027-01-01T10:00:00+09:00' };
+// 既知の問題: 「幅x高さ/画面ラベル」→ 理由。中身が一致する問題だけ見のがす（ほかの問題が出たら赤）。
+const KNOWN = {
+};
+const OUT = new URL('../test-results/widths/', import.meta.url);
+mkdirSync(OUT, { recursive: true });
+const { stages } = JSON.parse(readFileSync(new URL('../stages/stages.json', import.meta.url)));
+const ids = stages.map(s => s.id);
+const VET = { stars: Object.fromEntries(ids.slice(0, 40).map(i => [i, 3])), coins: { free: 500, paid: 0 }, tickets: 2, tut: 1, dailyOpen: 1, nohintMig: 1, first: '20261201', badges: { first: 1 }, streak: { last: '', n: 0, best: 3 }, fish: { s01: 1 } };
+
+const inspect = (page, root) => page.evaluate(([root]) => {
+  const W = innerWidth, H = innerHeight, out = [];
+  const name = e => (e.id ? '#' + e.id : e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/)[0] : '')) + (e.innerText ? `「${e.innerText.replace(/\s+/g, ' ').trim().slice(0, 14)}」` : '');
+  if (document.documentElement.scrollWidth > W + 1) out.push(`横スクロールが出る (幅 ${document.documentElement.scrollWidth}px)`);
+  const scope = document.getElementById(root);
+  const visible = e => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && +cs.opacity > 0.05 && !e.closest('[hidden]'); };
+  const scroller = (e, ax) => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const o = getComputedStyle(p)[ax]; if ((o === 'auto' || o === 'scroll') && (ax === 'overflowX' ? p.scrollWidth > p.clientWidth : p.scrollHeight > p.clientHeight)) return true; } return false; };
+  const btns = [...scope.querySelectorAll('button, a, input, select')].filter(visible);
+  const texts = [...scope.querySelectorAll('h1,h2,h3,p,small,b,label,li,.ver')].filter(e => visible(e) && e.innerText?.trim());
+  for (const e of [...btns, ...texts]) {
+    const r = e.getBoundingClientRect();
+    if (!scroller(e, 'overflowX') && (r.left < -1 || r.right > W + 1)) out.push(`${name(e)} が横に切れる (${Math.round(r.left)}〜${Math.round(r.right)}px)`);
+    if (!scroller(e, 'overflowY') && (r.top < -1 || r.bottom > H + 1)) out.push(`${name(e)} が${r.top < -1 ? '上' : '下'}に切れる (${Math.round(r.top)}〜${Math.round(r.bottom)}px / 高さ${H})`);
+  }
+  for (const e of btns) if (getComputedStyle(e).overflow !== 'visible' && e.scrollWidth > e.clientWidth + 2) out.push(`${name(e)} の文字が切れる`);
+  // 重なり: ボタン×ボタン、ボタン×（ボタンの外の）文字
+  const hit = (p, q) => { const ix = Math.min(p.right, q.right) - Math.max(p.left, q.left), iy = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top); return ix > 3 && iy > 3 ? `${Math.round(ix)}×${Math.round(iy)}px` : ''; };
+  for (let a = 0; a < btns.length; a++) for (let b = a + 1; b < btns.length; b++) {
+    if (btns[a].contains(btns[b]) || btns[b].contains(btns[a])) continue;
+    const h = hit(btns[a].getBoundingClientRect(), btns[b].getBoundingClientRect()); if (h) out.push(`${name(btns[a])} と ${name(btns[b])} が重なる (${h})`);
+  }
+  for (const t of texts) {
+    if (t.closest('button, a')) continue;
+    for (const b of btns) { if (b.contains(t) || t.contains(b)) continue; const h = hit(t.getBoundingClientRect(), b.getBoundingClientRect()); if (h) out.push(`${name(t)} と ${name(b)} が重なる (${h})`); }
+  }
+  // 1字だけの行（日本語の文。テキストノードごとに1字ずつ行の位置を数える）
+  const rg = document.createRange();
+  for (const e of [...btns, ...texts]) for (const n of e.childNodes) {
+    if (n.nodeType !== 3 || n.textContent.trim().length < 4 || !/[\u3040-\u30ff\u4e00-\u9fff]/.test(n.textContent)) continue;
+    const tops = []; for (let i = 0; i < n.length; i++) { if (/\s/.test(n.textContent[i])) continue; rg.setStart(n, i); rg.setEnd(n, i + 1); const q = rg.getClientRects()[0]; if (q && q.width) tops.push(Math.round(q.top)); }
+    const lines = [...new Set(tops)]; if (lines.length < 2) continue;
+    const last = tops.filter(t => t === lines[lines.length - 1]).length;
+    if (last === 1) out.push(`${name(e)} の「${n.textContent.trim().slice(-6)}」が1字だけ次の行に落ちる`);
+  }
+  return [...new Set(out)];
+}, [root]);
+
+const srv = await serve();
+const { browser, open } = await launch();
+const fails = [], known = [];
+let errorsSeen = [];
+async function check(page, root, label, key) {
+  await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(400);
+  let issues = await inspect(page, root);
+  const k = KNOWN[key];
+  if (k) { const kn = issues.filter(i => k.re.test(i)); if (kn.length) known.push(`${key}: ${k.why}`); issues = issues.filter(i => !k.re.test(i)); }
+  await page.screenshot({ path: new URL(`${key.replace(/[^\w-]+/g, '_')}.png`, OUT).pathname });
+  console.log(`${issues.length ? 'NG' : 'OK'}  ${key}${k && issues.length === 0 ? '（既知あり）' : ''}${issues.length ? '\n    ' + issues.join('\n    ') : ''}`);
+  if (issues.length) fails.push(key);
+}
+async function pageAt(w, h, when, save) {
+  const r = await open({ viewport: { width: w, height: h }, screen: { width: w, height: h }, deviceScaleFactor: 1 });
+  await r.page.addInitScript(t => { const off = t - Date.now(); const O = Date; class F extends O { constructor(...a) { if (a.length) super(...a); else super(O.now() + off); } static now() { return O.now() + off; } } window.Date = F; }, new Date(when).getTime());
+  if (save) await r.page.addInitScript(([k, v]) => { if (!sessionStorage.seeded) { localStorage.setItem(k, v); sessionStorage.seeded = 1; } }, [SAVE_KEY, JSON.stringify(save)]);
+  await r.page.goto(srv.url, { waitUntil: 'networkidle' }); await r.page.waitForTimeout(1500);
+  await r.page.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove()));
+  errorsSeen = r.errors; return r;
+}
+const home = async page => { await page.goto(srv.url, { waitUntil: 'networkidle' }); await page.waitForTimeout(1200); await page.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove())); };
+
+try {
+  for (const [w, h] of SIZES) {
+    const sz = `${w}x${h}`;
+    // はじめての人（ふだんの日）
+    { const { page, ctx, errors } = await pageAt(w, h, DATES.plain, null);
+      await check(page, 'title', 'title-first', `${sz}/title-first`);
+      if (errors.length) fails.push(`${sz} エラー ${errors[0]}`); await ctx.close(); }
+    // 40面クリアの人: 日付ごとのタイトル
+    for (const [dn, when] of Object.entries(DATES)) {
+      const { page, ctx, errors } = await pageAt(w, h, when, VET); await page.waitForTimeout(2000);
+      await page.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove()));
+      await check(page, 'title', 'title', `${sz}/title-veteran@${dn}`);
+      if (dn === 'newyear' && await page.$eval('#recap', e => !e.hidden).catch(() => false)) { await page.$eval('#recap', e => e.click()); await page.waitForTimeout(500); await check(page, 'recapSheet', 'recap', `${sz}/recap@${dn}`); }
+      if (dn === 'plain') {
+        await page.$eval('#pick', e => e.click()); await page.waitForTimeout(600); await check(page, 'select', 'select', `${sz}/select`);
+        for (const [btn, root] of [['#bdgBtn', 'badges'], ['#aboutBtn', 'about'], ['#daily', 'calSheet'], ['#tSet', 'setSheet'], ['#endless', 'eMode']]) {
+          await home(page);
+          const ok = await page.$eval(btn, e => { if (e.hidden) return false; e.click(); return true; }).catch(() => false);
+          if (!ok) { console.log(`--  ${sz}/${root}: ${btn} が見えないので飛ばす`); continue; }
+          await page.waitForTimeout(600); await check(page, root, root, `${sz}/${root}`);
+        }
+        await home(page); await page.$eval('#pick', e => e.click()); await page.waitForTimeout(500);
+        if (await page.$eval('#wearbar button[data-shop]', e => (e.click(), true)).catch(() => false)) { await page.waitForTimeout(600); await check(page, 'shop', 'shop', `${sz}/shop`); }
+        // 章の終わり（40面）を★2でクリア: 次の章の予告＋あと何手＋券＋最短の手順を見る
+        await home(page); await page.evaluate(() => PS.start(39)); await page.waitForTimeout(2700);
+        await check(page, 'game', 'game', `${sz}/game-40`);
+        const det = await page.evaluate(async () => { const E = await import('./js/engine.js'); const s = PS.s; for (const p of s.pens) for (const d of ['up', 'down', 'left', 'right']) { const c = E.clone(s); const r = E.slide(c, p.id, d); if (!r || r.fall) continue; const sol = E.solveState(c); if (sol && sol.length + 1 > s.opt && sol.length + 1 <= s.opt + 3) return [p.id, d]; } return null; });
+        if (det) { await step(page, ...det); await settle(page); }
+        const path = await page.evaluate(async () => (await import('./js/engine.js')).solveState(PS.s).map(m => [m.id, m.dir]));
+        for (const [p, d] of path) { await step(page, p, d); await settle(page); }
+        await page.waitForFunction(() => !document.getElementById('over').hidden, null, { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(2600);
+        await page.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove()));
+        await check(page, 'over', 'clear', `${sz}/clear-ch4-star2`);
+      }
+      if (errors.length) fails.push(`${sz}@${dn} エラー ${errors[0]}`); await ctx.close();
+    }
+  }
+} catch (e) { fails.push('例外: ' + e.message.split('\n')[0]); console.error(e); }
+
+await browser.close(); srv.close();
+if (known.length) console.log(`\n既知（赤にしない）:\n  ${[...new Set(known)].join('\n  ')}`);
+console.log(fails.length ? `\nNG: ${fails.join(', ')}` : `\n幅 ${SIZES.map(s => s[0]).join('/')} の表示 OK`);
+process.exit(fails.length ? 1 : 0);
