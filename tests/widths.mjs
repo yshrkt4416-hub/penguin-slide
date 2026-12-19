@@ -49,12 +49,15 @@ const inspect = (page, root) => page.evaluate(([root]) => {
   }
   // 1字だけの行（日本語の文。テキストノードごとに1字ずつ行の位置を数える）
   const rg = document.createRange();
-  for (const e of [...btns, ...texts]) for (const n of e.childNodes) {
-    if (n.nodeType !== 3 || n.textContent.trim().length < 4 || !/[\u3040-\u30ff\u4e00-\u9fff]/.test(n.textContent)) continue;
-    const tops = []; for (let i = 0; i < n.length; i++) { if (/\s/.test(n.textContent[i])) continue; rg.setStart(n, i); rg.setEnd(n, i + 1); const q = rg.getClientRects()[0]; if (q && q.width) tops.push(Math.round(q.top)); }
-    const lines = [...new Set(tops)]; if (lines.length < 2) continue;
-    const last = tops.filter(t => t === lines[lines.length - 1]).length;
-    if (last === 1) out.push(`${name(e)} の「${n.textContent.trim().slice(-6)}」が1字だけ次の行に落ちる`);
+  // 1字だけの行は要素ごと（中の span に分かれた文も合わせて）に数える
+  for (const e of [...btns, ...texts]) {
+    if (texts.some(t => t !== e && e.contains(t))) continue; // 中の文の要素の方で数える
+    const all = e.innerText.replace(/\s+/g, ''); if (all.length < 4 || !/[\u3040-\u30ff\u4e00-\u9fff]/.test(all)) continue;
+    const tops = [], wk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+    for (let n = wk.nextNode(); n; n = wk.nextNode()) for (let i = 0; i < n.length; i++) { if (/\s/.test(n.textContent[i])) continue; rg.setStart(n, i); rg.setEnd(n, i + 1); const q = rg.getClientRects()[0]; if (q && q.width) tops.push(Math.round(q.top)); }
+    const lines = [...new Set(tops)].sort((a, b) => a - b); if (lines.length < 2) continue;
+    const last = tops.filter(t => Math.abs(t - lines[lines.length - 1]) < 3).length;
+    if (last === 1) out.push(`${name(e)} の「${all.slice(-6)}」が1字だけ次の行に落ちる`);
   }
   return [...new Set(out)];
 }, [root]);
@@ -104,10 +107,13 @@ try {
           await page.waitForTimeout(600); await check(page, root, root, `${sz}/${root}`);
         }
         await home(page); await page.$eval('#pick', e => e.click()); await page.waitForTimeout(500);
+        if (await page.$eval('#zkSel', e => (e.click(), true)).catch(() => false)) { await page.waitForTimeout(600); await check(page, 'zukan', 'zukan', `${sz}/zukan`); }
+        await home(page); await page.$eval('#pick', e => e.click()); await page.waitForTimeout(500);
         if (await page.$eval('#wearbar button[data-shop]', e => (e.click(), true)).catch(() => false)) { await page.waitForTimeout(600); await check(page, 'shop', 'shop', `${sz}/shop`); }
         // 章の終わり（40面）を★2でクリア: 次の章の予告＋あと何手＋券＋最短の手順を見る
         await home(page); await page.evaluate(() => PS.start(39)); await page.waitForTimeout(2700);
         await check(page, 'game', 'game', `${sz}/game-40`);
+        if (await page.$eval('#gBack', e => (e.click(), true)).catch(() => false)) { await page.waitForTimeout(400); await check(page, 'gMenu', 'menu', `${sz}/game-menu`); await page.$eval('#gmGo', e => e.click()); await page.waitForTimeout(300); }
         const det = await page.evaluate(async () => { const E = await import('./js/engine.js'); const s = PS.s; for (const p of s.pens) for (const d of ['up', 'down', 'left', 'right']) { const c = E.clone(s); const r = E.slide(c, p.id, d); if (!r || r.fall) continue; const sol = E.solveState(c); if (sol && sol.length + 1 > s.opt && sol.length + 1 <= s.opt + 3) return [p.id, d]; } return null; });
         if (det) { await step(page, ...det); await settle(page); }
         const path = await page.evaluate(async () => (await import('./js/engine.js')).solveState(PS.s).map(m => [m.id, m.dir]));
