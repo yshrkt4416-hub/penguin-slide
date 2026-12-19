@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.50.0';
+const VERSION = '0.51.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -367,13 +367,13 @@ $('aboutBtn').onclick = () => {
 };
 $('aboutBack').onclick = () => show('title');
 // P48 ≡ はメニュー（つづける／ずかん／もどる）。開いている間はタイマーを止める。
-const leaveGame = () => { if (CUR?.endless) return endlessOver(); show(STAGES.length === 1 || CUR?.daily || CUR?.ev ? 'title' : 'select'); };
+const leaveGame = () => { if (CUR?.practice) return openZukan(prFrom); if (CUR?.endless) return endlessOver(); show(STAGES.length === 1 || CUR?.daily || CUR?.ev ? 'title' : 'select'); };
 let menuClock = false;
 $('gBack').onclick = () => {
   if (busy) return;
   if (demo) return leaveGame(); // 最短の手順の再生中はそのまま戻る
   menuClock = clock.on; pauseClock();
-  $('gmLeave').textContent = CUR?.endless ? 'おわる' : STAGES.length === 1 || CUR?.daily || CUR?.ev ? 'タイトルへ' : 'えらぶ';
+  $('gmLeave').textContent = CUR?.practice ? 'ずかんへ' : CUR?.endless ? 'おわる' : STAGES.length === 1 || CUR?.daily || CUR?.ev ? 'タイトルへ' : 'えらぶ';
   $('gMenu').hidden = false;
 };
 const menuBack = () => { $('gMenu').hidden = true; if (menuClock && !E.won(s)) { menuClock = false; startClock(); } };
@@ -457,7 +457,7 @@ const setCh = n => { document.getElementById('app').dataset.ch = n; Snd.style(n)
 const mKind = st => st.daily ? 'daily' : st.endless ? 'endless' : st.ev ? 'event' : st.from ? 'friend' : st.id === 'custom' ? 'custom' : 'main';
 const mSt = st => st.daily ? 'daily' : st.endless ? 'e' + st.endless : st.from ? 'friend' : st.id || 'custom';
 const mPlay = () => CUR && s ? { st: mSt(CUR), kind: mKind(CUR), moves: s.moves, opt: s.opt, sec: Math.round(elapsed() / 1000), hints: hintCount } : {};
-function mQuit() { if (CUR && s && !demo && !$('game').hidden && !E.won(s)) Mx.track('quit', mPlay()); }
+function mQuit() { if (CUR && s && !demo && !CUR.practice && !$('game').hidden && !E.won(s)) Mx.track('quit', mPlay()); }
 const chapStars = c => STAGES.slice((c - 1) * 10, c * 10).reduce((a, st) => a + starsOf(st), 0);
 // ---------- さかなコイン（P15）----------
 // save.coins = { free, paid }。使うときは free から。paid は課金用の口だけ（いまは常に 0）。
@@ -873,6 +873,7 @@ $('stages').onclick = e => { const b = e.target.closest('button'); if (b && !b.d
 // ---------- game ----------
 const boardEl = $('board'), grid = $('grid');
 const PAD = 14; // 盤面のふち（雪のカベ／海）の太さ。css の #board の padding と合わせる
+const L0 = () => L;
 let L = 0, CUR = null, s = null, hist = [], els = new Map(), sel = null, busy = false, cs = 56;
 
 const ARROW = { up: 0, right: 90, down: 180, left: 270 };
@@ -915,8 +916,9 @@ const TUTORIAL = [
   '同じ色のおうちでだけ止まるよ（ちがう色は通りぬける）',
 ];
 function showIntro(st) {
+  const L = st.practice ? st.pi : L0(); // P58 れんしゅうは、もとの面の案内を出す
   $('bSt').classList.toggle('bfrom', !!st.from);
-  $('bSt').textContent = st.from ? `${st.from}さんの問題` : st.id === 'custom' ? 'おためし' : st.daily ? 'DAILY' : st.endless ? (run?.course ? 'COURSE' : 'ENDLESS') : st.ev ? `${EV[st.ev].tag} ${st.evn}/5` : `STAGE ${L + 1}`;
+  $('bSt').textContent = st.from ? `${st.from}さんの問題` : st.practice ? 'れんしゅう' : st.id === 'custom' ? 'おためし' : st.daily ? 'DAILY' : st.endless ? (run?.course ? 'COURSE' : 'ENDLESS') : st.ev ? `${EV[st.ev].tag} ${st.evn}/5` : `STAGE ${L + 1}`;
   $('bName').textContent = st.name || '';
   $('bOpt').textContent = s.opt > 0 ? s.opt : '?';
   const b = save.best[st.id];
@@ -964,7 +966,7 @@ function start(i, stage) {
   const st = stage || STAGES[i];
   L = stage ? -1 : i; CUR = st; show('game');
   if (L >= 0) { save.lastCh = chapOf(L); persist(); }
-  setCh(L >= 0 ? chapOf(L) : st.ev || save.lastCh || 1);
+  setCh(L >= 0 ? chapOf(L) : st.ch || st.ev || save.lastCh || 1);
   if (st.daily || st.endless) Snd.style(st.daily ? 'daily' : 'endless');
   s = E.load(st);
   if (st.opt == null) st.opt = E.solve(st); // 開発中にoptを書いていないマップでも遊べるように
@@ -973,7 +975,8 @@ function start(i, stage) {
   resetClock();
   $('over').hidden = true; $('over').classList.remove('endless');
   $('oRetry').textContent = 'もう一度'; $('oSel').hidden = false;
-  $('lvn').textContent = st.id === 'custom' ? '?' : st.daily ? D.label(st.daily) : st.endless ? '∞' + st.endless : st.ev ? EV[st.ev].mark + st.evn : i + 1;
+  $('hb').hidden = !!st.practice; // P58 れんしゅうはヒントなし（券を使わない）
+  $('lvn').textContent = st.practice ? '練' : st.id === 'custom' ? '?' : st.daily ? D.label(st.daily) : st.endless ? '∞' + st.endless : st.ev ? EV[st.ev].mark + st.evn : i + 1;
   setJa($('hint'), s.sea ? 'ペンギンをスワイプ。🌊はしは海に注意' : 'ペンギンをスワイプ。タップすると向きが出るよ');
   hideFinger();
   boardEl.classList.toggle('sea', s.sea);
@@ -997,7 +1000,7 @@ function start(i, stage) {
   }
   layout(); hud(); markHomes(); paintIce();
   showIntro(st); drawLives(); drawUndo(); saveResume();
-  Mx.track('start', { st: mSt(st), kind: mKind(st), opt: s.opt });
+  if (!st.practice) Mx.track('start', { st: mSt(st), kind: mKind(st), opt: s.opt });
 }
 
 function layout() {
@@ -1133,7 +1136,7 @@ $('ud').onclick = () => { if (busy) { if (hist.length && undoLeft() > 0) { undoQ
 // クリアしたとき・ほかの画面に出たときに消す。
 const RESUME_KEY = 'penguin-slide-resume-v1';
 function resumeRef(st) {
-  if (!st || st.endless || st.from || st.id === 'custom') return null;
+  if (!st || st.endless || st.from || st.practice || st.id === 'custom') return null;
   if (st.daily) return { daily: st.daily };
   if (st.ev) return { ev: st.ev, evn: st.evn };
   return L >= 0 && st.id ? { st: st.id } : null;
@@ -1501,6 +1504,7 @@ function splash(p) {
 async function end() {
   if (demo) return demoEnd();
   stopClock(); clearResume();
+  if (CUR?.practice) return practiceEnd();
   Mx.track('clear', { ...mPlay(), stars: s.opt > 0 ? E.stars(s.moves, s.opt) : 3 });
   const ms = elapsed();
   $('tm').textContent = (ms / 1000).toFixed(1);
@@ -1806,7 +1810,7 @@ function openZukan(from) {
   const met = ZK.map(zkMet);
   $('zkN').textContent = `${met.filter(Boolean).length}/${ZK.length}`;
   $('zgrid').innerHTML = ZK.map((z, k) => met[k]
-    ? `<div class="zk"><div class="zkp">${z.pic()}</div><b>${z.name}</b><p></p></div>`
+    ? `<div class="zk"><div class="zkp">${z.pic()}</div><b>${z.name}</b><p></p>${prIdx(z) >= 0 ? `<button type="button" class="ghost sm zkpr" data-k="${k}">れんしゅう</button>` : ''}</div>`
     : `<div class="zk no"><div class="zkp"><span class="zq">？</span></div><b>？？？</b><p>${zkWhere(z)}</p></div>`).join('');
   $('zgrid').querySelectorAll('.zk:not(.no) p').forEach((e, k) => setJa(e, ZK.filter((z, j) => met[j])[k].text));
   if (from === 'game') { $('game').hidden = true; $('zukan').hidden = false; } // ゲームは止めたまま裏に残す（show() を使うと遊んでいた面が終わってしまう）
@@ -1817,6 +1821,25 @@ $('zkBack').onclick = () => {
   show(zkFrom);
 };
 $('zkSel').onclick = () => openZukan('select');
+// P58 れんしゅう: そのマスがはじめて出る面を、★・コイン・じっせき・計測なしで遊ぶ。クリアしたらずかんへ戻る
+const prIdx = z => z.ev ? -1 : STAGES.findIndex((st, i) => unlocked(i) && z.has(st)); // イベントだけのマス（ゆき）は出さない
+let prFrom = 'select';
+$('zgrid').onclick = e => {
+  const b = e.target.closest('.zkpr'); if (!b) return;
+  const i = prIdx(ZK[+b.dataset.k]); if (i < 0) return;
+  prFrom = zkFrom === 'game' ? (STAGES.length === 1 || CUR?.daily || CUR?.ev || CUR?.practice ? 'title' : 'select') : zkFrom; // ゲームの途中から来たときは、その面は終わりにする
+  if (zkFrom === 'game' && CUR?.endless && run) run.over = true;
+  Snd.play('tap');
+  start(-1, { ...STAGES[i], id: 'practice', practice: true, ch: chapOf(i), pi: i });
+};
+async function practiceEnd() {
+  await kidsHome();
+  Snd.play('clear'); vib([20, 40, 20]);
+  pop('できた！', pos((s.R - 1) / 2, (s.C - 1) / 2));
+  const st = CUR;
+  await wait(1200);
+  if (CUR === st) openZukan(prFrom);
+}
 $('setZk').onclick = () => { $('setSheet').hidden = true; openZukan('title'); };
 
 // ---------- 画面確認用 ?show=…（デザイン・テスト用。遊ぶ人には関係なし。セーブは書きかえない）----------
