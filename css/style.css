@@ -1568,3 +1568,5 @@ body.bigmark .cell .home .mkg{translate:0 -4px}
    <div class="srow"><span>${A.markSvg('b', '#0b2d5c')} マークを大きく</span><button class="sw" id="setBig" aria-pressed="false"></button></div>
    アイコンは紺のひし形（ペンギンの4色は使わない）。 */
 #setSheet .srows .mk.sm{width:1.05em;height:1.05em;vertical-align:-.12em;margin-right:.1em}
+/* P58 ずかんの「れんしゅう」ボタン（カードの下にそろえる） */
+.zk .zkpr{margin-top:auto;font-size:12px;padding:6px 12px;min-height:32px}
