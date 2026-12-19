@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.51.0';
+const VERSION = '0.51.1';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -1655,7 +1655,7 @@ async function end() {
     }
     if (st.from) { // 出題してくれた友だちに「クリアしたよ」を返す
       const r = await Line.shareAnywhere(`🐧 ${st.from}さんの問題を${s.moves}手でクリアしたよ！ ${'★'.repeat(n)}`, `?q=${qEncode(st.map)}&by=${encodeURIComponent(st.from)}`, {
-        image: 'stage', title: `${st.from}さんの問題をクリア！`, sub: `${'★'.repeat(n)}${'☆'.repeat(3 - n)}　${s.moves}手（最短${s.opt}手）`, button: 'ぼくもとく',
+        image: 'stage', title: `${st.from}さんの問題をクリア！`, sub: `${'★'.repeat(n)}${'☆'.repeat(3 - n)}　${s.moves}手（最短${s.opt}手）`, button: 'いっしょにとく',
         rows: [['手数', `${s.moves}手（最短${s.opt}手）`], ['タイム', Rank.fmt(ms)]],
       });
       if (r === 'copied') { $('oShare').textContent = 'コピーしたよ！'; setTimeout(() => { $('oShare').textContent = 'クリアしたよ！と返信'; }, 1500); }
