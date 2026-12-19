@@ -1,13 +1,14 @@
 // CI 1: 全面のBFS解きなおし。
 // engine.js の高速ソルバー(fastSolve)に頼らず、slide() だけを使う素直なBFS（盤面・extra込みのキー）で
-// 全ステージを解き直し、stages.json の opt と一致するか、手順を再生すると本当にクリアできるかを確かめる。
+// 全ステージを解き直し、opt と一致するか、手順を再生すると本当にクリアできるかを確かめる。
+// 対象は stages/ の .json ぜんぶ（本編 stages.json と、xmas・newyear・setsubun・valentine などのイベント面）。
 //   node tests/bfs.mjs
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as E from '../js/engine.js';
 
-const file = fileURLToPath(new URL('../stages/stages.json', import.meta.url));
-const { stages } = JSON.parse(readFileSync(file, 'utf8'));
+const dir = fileURLToPath(new URL('../stages/', import.meta.url));
+const files = readdirSync(dir).filter(f => f.endsWith('.json')).sort((a, b) => (a !== 'stages.json') - (b !== 'stages.json') || a.localeCompare(b));
 const CAP = 2_000_000;
 const key = s => s.pens.map(p => p.r + ',' + p.j + (p.home ? 'H' : '')).join(';') + '|' + JSON.stringify(s.extra) + '|' + s.t.map(r => r.join('')).join('');
 
@@ -33,9 +34,14 @@ function bfs(stage) {
   return { path: null, states: seen.size };
 }
 
+let bad = 0, total = 0;
+for (const f of files) {
+const { stages } = JSON.parse(readFileSync(dir + f, 'utf8'));
+if (!Array.isArray(stages) || !stages.length) { console.log(`NG  ${f}: stages がない`); bad++; continue; }
+if (f !== 'stages.json') console.log(`\n--- ${f}（イベント面 ${stages.length}面）`);
 const ids = new Set();
-let bad = 0;
 stages.forEach((st, i) => {
+  total++;
   const errs = [...E.check(st)];
   if (!st.id) errs.push('id がない'); else if (ids.has(st.id)) errs.push(`id ${st.id} が重複`); ids.add(st.id);
   if (typeof st.opt !== 'number') errs.push('opt がない（node tools/stages.mjs を実行）');
@@ -51,7 +57,8 @@ stages.forEach((st, i) => {
     }
   }
   if (errs.length) bad++;
-  console.log(`${errs.length ? 'NG' : 'OK'}  #${i + 1} ${st.id} opt ${st.opt} bfs ${path ? path.length : '-'} states ${states ?? '-'} [${Date.now() - t0}ms]${errs.length ? '  ' + errs.join(' / ') : ''}`);
+  console.log(`${errs.length ? 'NG' : 'OK'}  ${f === 'stages.json' ? '' : f.replace('.json', ' ')}#${i + 1} ${st.id} opt ${st.opt} bfs ${path ? path.length : '-'} states ${states ?? '-'} [${Date.now() - t0}ms]${errs.length ? '  ' + errs.join(' / ') : ''}`);
 });
-console.log(bad ? `\n${bad} 面に問題があります` : `\n全 ${stages.length} 面 OK`);
+}
+console.log(bad ? `\n${bad} 面に問題があります` : `\n全 ${total} 面 OK（${files.join('・')}）`);
 process.exit(bad ? 1 : 0);
