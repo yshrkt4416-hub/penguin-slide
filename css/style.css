@@ -1554,3 +1554,17 @@ button.evb[data-ev="white"]{background:#fff;color:#2b3a7a;box-shadow:0 5px 0 #9a
 button.evb[data-ev="white"] .xp{background:#eaf1fa}
 button.evb[data-ev="white"] small{background:#2b3a7a;color:#fff;box-shadow:0 2px 0 #1d2b4f}
 @media (max-width:340px){button.evb[data-ev="white"] b{font-size:15px}}
+
+/* ==== デザイン係 v39 P57 せってい「マークを大きく」: css/style.css の末尾に追記 ==== */
+/* オンのとき <body class="bigmark">（セーブ save.bigmark）。盤の上のペンギン(.pg)とおうち(.cell .home)だけ大きくする。
+   ボタンや帯の中の小さいマーク（markSvg・.cks）は今のまま。 */
+.mko{display:none}
+body.bigmark .pg .mkg,body.bigmark .cell .home .mkg,body.bigmark .zkp .mkg{transform:scale(1.5)}
+body.bigmark .pg .mko,body.bigmark .cell .home .mko,body.bigmark .zkp .mko{display:inline}
+/* おうちのマークは下のふちに近いので、少しだけ上へ */
+body.bigmark .cell .home .mkg{translate:0 -4px}
+
+/* せっていの行（BGM・こうかおん・ふるえ と同じ形のスイッチ）:
+   <div class="srow"><span>${A.markSvg('b', '#0b2d5c')} マークを大きく</span><button class="sw" id="setBig" aria-pressed="false"></button></div>
+   アイコンは紺のひし形（ペンギンの4色は使わない）。 */
+#setSheet .srows .mk.sm{width:1.05em;height:1.05em;vertical-align:-.12em;margin-right:.1em}

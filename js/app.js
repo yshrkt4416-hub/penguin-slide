@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.49.1';
+const VERSION = '0.50.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -50,15 +50,17 @@ function sndLabel() { $('gSnd').textContent = Snd.isOn() ? '🔊' : '🔇'; }
 $('gSnd').onclick = () => { Snd.unlock(); Snd.toggle(); sndLabel(); Snd.play('tap'); }; // ゲーム中の🔊は BGM と効果音をまとめて
 sndLabel();
 // ---------- P41 せってい（save.set）: BGM・こうかおん・ふるえ・すべる速さ。すぐ反映してセーブに残す ----------
-const SET0 = { bgm: true, sfx: true, vib: true, fast: false };
+const SET0 = { bgm: true, sfx: true, vib: true, fast: false, bigmark: false }; // P57 bigmark = マークを大きく
 const setv = () => ({ ...SET0, ...(save.set || {}) });
 const CAN_VIB = typeof navigator.vibrate === 'function';
 Snd.setMix(setv());
+const applyBigMk = () => document.body.classList.toggle('bigmark', !!setv().bigmark);
+applyBigMk();
 function drawSet() {
   const v = setv(), on = Snd.isOn();
   for (const b of document.querySelectorAll('#setSheet .sw')) {
     const k = b.dataset.set;
-    b.setAttribute('aria-checked', String(k === 'vib' ? CAN_VIB && v.vib : on && v[k]));
+    b.setAttribute('aria-checked', String(k === 'vib' ? CAN_VIB && v.vib : k === 'bigmark' ? !!v.bigmark : on && v[k]));
   }
   $('setVibRow').classList.toggle('na', !CAN_VIB);
   for (const b of document.querySelectorAll('#setSheet .seg button')) b.setAttribute('aria-checked', String((b.dataset.fast === '1') === v.fast));
@@ -67,7 +69,7 @@ function changeSet(k, val) {
   const v = setv(); v[k] = val;
   if ((k === 'bgm' || k === 'sfx') && val && !Snd.isOn()) { Snd.setOn(true); } // 全体が🔇のときに片方をオンにしたら全体もオンに
   if ((k === 'bgm' || k === 'sfx') && !v.bgm && !v.sfx) Snd.setOn(false);
-  save.set = v; persist(); Snd.setMix(v); sndLabel(); drawSet();
+  save.set = v; persist(); Snd.setMix(v); sndLabel(); drawSet(); applyBigMk();
   if (k === 'vib' && val) vib(20);
 }
 $('tSet').onclick = () => { Snd.unlock(); drawSet(); $('setSheet').hidden = false; };
