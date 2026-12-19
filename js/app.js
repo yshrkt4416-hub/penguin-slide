@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.44.0';
+const VERSION = '0.45.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -484,11 +484,11 @@ const isVar = id => String(id).includes('@');
 const ownsId = id => isVar(id) ? !!save.own[id] : !!WEARS.find(w => w.id === id && owns(w));
 const wearLabel = id => isVar(id) ? A.wearName(id, WNAMES) : WEARS.find(w => w.id === id)?.name || '';
 const WEEK = 7 * 864e5, WEEK0 = Date.UTC(2026, 11, 20, 15); // 2026-12-21(月) 0:00 JST
-function weekNow(now = Date.now()) { // { n: 0..7, left: 月曜0:00 JST までの日数（当日を含めて切り上げ） }
+function weekNow(now = Date.now()) { // { n: 0..15, left: 月曜0:00 JST までの日数（当日を含めて切り上げ） }
   // 12/21 より前は1週目、12/21(月) 0:00 から2週目…（毎週月曜に切り替え）
   const k = Math.max(-1, Math.floor((now - WEEK0) / WEEK)), left = Math.ceil((WEEK0 + (k + 1) * WEEK - now) / 864e5);
-  const q = params.get('week'); // 開発用 ?dev=1&week=N（1〜8）
-  return { n: DEV && q ? ((+q - 1) % 8 + 8) % 8 : (k + 1) % 8, left };
+  const q = params.get('week'); // 開発用 ?dev=1&week=N（1〜16）
+  return { n: DEV && q ? ((+q - 1) % 16 + 16) % 16 : (k + 1) % 16, left };
 }
 // P24 おうちの見た目（色つきマット・マーク・屋根の色はどれも同じ）
 const HOMES = [{ id: 'kamakura', name: 'かまくら', price: 300 }, { id: 'log', name: 'ログハウス', price: 400 }, { id: 'castle', name: 'おしろ', price: 500 }];
@@ -526,7 +526,7 @@ const ymdOf = t => D.jstDate(t);
 function weeklyNews() {
   const now = Date.now(), k = Math.floor((now - WEEK0) / WEEK);
   if (k < 0) return null;
-  const from = WEEK0 + k * WEEK, ids = A.WEEKLY[(k + 1) % 8] || [];
+  const from = WEEK0 + k * WEEK, ids = A.WEEKLY[(k + 1) % 16] || [];
   return { id: 'w' + k, date: ymdOf(from), to: ymdOf(from + 6 * 864e5), text: `こんしゅうの品：${ids.map(wearLabel).join('と')}`, band: 'こんしゅうの品が登場！', go: 'shop' };
 }
 const daysSince = ymd => (Date.parse(`${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6)}T00:00:00+09:00`) <= Date.now() ? Math.floor((Date.now() - Date.parse(`${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6)}T00:00:00+09:00`)) / 864e5) : 0);
@@ -765,7 +765,7 @@ function drawShop() {
   };
   const wk = weekNow(), weekIds = A.WEEKLY[wk.n].filter(id => A.hasWear(id));
   const vcard = id => card({ id, name: wearLabel(id), price: WPRICE[id.split('@')[0]] }, penguinWith('b', id));
-  const weekly = weekIds.length ? `<div class="weekly"><p class="whead"><b>こんしゅうの品</b><span class="wleft${wk.left <= 1 ? ' last' : ''}">のこり<em>${wk.left}</em>日</span></p><div class="wrow">${weekIds.map(vcard).join('')}</div><p class="wnote">8週ごとにまた並ぶよ</p></div>` : '';
+  const weekly = weekIds.length ? `<div class="weekly"><p class="whead"><b>こんしゅうの品</b><span class="wleft${wk.left <= 1 ? ' last' : ''}">のこり<em>${wk.left}</em>日</span></p><div class="wrow">${weekIds.map(vcard).join('')}</div><p class="wnote">16週ごとにまた並ぶよ</p></div>` : '';
   const pastVars = Object.keys(save.own).filter(k => isVar(k) && save.own[k] && !weekIds.includes(k) && A.hasWear(k)); // 前の週に買った色違い
   $('items').innerHTML = weekly
     + WEARS.map(w => card(w, penguinWith('b', w.id))).join('') + pastVars.map(vcard).join('')
