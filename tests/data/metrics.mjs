@@ -62,7 +62,7 @@ export function graph(stage, cap = CAP, Eng = E) {
 // ルールは engine.js の fastSolve と同じ。graph() と同じ結果になることを確認済み（data/README.md）。
 const LV = { x: 0, z: 1, _: 2 };
 function fastOk(s0, E) {
-  return !s0.pens.some(p => p.kid) && !s0.t.flat().some(ch => E.TILES[ch].onEnter || E.TILES[ch].arrow) && s0.R * s0.C <= 256 && s0.pens.length <= 4
+  return !s0.pens.some(p => p.kid) && !s0.t.flat().some(ch => E.TILES[ch].onEnter || E.TILES[ch].arrow || E.TILES[ch].warp) && s0.R * s0.C <= 256 && s0.pens.length <= 4
     && s0.t.flat().filter(ch => ch in LV).length <= 12;
 }
 export function graphFast(stage, cap = CAP, Eng = E) {

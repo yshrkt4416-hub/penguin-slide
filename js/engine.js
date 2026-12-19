@@ -1,3 +1,7 @@
+// [データ係 P50案] リポジトリ js/engine.js（v0.40.0）に「ワープのあな」を足したもの。
+// ワープのあな 'o' 'p' 'q'（同じ文字の2つが1組）: 入ると相方の穴から同じ向きに出て滑り続ける。
+//   相方の穴にペンギン（子も）が乗っていたら、入口の穴は岩と同じ（手前で止まる）。出口の先がすぐ岩なら出口の穴の上で止まる。
+//   穴の上から動くときはワープしない（入ったときだけ効く）。同じ穴に同じ向きで2回入る＝ループ → 動けない手（LOOPS++）。
 // Penguin Slide engine: pure logic, no DOM. Works in the browser and in Node (tools/stages.mjs).
 //
 // Map chars:  '#' rock   '.' ice   r/b/y/g nest (igloo)   R/B/Y/G penguin on ice
@@ -22,6 +26,7 @@ export const TILES = {
   '*': { stop: true },
   // 矢印の氷（P43 第9章、データ係 engine-p43）: 乗るとその向きに曲がって滑り続ける。向きは固定。
   //   曲がった先がすぐ岩・ペンギン・外枠なら矢印の上で止まる。1回の滑りで同じ矢印に2回乗る＝ループ → その手は動けない手（null）
+  o: { warp: 'o' }, p: { warp: 'p' }, q: { warp: 'q' },
   '^': { arrow: [-1, 0] }, v: { arrow: [1, 0] }, '<': { arrow: [0, -1] }, '>': { arrow: [0, 1] },
 };
 export let LOOPS = 0; // ループで止めた手の数（CI の data/loopcheck.mjs 用）
@@ -64,6 +69,11 @@ export const clone = s => s.dyn
   ? { ...s, t: s.t.map(r => [...r]), pens: s.pens.map(p => ({ ...p })), extra: JSON.parse(JSON.stringify(s.extra)) }
   : { ...s, pens: s.pens.map(p => ({ ...p })) };
 
+// ワープの相方（盤面は変わらないので最初に1回だけ作る）
+function warpPartner(s, r, j) {
+  if (!s.wp) { s.wp = {}; const at = {}; s.t.forEach((row, i) => row.forEach((ch, c) => { if (TILES[ch].warp) (at[ch] ||= []).push([i, c]); })); for (const ch in at) { const [a, b] = at[ch]; if (!b) throw new Error(`ワープ ${ch} が1つしかない`); s.wp[a] = b; s.wp[b] = a; } }
+  return s.wp[[r, j]];
+}
 export const penAt = (s, r, j) => s.pens.find(p => p.r === r && p.j === j);
 
 // 落ちる手でも、その手で通ったひびの氷は割れが進む（出発マスは元に戻ってくるので割れない）。何か割れたら true。
@@ -89,7 +99,7 @@ export function slide(s, id, dir) {
   let [dr, dc] = DIRS[dir];
   const cells = [];
   let r = p.r, j = p.j;
-  const seenArrow = new Set();
+  const seenArrow = new Set(), seenWarp = new Set();
   for (;;) {
     const nr = r + dr, nj = j + dc;
     if (nr < 0 || nj < 0 || nr >= s.R || nj >= s.C) {
@@ -100,6 +110,14 @@ export function slide(s, id, dir) {
     const tile = TILES[s.t[nr][nj]];
     if (tile.solid || penAt(s, nr, nj)) break;
     if (tile.hole) { s.moves++; const cracked = crackAll(s, cells); return { id, cells: [...cells, [nr, nj]], fall: true, hole: true, cracked, fish: grab(s, cells) }; }
+    if (tile.warp) {
+      const [wr, wj] = warpPartner(s, nr, nj);
+      if (penAt(s, wr, wj)) break; // 出口にペンギンがいる穴には入れない
+      const wk = nr + ',' + nj + ',' + dr + ',' + dc; if (seenWarp.has(wk)) { LOOPS++; return null; } // 同じ穴に同じ向きで2回＝ループ
+      seenWarp.add(wk);
+      cells.push([nr, nj]); r = wr; j = wj; cells.push([r, j]);
+      continue;
+    }
     const ev = tile.onEnter?.(s, p, nr, nj);
     if (ev === 'block') break;
     r = nr; j = nj; cells.push([r, j]);
@@ -145,7 +163,7 @@ const key = s => s.pens.map(p => p.r + ',' + p.j).join(';') + (s.dyn ? '|' + JSO
 
 // Shortest solution from state s0 (not mutated): [{id, dir}, ...] ([] if already won), or null if unsolvable / too big.
 export function solveState(s0, cap = 400000) {
-  const fastOk = !s0.pens.some(p => p.kid) && !s0.t.flat().some(ch => TILES[ch].onEnter || TILES[ch].arrow) && !Object.keys(s0.extra || {}).length
+  const fastOk = !s0.pens.some(p => p.kid) && !s0.t.flat().some(ch => TILES[ch].onEnter || TILES[ch].arrow || TILES[ch].warp) && !Object.keys(s0.extra || {}).length
     && s0.R * s0.C <= 256 && s0.pens.length <= 4 && s0.t.flat().filter(ch => ch in LEVEL).length <= 12;
   if (fastOk) return fastSolve(s0, cap);
   const start = clone(s0);

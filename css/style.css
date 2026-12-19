@@ -1426,3 +1426,29 @@ button.zkb{min-width:40px;min-height:36px;padding:0 8px;font-size:18px;backgroun
 [data-face="bump"] .f-bump,[data-face="home"] .f-home,[data-face="fall"] .f-fall{display:inline}
 /* 使い方（エンジニア側）: ぶつかった・落ちたは 0.4秒だけ付けて外す。おうちに帰ったら付けたまま。
    ほっぺ（ピンクのだ円）・マーク・きせかえはそのまま重なる（顔の部品だけ入れかわる） */
+
+/* ==== デザイン係 v35 P50 第10章「ワープのあな」: css/style.css の末尾に追記 ==== */
+/* 盤のマス: <div class="cell warp" data-w="o">${A.warp('o')}</div>（矢印の .cell.turn と同じ作り） */
+.cell.warp::before{display:none}
+.cell .wrp{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+.cell.warp.hit .wrp{animation:pop .3s cubic-bezier(.3,1.8,.5,1)}   /* 入った穴と出た穴の両方に .hit を0.3秒 */
+.cell.warp.loop .wrp{animation:nope .3s}                            /* ループで動けない手 */
+
+/* ---- 背景 #app[data-ch="10"]: 夜の紫紺の空に小さな星（動かない） ---- */
+#app[data-ch="10"]{--sky:#2a1f66;--sky2:#c7b6ff;--sea:#150f3d}
+body:has(#app[data-ch="10"]){background:#150f3d}
+#app[data-ch="10"] .logo,#app[data-ch="10"] .bar h2{text-shadow:0 6px 0 #150f3d}
+#app[data-ch="10"] .tag,#app[data-ch="10"] .sname{color:#fff}
+#app[data-ch="10"] .berg path:first-child{fill:#f4f0ff}#app[data-ch="10"] .berg path:last-child{fill:#d7cdfb}
+#app[data-ch="10"]::before{content:"";position:absolute;left:0;right:0;top:0;height:45%;pointer-events:none;opacity:.8;
+  background:
+    radial-gradient(circle at 12% 18%,#fff 0 1.6px,transparent 2.2px),radial-gradient(circle at 34% 8%,#fff 0 1.2px,transparent 1.8px),
+    radial-gradient(circle at 58% 22%,#fff 0 1.8px,transparent 2.4px),radial-gradient(circle at 80% 10%,#fff 0 1.3px,transparent 1.9px),
+    radial-gradient(circle at 92% 30%,#fff 0 1.6px,transparent 2.2px),radial-gradient(circle at 24% 38%,#fff 0 1.1px,transparent 1.7px),
+    radial-gradient(circle at 70% 42%,#fff 0 1.2px,transparent 1.8px),radial-gradient(circle at 46% 34%,#e7dcff 0 1px,transparent 1.6px)}
+#app[data-ch="10"]::after{content:"";position:absolute;left:-10%;right:-10%;top:-8%;height:40%;pointer-events:none;opacity:.35;
+  background:radial-gradient(ellipse at 70% 40%,#8a4fe0,transparent 60%)}
+
+/* 91面の帯（app.js）:
+   const WARP_TIP = () => `同じ色のあなはつながってるよ。<wbr>入ると反対から出てくるよ<span class="cks">${A.warp('o')}${A.warp('o')}</span>`;
+   （.cks は v4 のまま。絵文字は付けない） */

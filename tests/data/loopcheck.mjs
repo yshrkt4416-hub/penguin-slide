@@ -12,7 +12,7 @@ const ri = argv.indexOf('--repo'); const repo = resolve(ri >= 0 ? argv.splice(ri
 const ei = argv.indexOf('--engine'); const enginePath = ei >= 0 ? resolve(argv.splice(ei, 2)[1]) : resolve(repo, 'js/engine.js');
 const E = await import(pathToFileURL(enginePath).href);
 const files = argv.length ? argv.map(f => resolve(f)) : readdirSync(resolve(repo, 'stages')).filter(f => f.endsWith('.json')).map(f => resolve(repo, 'stages', f));
-const ARROW = /[\^v<>]/;
+const ARROW = /[\^v<>opq]/; // 矢印の氷とワープのあな（P50）
 let bad = 0, checked = 0;
 for (const f of files) {
   const d = JSON.parse(readFileSync(f, 'utf8'));
