@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.42.0';
+const VERSION = '0.43.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -428,7 +428,7 @@ function endlessOver() {
 }
 
 // ---------- 章（10面ごと）と着せかえ ----------
-const CHAPTERS = ['こおりのはら', 'ゆきやま', 'うみのきわ', 'ひびわれこおり', 'さかなのうみ', 'こどもペンギン', 'ごちゃまぜ', 'おやこでつるつる', 'くるくるこおり'];
+const CHAPTERS = ['こおりのはら', 'ゆきやま', 'うみのきわ', 'ひびわれこおり', 'さかなのうみ', 'こどもペンギン', 'ごちゃまぜ', 'おやこでつるつる', 'くるくるこおり', 'ワープのあな'];
 const chapOf = i => Math.min(CHAPTERS.length, Math.floor(i / 10) + 1);
 const setCh = n => { document.getElementById('app').dataset.ch = n; Snd.style(n); }; // 背景と BGM（P31）は章で変わる
 // P38 計測で使う面の呼び名（マップや名前は送らない）
@@ -465,6 +465,7 @@ const WEARS = [
   { id: 'cape', name: 'マント', price: 150 },
   { id: 'phones', name: 'ヘッドホン', price: 180 },
   { id: 'crown', name: 'おうかん', price: 200 },
+  { id: 'helmet', name: 'うちゅうヘルメット', price: 200 }, // P50 第10章といっしょに（ビジネス係 200コイン）
   { id: 'antlers', name: 'トナカイのつの', need: () => !!save.own.antlers, how: 'クリスマスの5面で', ev: 'xmas' }, // 限定（買えない）
   { id: 'mochi', name: 'おもちぼうし', need: () => !!save.own.mochi, how: 'おしょうがつの5面を1/7までにクリアするともらえるよ', ev: 'newyear' }, // P35 限定（買えない）
 ].filter(w => A.hasWear(w.id)); // 絵がまだない着せかえは出さない
@@ -593,7 +594,7 @@ const BADGES = [
   { id: 'course10', name: 'きょうのコース10', how: 'きょうのコースで10面', icon: '🏁', tier: 'silver', coin: 5, ok: () => Math.max(save.courseMax || 0, save.course?.best || 0) >= 10 },
   { id: 'xmas5', name: 'クリスマスのおくりもの', how: 'クリスマスの5面をクリア', icon: '🎁', tier: 'bronze', coin: 5, ok: () => Object.keys(save.xmas || {}).length >= 5 },
   { id: 'ny5', name: 'あけましておめでとう', how: 'おしょうがつ5面をクリア', icon: '🎍', tier: 'bronze', coin: 5, ok: () => Object.keys(save.newyear || {}).length >= 5 },
-  { id: 'all3', name: 'ぜんぶ★3', how: '本編90面をぜんぶ★3', icon: '👑', tier: 'gold', coin: 45, ok: () => STAGES.length >= 90 && STAGES.every(st => starsOf(st) === 3) },
+  { id: 'all3', name: 'ぜんぶ★3', how: '本編をぜんぶ★3', icon: '👑', tier: 'gold', coin: 45, ok: () => STAGES.length >= 100 && STAGES.every(st => starsOf(st) === 3) },
   { id: 'home1', name: 'おうちもち', how: 'おうちの見た目を1つ持つ', icon: '🏡', tier: 'bronze', coin: 5, ok: () => HOMES.some(h => save.own[h.id]) },
 ];
 let toastQ = [], toasting = false;
@@ -753,7 +754,7 @@ function drawShop() {
       : have ? `<button type="button" class="eq" ${eq}="${w.id}">つける</button>`
       : w.price ? `<button type="button" class="buy" data-buy="${w.id}"${can ? '' : ' disabled'}>${A.coin()}${w.price}</button>`
       : `<p class="note">${w.ev ? (evOn(EV[w.ev]) ? w.how : EV[w.ev].limited) : w.how}${w.id === 'muffler' ? `<br><small>こおりのはら ★${chapStars(1)}/20</small>` : w.ev && evOn(EV[w.ev]) && w.id === 'antlers' ? `<br><small>${EV[w.ev].until}</small>` : ''}</p>`;
-    return `<div class="item ${cls}${have ? ' got' : ''}"><div class="ip">${pic}</div><b>${w.name.replace("の", "の<wbr>")}</b>${btn}</div>`;
+    return `<div class="item ${cls}${have ? ' got' : ''}"><div class="ip">${pic}</div><b>${w.name.replace("の", "の<wbr>").replace(/([ぁ-ん])([ァ-ヶ])/u, "$1<wbr>$2")}</b>${btn}</div>`;
   };
   const wk = weekNow(), weekIds = A.WEEKLY[wk.n].filter(id => A.hasWear(id));
   const vcard = id => card({ id, name: wearLabel(id), price: WPRICE[id.split('@')[0]] }, penguinWith('b', id));
@@ -876,9 +877,9 @@ function showIntro(st) {
   const ch = challengeFor(st);
   const kb = save.streak.best || 0;
   const iceTip = s.t.flat().some(t => t === 'x' || t === 'z') ? `🧊 ひびの氷は<wbr>2回通ると<wbr>穴になるよ<span class="cks">${[2, 1, 0].map(A.crack).join('')}</span>` : '';
-  const rule = ch ? `🏁 ともだちの記録 ${ch.m}手・${Rank.fmt(ch.t)} に挑戦！` : L >= 0 && st.id !== 'custom' && TUTORIAL[L] || (L === 50 || (st.id === 'custom' && s.pens.some(p => p.kid)) ? KID_TIP : '') || (L === 40 ? FISH_TIP : L === 60 ? MIX_TIP : L === 70 || L === 71 ? KID8_TIP[L - 70] : L === 80 ? TURN_TIP() : '') || iceTip || (s.t.flat().includes('*') ? '❄ 雪の結晶に乗ると止まるよ' : '') || (s.sea ? EDGE_TIP.sea : st.daily && kb > 1 ? `🔥 さいこう記録 ${kb}日連続` : st.endless ? endlessTip(st)  : '');
+  const rule = ch ? `🏁 ともだちの記録 ${ch.m}手・${Rank.fmt(ch.t)} に挑戦！` : L >= 0 && st.id !== 'custom' && TUTORIAL[L] || (L === 50 || (st.id === 'custom' && s.pens.some(p => p.kid)) ? KID_TIP : '') || (L === 40 ? FISH_TIP : L === 60 ? MIX_TIP : L === 70 || L === 71 ? KID8_TIP[L - 70] : L === 80 ? TURN_TIP() : L === 90 ? WARP_TIP() : '') || iceTip || (s.t.flat().includes('*') ? '❄ 雪の結晶に乗ると止まるよ' : '') || (s.sea ? EDGE_TIP.sea : st.daily && kb > 1 ? `🔥 さいこう記録 ${kb}日連続` : st.endless ? endlessTip(st)  : '');
   $('bRule').classList.remove('alert');
-  if (rule && (rule === iceTip || rule === MIX_TIP || (L === 80 && rule === TURN_TIP()))) $('bRule').innerHTML = rule; else setJa($('bRule'), rule); // 氷の見本だけ絵を入れる
+  if (rule && (rule === iceTip || rule === MIX_TIP || (L === 80 && rule === TURN_TIP()) || (L === 90 && rule === WARP_TIP()))) $('bRule').innerHTML = rule; else setJa($('bRule'), rule); // 氷の見本だけ絵を入れる
   $('bRule').classList.toggle('sea', s.sea && rule === EDGE_TIP.sea);
   const band = $('band'); band.classList.remove('in'); void band.offsetWidth; band.classList.add('in');
   Snd.play('ready');
@@ -930,6 +931,7 @@ function start(i, stage) {
   grid.innerHTML = s.t.map(r => r.map(t => {
     const n = E.TILES[t].nest;
     if (E.TILES[t].arrow) return `<div class="cell turn" data-dir="${t}">${A.turn(t)}</div>`; // P43 矢印の氷
+    if (E.TILES[t].warp) return `<div class="cell warp" data-w="${t}">${A.warp(t)}</div>`; // P50 ワープのあな
     return `<div class="cell${t === '#' ? ' rock' : t === '*' ? ' flake' : ''}"${n ? ` data-c="${n}"` : ''}>${t === '#' ? '<i></i>' : n ? A.home(t) : t === '*' ? A.snow() : ''}</div>`;
   }).join('')).join('');
   fishAll = s.fish.map(f => [...f]);
@@ -995,6 +997,7 @@ function paintIce() {
 const MIX_TIP = '🌀 ごちゃまぜ！<wbr><span class="nw">海・ひびの氷・</span><wbr><span class="nw">さかなが全部出るよ</span>'; // 第7章のはじめ（語の途中で折り返さないように HTML で）
 const FISH_TIP = '🐟 さかなの上をすべると取れるよ。ぜんぶ取るとコンプリート！'; // 第5章のはじめの面（並び順で出す）
 const TURN_TIP = () => `🔄 やじるしの氷にのると、<wbr>その向きに曲がるよ<span class="cks">${A.turn('^')}${A.turn('>')}</span>`; // P43 第9章の81面（企画係の文、デザイン v26）
+const WARP_TIP = () => `同じ色のあなはつながってるよ。<wbr>入ると反対から出てくるよ<span class="cks">${A.warp('o')}${A.warp('o')}</span>`; // P50 第10章の91面（企画係の文、デザイン v35）
 const KID8_TIP = ['🐧 こどももひびをふむよ。親子で通ると1回で穴に！', '🕳 こどもが穴に落ちたら元の場所にもどるよ']; // P37 第8章の71・72面（企画係で確定）
 const KID_TIP = 'こどもは親のうしろについてくるよ。ほかのペンギンにとって、こどもはカベになるよ。';
 function kidTap(k) {
@@ -1363,7 +1366,7 @@ async function go(id, dir, auto) {
   const [dr, dc] = E.DIRS[dir];
   if (!r) {
     Snd.play('nope'); kidBlocks(id, dir); face(e, 'bump');
-    if (E.LOOPS > loops0) grid.querySelectorAll('.cell.turn').forEach(c => { c.classList.remove('loop'); void c.offsetWidth; c.classList.add('loop'); setTimeout(() => c.classList.remove('loop'), 450); }); // P43 ぐるぐる回る手: 矢印をぷるっ
+    if (E.LOOPS > loops0) grid.querySelectorAll('.cell.turn,.cell.warp').forEach(c => { c.classList.remove('loop'); void c.offsetWidth; c.classList.add('loop'); setTimeout(() => c.classList.remove('loop'), 450); }); // P43 ぐるぐる回る手: 矢印をぷるっ
     e.animate([{ transform: 'none' }, { transform: `translate(${dc * 6}px,${dr * 6}px)` }, { transform: 'none' }], { duration: 160 });
     return;
   }
@@ -1372,7 +1375,7 @@ async function go(id, dir, auto) {
   const pts = [pos(p0.r, p0.j), ...r.cells.map(c => pos(...c))];
   Snd.play('slide', r.cells.length + (r.fall ? 1 : 0));
   for (const [fr, fj] of r.fish || []) { const k = r.cells.findIndex(c => c[0] === fr && c[1] === fj); setTimeout(() => { gotFish(fr, fj); hud(); }, sp(70 * (k + 1))); }
-  r.cells.forEach(([cr, cj], k) => { if (E.TILES[before.t[cr][cj]]?.arrow) setTimeout(() => { const c = cellEl(cr, cj); c.classList.remove('hit'); void c.offsetWidth; c.classList.add('hit'); }, sp(70 * (k + 1))); }); // P43 曲がった矢印をぽんと
+  r.cells.forEach(([cr, cj], k) => { if (E.TILES[before.t[cr][cj]]?.arrow || E.TILES[before.t[cr][cj]]?.warp) setTimeout(() => { const c = cellEl(cr, cj); c.classList.remove('hit'); void c.offsetWidth; c.classList.add('hit'); }, sp(70 * (k + 1))); }); // P43 曲がった矢印をぽんと
 
   if (r.fall) {
     hud(); // 手数は落ちた瞬間に増やして見せる（戻すがすぐ押せるので）
@@ -1623,7 +1626,7 @@ async function end() {
   }
 }
 // ---------- P47 章の終わりに次の章の予告（デザイン v28）----------
-const NEXT_ART = { 2: () => A.penguin('b'), 3: () => A.penguin('g'), 4: () => A.crack(1), 5: () => A.fish(), 6: () => A.penguin('r'), 7: () => A.crack(2), 8: () => A.crack(1), 9: () => A.turn('>') };
+const NEXT_ART = { 2: () => A.penguin('b'), 3: () => A.penguin('g'), 4: () => A.crack(1), 5: () => A.fish(), 6: () => A.penguin('r'), 7: () => A.crack(2), 8: () => A.crack(1), 9: () => A.turn('>'), 10: () => A.warp('o') };
 function drawNextCh(c) {
   $('over').querySelector('.nextch')?.remove();
   if (!c) return;
@@ -1736,6 +1739,7 @@ const ZK = [
   { k: 'fish', name: 'さかな', text: '上をすべると取れるよ。ぜんぶ取るとコンプリート！', pic: () => `<div class="cell fish">${A.fish()}</div>`, has: st => st.map.some(r => r.includes('f')) },
   { k: 'kid', name: 'こども', text: '親の|うしろに|ついてくるよ。ほかのペンギンには|カベになるよ', pic: () => `<div class="cell"><span class="kid">${A.penguin('r')}</span></div>`, has: st => st.map.some(r => /[1-4]/.test(r)) },
   { k: 'turn', name: 'やじるしの氷', text: 'のると、その向きに曲がるよ', pic: () => `<div class="cell turn" data-dir=">">${A.turn('>')}</div>`, has: st => st.map.some(r => /[\^v<>]/.test(r)) },
+  { k: 'warp', name: 'ワープのあな', text: '同じ色のあなはつながってるよ。入ると反対から出てくるよ', pic: () => `<div class="cell warp" data-w="o">${A.warp('o')}</div>`, has: st => st.map.some(r => /[opq]/.test(r)) },
   { k: 'snow', name: 'ゆきのけっしょう', text: 'のると止まるよ', pic: () => `<div class="cell flake">${A.snow()}</div>`, has: st => st.map.some(r => r.includes('*')), ev: true },
 ];
 function zkMet(z) {

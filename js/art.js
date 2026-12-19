@@ -403,3 +403,35 @@ export const FACES = `
     <ellipse cx="50" cy="47" rx="5" ry="5.5" fill="#ffa21c"/><ellipse cx="50" cy="48" rx="2.6" ry="3" fill="#7a3d00"/>
     <path d="M77 14 C80 20 83 23 83 26 A6 6 0 0 1 71 26 C71 23 74 20 77 14Z" fill="#9fdcf7"/><ellipse cx="75" cy="25" rx="1.5" ry="2.4" fill="#fff"/>
   </g>`;
+
+// ==== デザイン係 v35 P50 第10章「ワープのあな」: js/art.js の末尾に追記 ====
+// ワープのあな（マップ文字 o p q。同じ文字2つで1組）。色ルール4色・UIの緑/赤・ミントは使わない。
+// 色だけで見分けなくてよいように、ふちの角に白い粒を 1つ(o)・2つ(p)・3つ(q)。粒と色のふちは角にあるので、ペンギンが上に乗っても見える。
+export const WARP_COL = {
+  o: ['#8a4fe0', '#4b2396', 'むらさき'],
+  p: ['#9ccf24', '#557f0a', 'きみどり'],
+  q: ['#a0683a', '#5a3417', 'ちゃいろ'],
+};
+const WARP_DOT = { o: [[17, 17]], p: [[17, 17], [83, 83]], q: [[17, 17], [83, 17], [83, 83]] };
+export const warp = k => { const [c, d] = WARP_COL[k] || WARP_COL.o; return `<svg class="wrp" viewBox="0 0 100 100">
+  <rect x="6" y="6" width="88" height="88" rx="18" fill="${c}"/>
+  <rect x="14" y="14" width="72" height="72" rx="13" fill="#eaf6ff" opacity=".35"/>
+  <ellipse cx="50" cy="52" rx="31" ry="27" fill="${d}"/>
+  <path d="M50 30 C70 30 78 46 70 58 C63 68 46 66 44 56 C42 48 52 44 57 50" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round"/>
+  <path d="M28 46 C30 36 38 30 46 28" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+  ${WARP_DOT[k].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#fff"/>`).join('')}
+ </svg>`; };
+
+// 常設品「うちゅうヘルメット」（第10章）: すきとおった丸い玉＋ぎんの首わ＋むらさきのアンテナ。
+Object.assign(WEAR_SVG, {
+  helmet: `<g class="wear">
+    <circle cx="50" cy="36" r="33" fill="#dff3ff" opacity=".3"/>
+    <circle cx="50" cy="36" r="33" fill="none" stroke="#c9d3e0" stroke-width="3.5"/>
+    <path d="M26 24 C30 14 40 8 50 7" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" opacity=".9"/>
+    <path d="M20 58 Q50 72 80 58 L80 66 Q50 80 20 66Z" fill="#c9d3e0"/>
+    <path d="M50 70 Q66 69 80 58 L80 66 Q66 76 50 77Z" fill="#9aa8bb"/>
+    <path d="M50 3 V-6" stroke="#9aa8bb" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="50" cy="-8" r="5" fill="#8a4fe0"/>
+  </g>`,
+});
+WEAR_VB.helmet = '12 -16 76 96';
