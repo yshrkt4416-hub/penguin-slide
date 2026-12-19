@@ -109,6 +109,20 @@ jobs:
           path: test-results/widths/
           retention-days: 14
 
+  titlefit:
+    name: タイトルはスマホ1画面（スクロール禁止）
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: 5サイズ × 状態でタイトルの scrollHeight が画面をこえない
+        run: node tests/titlefit.mjs
+
   speed:
     name: 起動の速さ（sw.js）
     runs-on: ubuntu-latest
