@@ -1586,3 +1586,8 @@ body.bigmark .cell .home .mkg{translate:0 -4px}
 /* 小さい画面でクリア画面の中身がたくさんのとき: カードの中だけスクロールして、下のボタンまで届くように（紙吹雪は .over 側なので影響なし） */
 #over .card{max-height:100%;overflow-y:auto;overscroll-behavior:contain}
 @media (max-height:700px){#over{padding-top:8px;padding-bottom:8px}}
+/* P63 きょうのコースの結果「きのう n面 → きょう m面」「さいこう k面」 */
+.ecmp{display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:800;color:#3a6aa3;margin:0 0 14px!important;font-size:14px}
+.ecmp b{color:#0b2d5c}
+.ecmp span+span{font-size:12.5px;color:#7e9fc0}
+.ecmp[hidden]{display:none}
