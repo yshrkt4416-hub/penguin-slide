@@ -412,14 +412,18 @@ function endlessTip(st) {
   return c ? `📅 きょうのコース：みんな同じ面だよ${b ? `・${w} ${b}面` : ''}` : `どこまでつづけられるかな？${b ? `${w} ${b}面` : ''}`;
 }
 // エンドレスの終わり: 結果画面を1回だけ
-function endlessOver() {
-  if (!run || run.over) return;
+// エンドレスの記録だけ残して終わりにする（結果画面は出さない）。れんしゅう（P58）に移るときもこれを通す
+function endlessSave() {
   run.over = true; queue = []; stopClock();
   const got = CUR.endless - 1, best = got > run.best0, course = run.course;
   if (course) { if (save.course?.d !== course) save.course = { d: course, best: 0 }; if (got > save.course.best) save.course.best = got; save.courseMax = Math.max(save.courseMax || 0, got); persist(); }
   else if (got > (save.endless.best || 0)) { save.endless.best = got; persist(); }
-  const top = course ? save.course.best : save.endless.best;
   setTimeout(checkBadges, 900);
+  return { got, best, course, top: course ? save.course.best : save.endless.best };
+}
+function endlessOver() {
+  if (!run || run.over) return;
+  const { got, best, course, top } = endlessSave();
   const o = $('over');
   o.classList.remove('all'); o.classList.add('endless');
   o.querySelectorAll('.conf').forEach(c => c.remove());
@@ -1827,8 +1831,9 @@ let prFrom = 'select';
 $('zgrid').onclick = e => {
   const b = e.target.closest('.zkpr'); if (!b) return;
   const i = prIdx(ZK[+b.dataset.k]); if (i < 0) return;
-  prFrom = zkFrom === 'game' ? (STAGES.length === 1 || CUR?.daily || CUR?.ev || CUR?.practice ? 'title' : 'select') : zkFrom; // ゲームの途中から来たときは、その面は終わりにする
-  if (zkFrom === 'game' && CUR?.endless && run) run.over = true;
+  if (zkFrom === 'game' && !CUR?.practice) prFrom = STAGES.length === 1 || CUR?.daily || CUR?.ev ? 'title' : 'select'; // ゲームの途中から来たときは、その面は終わりにする
+  else if (zkFrom !== 'game') prFrom = zkFrom; // れんしゅう中にずかんから別のれんしゅうへ行ったときは、最初の戻り先のまま
+  if (zkFrom === 'game' && CUR?.endless && run && !run.over) endlessSave(); // エンドレス・きょうのコースの記録を残してから
   Snd.play('tap');
   start(-1, { ...STAGES[i], id: 'practice', practice: true, ch: chapOf(i), pi: i });
 };
