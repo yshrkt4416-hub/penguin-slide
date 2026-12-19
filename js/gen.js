@@ -49,7 +49,7 @@ export function usesGimmick(st, path) {
 // 動きは engine.slide と同じ: 矢印に乗ると曲がる（同じ矢印に2回＝その手は無し）、ワープは出口にペンギンがいれば岩と同じ、
 // 同じ穴に同じ向きで2回＝その手は無し、出発マスが穴でもワープしない。落ちる手は何か割れたときだけ数える。
 const LEVEL = { x: 0, z: 1, _: 2 };
-export function fastSolveExt(s0, cap = 400000) {
+export function fastSolveExt(s0, cap = 400000, loopCheck = false) { // loopCheck=true: 行ける状態をぜんぶ回ってループ手があれば false、なければ true
   const { R, C, t, sea } = s0, N = s0.pens.length, ids = s0.pens.map(p => p.id);
   if (s0.pens.some(p => p.kid) || N > 4 || R * C > 256 || Object.keys(s0.extra || {}).length) return undefined;
   const flat = t.flat();
@@ -72,9 +72,10 @@ export function fastSolveExt(s0, cap = 400000) {
     const nx = [];
     for (const a of fr) {
       const ka = enc(a);
-      if (done(a)) { const out = []; for (let k = ka; seen.get(k) !== -1; k = seen.get(k)) out.unshift(mv.get(k)); return out; }
+      if (!loopCheck && done(a)) { const out = []; for (let k = ka; seen.get(k) !== -1; k = seen.get(k)) out.unshift(mv.get(k)); return out; }
       for (let i = 0; i < N; i++) {
         if (nest[a[i]] === col[i]) continue;
+        if (loopCheck && done(a)) continue;
         for (const [dir, [d0r, d0c]] of dirs) {
           let r = Math.floor(a[i] / C), j = a[i] % C, dr = d0r, dc = d0c, fall = false, loop = false;
           const path = []; const seenA = new Set(), seenW = new Set();
@@ -87,14 +88,14 @@ export function fastSolveExt(s0, cap = 400000) {
             if (k !== undefined && a[N + k] === 2) { fall = true; break; }
             if (wp[q] >= 0) {
               const w = wp[q]; if (occupied(a, w)) break;
-              const wk = q * 4 + (dr + 1) * 2 + (dc + 1) / 2; if (seenW.has(wk)) { loop = true; break; } seenW.add(wk);
+              const wk = q * 9 + (dr + 1) * 3 + (dc + 1); if (seenW.has(wk)) { loop = true; break; } seenW.add(wk);
               path.push(q); r = Math.floor(w / C); j = w % C; path.push(w); continue;
             }
             r = nr; j = nj; path.push(q);
             if (nest[q] === col[i] || stopAt[q]) break;
             if (arrow[q]) { if (seenA.has(q)) { loop = true; break; } seenA.add(q); [dr, dc] = arrow[q]; }
           }
-          if (loop) continue;
+          if (loop) { if (loopCheck) return false; continue; }
           let b;
           if (fall) {
             if (!path.some(q => crackAt.has(q) && a[N + crackAt.get(q)] < 2)) continue;
@@ -113,8 +114,9 @@ export function fastSolveExt(s0, cap = 400000) {
     }
     fr = nx;
   }
-  return null;
+  return loopCheck ? true : null;
 }
+// 速いBFSのループ検査（状態が cap を超えたら null）
 const solveAny = (s, cap) => { const f = fastSolveExt(s, cap); return f === undefined ? solveState(s, cap) : f; };
 
 // 1つ候補を作る。条件に合わなければ null。
