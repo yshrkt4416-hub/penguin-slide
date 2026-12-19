@@ -1488,3 +1488,7 @@ button.evb[data-ev="valentine"] .xp{background:rgba(255,255,255,.2)}
 button.evb[data-ev="valentine"] small{background:#f3d6b0;color:#5a2f19;box-shadow:0 2px 0 #b98a5a}
 @media (max-width:374px){button.evb{min-width:0;width:100%;padding:8px 12px 8px 8px;gap:6px}button.evb b{font-size:15px}}
 button.evb[hidden]{display:none}
+
+/* タイトルが縦に収まらないときの「下にまだある」合図（テスト係 #49 の指摘） */
+#title.more::after{content:"▼ まだあるよ";position:sticky;bottom:6px;align-self:center;flex:none;margin-top:-26px;font-size:12px;font-weight:800;color:#fff;background:rgba(10,30,70,.55);border-radius:999px;padding:3px 12px;pointer-events:none;z-index:3}
+.toast b{display:block;text-wrap:balance;word-break:normal;overflow-wrap:normal}
