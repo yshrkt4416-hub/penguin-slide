@@ -55,17 +55,26 @@ export function deadRate(st, cap = 20000) {
   return 100 * (states.length - good.reduce((a, b) => a + b, 0)) / states.length;
 }
 
-export function dailyStage(ymd) {
-  if (ymd >= CURVE_FROM) return dailyStageCurve(ymd);
+// P53（データ係 p53-p55）: 木=矢印2枚・金=ワープ1組を混ぜる。GIMMICK_FROM より前の日は今のまま（配った盤面を変えない）。
+// unlocked = { arrow: 第9章クリア済み, warp: 第10章クリア済み }。まだの人には今までの盤面を出す。
+export const GIMMICK_FROM = '20261224';
+export function dailyOpts(ymd, unlocked = {}) {
+  const wd = weekday(ymd), o = { ...DAILY_CURVE[wd] };
+  if (ymd >= GIMMICK_FROM && wd === 4 && unlocked.arrow) Object.assign(o, { crack: 0, arrows: 2, R: 6 }); // 木: ひびの代わりに矢印2枚（6×6）
+  if (ymd >= GIMMICK_FROM && wd === 5 && unlocked.warp) Object.assign(o, { warps: 1 });             // 金: ワープ1組
+  return o;
+}
+export function dailyStage(ymd, unlocked = {}) {
+  if (ymd >= CURVE_FROM) return dailyStageCurve(ymd, unlocked);
   return dailyStageOld(ymd);
 }
-function dailyStageCurve(ymd) {
-  const o = DAILY_CURVE[weekday(ymd)];
+function dailyStageCurve(ymd, unlocked) {
+  const o = dailyOpts(ymd, unlocked);
   const r = rng(+ymd * 31 + 7);
   const sea = r() < o.sea;
   let seed = Math.floor(r() * 1e9), st = null;
   for (;;) {
-    st = generate(seed++, { R: o.R, C: o.C, pens: o.pens, min: o.min, max: o.max, sea, crack: o.crack }, 3000, true);
+    st = generate(seed++, { R: o.R, C: o.C, pens: o.pens, min: o.min, max: o.max, sea, crack: o.crack, arrows: o.arrows || 0, warps: o.warps || 0 }, 3000, true);
     if (!st) continue;
     if (!sea) break; // 海でない面は行き止まりが低いので見ない
     const d = deadRate({ map: st.map, edge: 'sea' });

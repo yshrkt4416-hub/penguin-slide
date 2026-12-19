@@ -3,7 +3,7 @@ import { solveState } from './engine.js';
 import { dailyStage, endlessStage } from './daily.js';
 onmessage = e => {
   const { n, kind } = e.data;
-  if (kind === 'daily') postMessage({ n, stage: dailyStage(e.data.ymd) });
+  if (kind === 'daily') postMessage({ n, stage: dailyStage(e.data.ymd, e.data.unlocked) });
   else if (kind === 'endless') postMessage({ n, stage: endlessStage(e.data.k, e.data.seed) });
   else postMessage({ n, path: solveState(e.data.s) });
 };

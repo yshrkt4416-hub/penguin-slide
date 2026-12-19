@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.46.1';
+const VERSION = '0.47.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -164,11 +164,16 @@ function streakBrokeNotice() {
 }
 const dailyCache = {};
 // 日付を受け取って盤面を作る（重いので Worker で。?daily=YYYYMMDD のシェアURLからも使う）
+// P53: 第9章（矢印）・第10章（ワープ）をクリアした人だけ、木・金のデイリーにその仕掛けが混ざる（章の10面ぜんぶに★）
+const chapClear = c => { const ch = STAGES.slice((c - 1) * 10, c * 10); return ch.length === 10 && ch.every(st => starsOf(st)); };
+const dailyUnlocked = () => ({ arrow: chapClear(9), warp: chapClear(10) });
+const dailyKey = ymd => { const u = dailyUnlocked(); return ymd + (u.arrow ? 'a' : '') + (u.warp ? 'w' : ''); };
 function dailyOf(ymd) {
-  if (dailyCache[ymd]) return Promise.resolve(dailyCache[ymd]);
-  const p = worker ? new Promise(ok => { const n = ++wn; waiting.set(n, ok); worker.postMessage({ n, kind: 'daily', ymd }); }).then(st => st || D.dailyStage(ymd))
-    : Promise.resolve(D.dailyStage(ymd));
-  return p.then(st => (dailyCache[ymd] = st));
+  const u = dailyUnlocked(), key = dailyKey(ymd);
+  if (dailyCache[key]) return Promise.resolve(dailyCache[key]);
+  const p = worker ? new Promise(ok => { const n = ++wn; waiting.set(n, ok); worker.postMessage({ n, kind: 'daily', ymd, unlocked: u }); }).then(st => st || D.dailyStage(ymd, u))
+    : Promise.resolve(D.dailyStage(ymd, u));
+  return p.then(st => (dailyCache[key] = st));
 }
 async function startDaily(ymd = D.jstDate()) {
   const b = $('daily'); b.disabled = true; b.classList.add('wait');
@@ -188,7 +193,7 @@ function drawCal() {
     const n = save.daily[d]?.stars || 0, lv = D.level(d);
     return `<li><button type="button" class="cd${n ? ' done' : ''}${d === t ? ' today' : ''}${d === calSel ? ' sel' : ''}" data-d="${d}"${d === t ? ' aria-current="date"' : ''} aria-label="${D.label(d)} ${D.LEVEL_NAME[lv]}${n ? ' クリアずみ' : ''}"><small>${d === t ? 'きょう' : D.WEEK[D.weekday(d)]}</small><i class="lv l${lv}"></i>${n ? `<b>★${n}</b>` : '<b class="go">▶</b>'}<em>${+d.slice(6, 8)}</em></button></li>`;
   }).join('');
-  const d = calSel, n = save.daily[d]?.stars || 0, lv = D.level(d), today = d === t, st = dailyCache[d];
+  const d = calSel, n = save.daily[d]?.stars || 0, lv = D.level(d), today = d === t, st = dailyCache[dailyKey(d)];
   $('calDay').innerHTML = `<b>${D.label(d)}（${D.WEEK[D.weekday(d)]}）</b><span class="lvt l${lv}">${D.LEVEL_NAME[lv]}</span><small>最短 ${st ? st.opt : '…'}手</small>`;
   $('calNote').textContent = today ? (n ? 'きょうはクリアずみ！ あしたもまってるよ' : 'クリアで🔥がつながるよ') : n ? 'クリアずみ・もう一度あそべるよ' : 'コイン+5・🔥はふえないよ';
   $('calPlay').textContent = n ? 'もう一度' : 'あそぶ';
