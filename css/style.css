@@ -1570,3 +1570,7 @@ body.bigmark .cell .home .mkg{translate:0 -4px}
 #setSheet .srows .mk.sm{width:1.05em;height:1.05em;vertical-align:-.12em;margin-right:.1em}
 /* P58 ずかんの「れんしゅう」ボタン（カードの下にそろえる） */
 .zk .zkpr{margin-top:auto;font-size:12px;padding:6px 12px;min-height:32px}
+/* P60 さっき遊んだ面: 紺の枠を3回ふわっと明るくしたあと、枠は残す（ペンギンの4色は使わない。デザイン係） */
+.stages button.last{outline:4px solid #0b2d5c;outline-offset:-4px;animation:lastGlow 1s ease-in-out 3} /* 内がわに描く（一覧のふちで切れないように） */
+@keyframes lastGlow{0%,100%{outline-color:#0b2d5c}50%{outline-color:#fff}}
+@media (prefers-reduced-motion:reduce){.stages button.last{animation:none}}
