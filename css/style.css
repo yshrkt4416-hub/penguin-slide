@@ -1591,3 +1591,32 @@ body.bigmark .cell .home .mkg{translate:0 -4px}
 .ecmp b{color:#0b2d5c}
 .ecmp span+span{font-size:12.5px;color:#7e9fc0}
 .ecmp[hidden]{display:none}
+/* ==== デザイン係 v40 P65 タイトルはスマホ1画面（スクロール禁止）: css/style.css の最後に追記（ほかの #title の調整より後ろ） ==== */
+/* 1) 高さに合わせてなめらかに縮む（dvh）。ボタンの大きさは変えない。 */
+#title{gap:0;padding-top:calc(var(--st) + 54px);padding-bottom:calc(var(--sb) + 10px)}
+#title .logo{font-size:clamp(32px,min(15vw,8.6dvh),72px)}
+#title .hero{margin:clamp(4px,1.2dvh,12px) 0 clamp(2px,.6dvh,6px)}
+#title .hero>div{width:clamp(36px,8dvh,66px);height:clamp(36px,8dvh,66px)}
+#title .tag{margin:0 0 clamp(6px,1.8dvh,18px)}
+#title :is(.nband,.tprog,.tgoal){margin-top:0;margin-bottom:clamp(4px,1.1dvh,10px)}
+#title .menu{gap:clamp(7px,1.5dvh,14px);margin-bottom:0}
+#title .links{margin-top:clamp(8px,1.8dvh,16px)}
+#title .ver{position:static;margin-top:clamp(4px,1dvh,8px)}
+/* 2) それでもあふれるときは JS（fitTitle）が上から順に段を足す。はみ出しを隠すのではなく、中身を詰める。 */
+#title.fit1 .ver{display:none}
+#title.fit2 .tag{display:none}
+#title.fit3 .logo{font-size:28px;line-height:.95}
+#title.fit3 .hero{margin:4px 0 2px}#title.fit3 .hero>div{width:34px;height:34px}
+#title.fit4 .nband{display:none}            /* おしらせは🔔の●で残る */
+#title.fit5 :is(.tprog,.tgoal){display:none}
+#title.fit7 .hero{display:none}            /* 460px くらいの低い画面だけ。ふつうのスマホでは出ない */
+#title.fit6 .menu{gap:6px}#title.fit6 .links{margin-top:6px}#title.fit6 button.big.go{padding-top:6px;padding-bottom:8px}
+/* 3) 「▼ まだあるよ」（#title.more）はスクロール前提の表示なので消す。app.js で .more を付ける処理も外す。 */
+#title.more::after{content:none}
+#title.fit4 .soff{display:none}            /* エンジニア係: 🔥がとぎれた声かけも、おしらせ帯と同じ段で省く */
+/* エンジニア係 P65 追補: 360×460（LINE内の低いAndroid）・文字1.3倍でもあふれないように、さらに2段 */
+#title.fit8 .logo br{display:none}#title.fit8 .logo{white-space:nowrap;font-size:min(24px,6.6vw)!important}
+#title.fit8 :is(.xmasb,.nyb,.evb,.recapb){padding-top:4px;padding-bottom:4px}
+#title.fit8 .menu2 .sub small{display:none}#title.fit8 .menu2 .sub b{display:inline-block;white-space:nowrap;font-size:min(.9em,3.6vw);letter-spacing:-.04em}
+#title.fit9 .menu{gap:4px}#title.fit9 .links{margin-top:2px}#title.fit9 .logo{font-size:min(20px,5.6vw)!important}
+#title.fit9 button.big.go{padding-top:3px;padding-bottom:5px}

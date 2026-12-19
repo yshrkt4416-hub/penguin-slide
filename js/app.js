@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.55.1';
+const VERSION = '0.56.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -114,9 +114,20 @@ $('ctabs').onclick = e => { const b = e.target.closest('button'); if (!b || b.di
 // タイトル: 未クリアの面があれば「つづきから STAGE n」で1タップでゲームへ。はじめての人は「あそぶ」で1面へ。
 const nextStage = () => STAGES.findIndex((st, i) => !starsOf(st) && unlocked(i));
 // タイトルが縦に収まらないとき（320×568 でボタンが多い日など）、下のふちをうすくして「下にまだある」とわかるようにする
-function titleFade() { const t = $('title'); if (!t || t.hidden) return; t.classList.toggle('more', t.scrollHeight - t.clientHeight - t.scrollTop > 6); }
-addEventListener('resize', () => titleFade());
-$('title')?.addEventListener('scroll', titleFade, { passive: true });
+// P65 タイトルはスマホ1画面に収める（スクロールさせない。加藤さんの禁止事項。デザイン係 v40）。
+// ふだんは CSS の dvh で縮む。それでもあふれたら fit1〜fit7 を1つずつ足して詰める（ボタンは消さない）
+function titleFade() {
+  const t = $('title'); if (!t || t.hidden) return;
+  const steps = ['fit1', 'fit2', 'fit3', 'fit4', 'fit5', 'fit6', 'fit7', 'fit8', 'fit9'];
+  t.classList.remove(...steps);
+  for (const c of steps) { if (t.scrollHeight <= t.clientHeight) break; t.classList.add(c); }
+}
+let fitReq = 0;
+const fitSoon = () => { if (!fitReq) fitReq = requestAnimationFrame(() => { fitReq = 0; titleFade(); }); };
+addEventListener('resize', fitSoon);
+// 中身が変わったら（おしらせ帯・イベント枠・声かけなど）測りなおす。クラスの変化は見ないので、詰める処理とループしない
+if ($('title')) new MutationObserver(fitSoon).observe($('title'), { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+document.fonts?.ready.then(fitSoon);
 function drawTitle() {
   if (!STAGES.length) return;
   const n = nextStage(), played = STAGES.some(st => starsOf(st));
