@@ -13,7 +13,7 @@ const argv = process.argv.slice(2);
 const arg = (n, d) => { const i = argv.indexOf(n); return i < 0 ? d : argv[i + 1]; };
 const repo = resolve(arg('--repo', process.env.PENGUIN_REPO || '.'));
 const P = { days: +arg('--days', 28), perDay: +arg('--stages-per-day', 3), star3: +arg('--star3', 0.5), fish: +arg('--fish', 0.7), fcomp: +arg('--fcomp', 0.3), nohint: +arg('--nohint', 0.6), endless: +arg('--endless', 0) };
-const md = argv.includes('--md');
+const md = argv.includes('--md'), asJson = argv.includes('--json');
 
 const app = readFileSync(resolve(repo, 'js/app.js'), 'utf8');
 const art = readFileSync(resolve(repo, 'js/art.js'), 'utf8');
@@ -48,6 +48,12 @@ const once = [
 const onceSum = once.reduce((a, x) => a + x[1], 0);
 const wearSum = shopWears.reduce((a, w) => a + w.price, 0), homeSum = homes.reduce((a, h) => a + h.price, 0);
 const weekCost = WEEKLY.map(w => w.reduce((a, id) => a + (WPRICE[id.split('@')[0]] || 0), 0));
+
+if (asJson) {
+  const weekAvg = weekCost.reduce((a, b) => a + b, 0) / weekCost.length;
+  console.log(JSON.stringify({ once: onceSum, onceParts: Object.fromEntries(once), wear: wearSum, home: homeSum, permanent: wearSum + homeSum, weekAvg, dailyWeek: dailyCoin * 7, dailyCoin, badges: badges.length, stages: stages.length }));
+  process.exit(0);
+}
 
 // ---- 新規の人のシミュレーション（毎日 デイリー1問 + 本編 perDay 面、1日目から） ----
 // 期待値で回す（乱数なし）。じっせきは条件を満たした日に入る。
