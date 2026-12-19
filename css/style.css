@@ -1492,3 +1492,30 @@ button.evb[hidden]{display:none}
 /* タイトルが縦に収まらないときの「下にまだある」合図（テスト係 #49 の指摘） */
 #title.more::after{content:"▼ まだあるよ";position:sticky;bottom:6px;align-self:center;flex:none;margin-top:-26px;font-size:12px;font-weight:800;color:#fff;background:rgba(10,30,70,.55);border-radius:999px;padding:3px 12px;pointer-events:none;z-index:3}
 .toast b{display:block;text-wrap:balance;word-break:normal;overflow-wrap:normal}
+
+/* ==== デザイン係 v36 P54「★3まだの面へ」/ P55 エンドレスのはじめての帯: css/style.css の末尾に追記 ==== */
+
+/* ---- P54 ステージ選択: ごほうび帯（#wearbar）のすぐ下、面のグリッドの上に1本 ----
+   HTML（index.html の #wearbar の次）:
+   <button type="button" class="s3go" id="s3go" hidden><span class="s3i">★★★</span><b>★3まだの面へ</b><small id="s3n">あと12面</small><i>›</i></button>
+   出す条件: クリア済みで★3未満の面が1つ以上。0なら hidden（全部★3、またはまだ1面もクリアしていない）。
+   押すと: 章の順で「今の位置の次」の★3未満の面を開く（最後まで行ったら先頭へ）。 */
+.s3go{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin-top:10px;padding:4px 10px 4px 6px;
+  background:#fff;color:#0b2d5c;border-radius:16px;box-shadow:0 4px 0 #8cc9ec;text-align:left}
+.s3go[hidden]{display:none}
+.s3go .s3i{flex:none;width:40px;height:32px;border-radius:10px;background:#fff6d6;color:#e0a400;
+  display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;letter-spacing:-1px;line-height:1}
+.s3go b{flex:1;font-size:15px;font-weight:900;white-space:nowrap}
+.s3go small{flex:none;font-size:12px;font-weight:800;color:#3a6aa3;white-space:nowrap}
+.s3go i{flex:none;font-style:normal;font:400 22px/1 "Lilita One";color:#3a6aa3;margin-left:2px}
+.s3go:active{transform:translateY(3px);box-shadow:0 1px 0 #8cc9ec}
+@media (max-width:340px){.s3go b{font-size:14px}.s3go .s3i{width:36px}}
+
+/* ---- P55 エンドレスで矢印・ワープが「はじめて」出た面: #bRule に .first を付けて中身を差しかえる ----
+   文（app.js の endlessTip で、その面に矢印/ワープがあり、save.seen に記録がないときだけ）:
+     矢印: `<b class="fst">はじめて！</b>やじるしの氷にのると、<wbr>その向きに曲がるよ<span class="cks">${A.turn('^')}${A.turn('>')}</span>`
+     ワープ: `<b class="fst">はじめて！</b>同じ色のあなは<wbr>つながってるよ<span class="cks">${A.warp('o')}${A.warp('o')}</span>`
+   両方が同じ面で初めてなら矢印だけ（ワープは次に出た面で）。1つの記録につき1回だけ。絵文字は付けない。 */
+.brule.first{background:#fff6d6;box-shadow:inset 0 0 0 2px #f0d27a}
+.brule .fst{display:inline-block;margin-right:6px;padding:1px 7px 2px;border-radius:999px;background:#0b2d5c;color:#fff;font-size:12px;font-weight:900;vertical-align:1px}
+
