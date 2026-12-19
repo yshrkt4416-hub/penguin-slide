@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.41.0';
+const VERSION = '0.42.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -966,7 +966,14 @@ function place() {
   for (const p of s.pens) {
     const e = els.get(p.id); put(e, pos(p.r, p.j));
     e.classList.toggle('home', p.home); e.classList.toggle('sel', sel === p.id);
+    if (p.home) e.dataset.face = 'home'; else if (e.dataset.face === 'home') delete e.dataset.face; // P49 もどすでおうちから出たら、ふつうの顔に
   }
+}
+// P49 ペンギンの表情（デザイン v32）: ぶつかった・落ちたは0.4秒だけ。おうちに帰ったら付けたまま。
+function face(e, f) {
+  if (!e) return;
+  clearTimeout(e._face); e.dataset.face = f;
+  if (f !== 'home') e._face = setTimeout(() => { if (e.dataset.face === f) { if (e.classList.contains('home')) e.dataset.face = 'home'; else delete e.dataset.face; } }, 400);
 }
 // 割れる氷の見た目（x=ひび, z=割れそう, _=穴）を今の盤面に合わせる（戻すにも対応）
 // 絵の段階 hp: x=2(ひび) z=1(割れそう) _=0(穴)。変わったマスには .hit を付けてぷるっとさせる。
@@ -1355,7 +1362,7 @@ async function go(id, dir, auto) {
   const e = els.get(id);
   const [dr, dc] = E.DIRS[dir];
   if (!r) {
-    Snd.play('nope'); kidBlocks(id, dir);
+    Snd.play('nope'); kidBlocks(id, dir); face(e, 'bump');
     if (E.LOOPS > loops0) grid.querySelectorAll('.cell.turn').forEach(c => { c.classList.remove('loop'); void c.offsetWidth; c.classList.add('loop'); setTimeout(() => c.classList.remove('loop'), 450); }); // P43 ぐるぐる回る手: 矢印をぷるっ
     e.animate([{ transform: 'none' }, { transform: `translate(${dc * 6}px,${dr * 6}px)` }, { transform: 'none' }], { duration: 160 });
     return;
@@ -1375,7 +1382,7 @@ async function go(id, dir, auto) {
     await e.animate([...pts, ...(r.hole ? [] : [off])].map(p => ({ left: p.x + 'px', top: p.y + 'px' })),
       { duration: sp(70 * (r.cells.length + 1) + 90), easing: 'cubic-bezier(.3,.1,.5,1)' }).finished;
     put(e, off);
-    Snd.play('fall'); vib([30, 30, 60]);
+    Snd.play('fall'); vib([30, 30, 60]); face(e, 'fall');
     await e.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(30%) scale(.3)', opacity: 0 }], { duration: sp(320), easing: 'ease-in', fill: 'forwards' }).finished;
     splash(off); pop('ドボン！', off, 'bad');
     await wait(sp(500));
@@ -1394,7 +1401,7 @@ async function go(id, dir, auto) {
     const ke = els.get(r.kid.id), kpts = [pos(...r.kid.from), ...r.kid.path.map(c => pos(...c))], at = kpts[kpts.length - 1];
     kidDone = (async () => {
       await ke.animate(kpts.map(p => ({ left: p.x + 'px', top: p.y + 'px' })), { duration: sp(70 * kpts.length + 160), easing: 'cubic-bezier(.3,.1,.5,1)' }).finished;
-      put(ke, at); Snd.play('fall'); vib([30, 30, 60]);
+      put(ke, at); Snd.play('fall'); vib([30, 30, 60]); face(ke, 'fall');
       await ke.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(30%) scale(.3)', opacity: 0 }], { duration: sp(320), easing: 'ease-in', fill: 'forwards' }).finished;
       splash(at); pop('ドボン！', at, 'bad');
       await wait(sp(400));
@@ -1411,14 +1418,14 @@ async function go(id, dir, auto) {
   put(e, pts[pts.length - 1]);
   if (r.home) {
     const at = pts[pts.length - 1];
-    e.classList.add('home'); cellEl(...r.cells[r.cells.length - 1]).classList.add('done');
+    e.classList.add('home'); face(e, 'home'); cellEl(...r.cells[r.cells.length - 1]).classList.add('done');
     Snd.play('home'); vib(30);
     burst(at, p0.c); pop('おかえり！', at);
     await e.animate([{ transform: 'translateY(0) scale(1)' }, { transform: 'translateY(-28%) scale(1.15)' }, { transform: 'translateY(0) scale(.95,1.05)' }, { transform: 'none' }],
       { duration: sp(420), easing: 'ease-out' }).finished;
     sel = null;
   } else {
-    Snd.play('bump'); vib(10);
+    Snd.play('bump'); vib(10); face(e, 'bump');
     const fc = cellEl(...r.cells[r.cells.length - 1]);
     if (fc.classList.contains('flake')) { fc.classList.remove('stop'); void fc.offsetWidth; fc.classList.add('stop'); }
     await e.animate([{ transform: 'none' }, { transform: `translate(${dc * 5}px,${dr * 5}px) scale(${dc ? .9 : 1.1},${dr ? .9 : 1.1})` }, { transform: 'none' }],

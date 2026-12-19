@@ -30,10 +30,7 @@ export function penguin(c) {
   <path d="M50 10 C77 10 83 40 81 62 C79 84 66 92 50 92 C64 86 70 70 70 56 C70 34 64 18 50 10Z" fill="${DK[c]}"/>
   <path d="M17 56 Q6 66 12 79 Q22 70 24 62Z" fill="${COL[c]}"/><path d="M83 56 Q94 66 88 79 Q78 70 76 62Z" fill="${DK[c]}"/>
   <path d="M50 30 C67 30 71 50 69 66 C67 82 59 88 50 88 C41 88 33 82 31 66 C29 50 33 30 50 30Z" fill="#fff"/>
-  <circle cx="40" cy="34" r="8.5" fill="#fff"/><circle cx="60" cy="34" r="8.5" fill="#fff"/>
-  <circle cx="41.5" cy="35" r="4.8" fill="#0b1638"/><circle cx="61.5" cy="35" r="4.8" fill="#0b1638"/>
-  <circle cx="43" cy="33.4" r="1.7" fill="#fff"/><circle cx="63" cy="33.4" r="1.7" fill="#fff"/>
-  <path d="M43 44 Q50 40 57 44 Q50 52 43 44Z" fill="#ffa21c"/>
+  ${FACES}
   <ellipse cx="31" cy="46" rx="4.5" ry="2.6" fill="#ff8fb3" opacity=".8"/><ellipse cx="69" cy="46" rx="4.5" ry="2.6" fill="#ff8fb3" opacity=".8"/>
   ${mark(c, 50, 68, 22, COL[c])}
   ${wearAny(WEAR.now)}
@@ -379,3 +376,30 @@ export const calIcon = day => `<svg class="cal" viewBox="0 0 40 40" aria-hidden=
   <rect x="11" y="3" width="4" height="8" rx="2" fill="#0b2d5c"/><rect x="25" y="3" width="4" height="8" rx="2" fill="#0b2d5c"/>
   <text x="20" y="31" text-anchor="middle" font-family="Lilita One, sans-serif" font-size="15" fill="#0b2d5c">${Number(day)}</text>
  </svg>`;
+
+// ==== デザイン係 v32 P49 ペンギンの表情: js/art.js の penguin(c) の「目〜くちばし」の4行をこれに置きかえる ====
+// 4つの顔を全部入れておき、CSS（v32-face.css）で1つだけ見せる。差し替えは親の要素に data-face を付けるだけ（SVGを作り直さない）。
+//   ふつう f-n / ぶつかった f-bump（ぎゅっと目をつぶる）/ おうちに帰った f-home（にっこり）/ 落ちた f-fall（あわてる）
+// penguin(c) の中で:  ${FACES}  を、今の <circle cx="40" ...（白目）から <path d="M43 44 ...（くちばし）までの代わりに入れる。
+export const FACES = `
+  <g class="f-n">
+    <circle cx="40" cy="34" r="8.5" fill="#fff"/><circle cx="60" cy="34" r="8.5" fill="#fff"/>
+    <circle cx="41.5" cy="35" r="4.8" fill="#0b1638"/><circle cx="61.5" cy="35" r="4.8" fill="#0b1638"/>
+    <circle cx="43" cy="33.4" r="1.7" fill="#fff"/><circle cx="63" cy="33.4" r="1.7" fill="#fff"/>
+    <path d="M43 44 Q50 40 57 44 Q50 52 43 44Z" fill="#ffa21c"/>
+  </g>
+  <g class="f-bump">
+    <path d="M32 29 L46 34.5 L32 40 L34.5 34.5Z" fill="#0b1638"/><path d="M68 29 L54 34.5 L68 40 L65.5 34.5Z" fill="#0b1638"/>
+    <path d="M43 45 Q50 42 57 45 Q50 49 43 45Z" fill="#ffa21c"/>
+    <path d="M24 22 L29 26 M22 30 L28 31 M76 22 L71 26 M78 30 L72 31" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9"/>
+  </g>
+  <g class="f-home">
+    <path d="M32 36 Q40 25 48 36 Q40 31 32 36Z" fill="#0b1638"/><path d="M52 36 Q60 25 68 36 Q60 31 52 36Z" fill="#0b1638"/>
+    <path d="M42 43 Q50 40 58 43 Q56 53 50 53 Q44 53 42 43Z" fill="#ffa21c"/><path d="M45 46 Q50 51 55 46 Q50 48 45 46Z" fill="#c8203a"/>
+  </g>
+  <g class="f-fall">
+    <circle cx="40" cy="33" r="10" fill="#fff"/><circle cx="60" cy="33" r="10" fill="#fff"/>
+    <circle cx="40" cy="33" r="2.6" fill="#0b1638"/><circle cx="60" cy="33" r="2.6" fill="#0b1638"/>
+    <ellipse cx="50" cy="47" rx="5" ry="5.5" fill="#ffa21c"/><ellipse cx="50" cy="48" rx="2.6" ry="3" fill="#7a3d00"/>
+    <path d="M77 14 C80 20 83 23 83 26 A6 6 0 0 1 71 26 C71 23 74 20 77 14Z" fill="#9fdcf7"/><ellipse cx="75" cy="25" rx="1.5" ry="2.4" fill="#fff"/>
+  </g>`;

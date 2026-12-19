@@ -1418,3 +1418,11 @@ button.recapb[hidden]{display:none}
 button.zkb{min-width:40px;min-height:36px;padding:0 8px;font-size:18px;background:#fff;color:#0b2d5c;box-shadow:0 4px 0 #8cc9ec}
 @media (max-width:374px){.zgrid{gap:8px}.zk{padding:8px 6px 10px}.zkp{width:56px;height:56px}.zk p{font-size:11.5px}}
 .zk p{text-wrap:balance;word-break:keep-all} /* エンジニア係: 1字だけ次の行に落ちないように。語の途中で折れないように（setJa の <wbr> だけで折る。overflow-wrap:anywhere は付けない） */
+
+/* ==== デザイン係 v32 P49 ペンギンの表情: style.css の末尾に追記 ==== */
+/* ふだんは「ふつう」だけ見せる。ペンギンの入れ物（盤の .pg など）に data-face="bump|home|fall" を付けると切りかわる */
+.f-bump,.f-home,.f-fall{display:none}
+[data-face="bump"] .f-n,[data-face="home"] .f-n,[data-face="fall"] .f-n{display:none}
+[data-face="bump"] .f-bump,[data-face="home"] .f-home,[data-face="fall"] .f-fall{display:inline}
+/* 使い方（エンジニア側）: ぶつかった・落ちたは 0.4秒だけ付けて外す。おうちに帰ったら付けたまま。
+   ほっぺ（ピンクのだ円）・マーク・きせかえはそのまま重なる（顔の部品だけ入れかわる） */
