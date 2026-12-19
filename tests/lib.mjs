@@ -36,8 +36,9 @@ export function serve({ revalidate = false, net = null } = {}) {
 // 外部への通信は止める（LIFF SDK など）。LINE の外で開いたときと同じ「LIFFなし」の状態でテストする。
 export async function launch() {
   const browser = await chromium.launch();
-  const open = async (opts = {}) => {
+  const open = async ({ tut = false, ...opts } = {}) => {
     const ctx = await browser.newContext({ ...devices['iPhone 13'], serviceWorkers: 'block', ...opts }); // sw.js は tests/speed.mjs だけで動かす
+    if (!tut) await ctx.addInitScript(() => { window.__noTut = 1; }); // チュートリアルの吹き出しは操作を止めるので、ふだんの検査では出さない（open({ tut: true }) で出す）
     await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
     const page = await ctx.newPage();
     const errors = [];
