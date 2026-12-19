@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.43.0';
+const VERSION = '0.44.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -259,6 +259,9 @@ $('rcShare').onclick = async () => {
 const EVENTS = [
   { key: 'xmas', from: '20261220', to: '20261225', title: 'ペンギンのクリスマス', until: '12/25まで', icon: () => A.snow(), wear: 'antlers', tag: 'XMAS', mark: '🎄', limited: 'クリスマス限定' },
   { key: 'newyear', from: '20261231', to: '20270107', title: 'ペンギンのおしょうがつ', until: '1/7まで', icon: () => A.hinode(), wear: 'mochi', tag: 'おしょうがつ', mark: '🎍', limited: 'おしょうがつ限定' },
+  // P51（デザイン v33）: 入口は汎用の button.evb[data-ev]。アイコン関数が無ければ文字だけ
+  { key: 'setsubun', from: '20270201', to: '20270203', title: 'ペンギンのせつぶん', until: '2/3まで', icon: () => A.masu?.() || '', wear: 'oni', tag: 'せつぶん', mark: '👹', limited: 'せつぶん限定' },
+  { key: 'valentine', from: '20270210', to: '20270214', title: 'ペンギンのバレンタイン', until: '2/14まで', icon: () => A.chocoBar?.() || '', wear: 'choco', tag: 'バレンタイン', mark: '🍫', limited: 'バレンタイン限定' },
 ];
 const EV = Object.fromEntries(EVENTS.map(ev => [ev.key, ev]));
 const evOn = ev => params.get('event') === ev.key || (D.jstDate() >= ev.from && D.jstDate() <= ev.to);
@@ -468,6 +471,8 @@ const WEARS = [
   { id: 'helmet', name: 'うちゅうヘルメット', price: 200 }, // P50 第10章といっしょに（ビジネス係 200コイン）
   { id: 'antlers', name: 'トナカイのつの', need: () => !!save.own.antlers, how: 'クリスマスの5面で', ev: 'xmas' }, // 限定（買えない）
   { id: 'mochi', name: 'おもちぼうし', need: () => !!save.own.mochi, how: 'おしょうがつの5面を1/7までにクリアするともらえるよ', ev: 'newyear' }, // P35 限定（買えない）
+  { id: 'oni', name: 'おにのつの', need: () => !!save.own.oni, how: 'せつぶんの5面を2/3までにクリアするともらえるよ', ev: 'setsubun' }, // P51 遊べばもらえる（買えない）
+  { id: 'choco', name: 'チョコリボン', need: () => !!save.own.choco, how: 'バレンタインの5面を2/14までにクリアするともらえるよ', ev: 'valentine' }, // P51
 ].filter(w => A.hasWear(w.id)); // 絵がまだない着せかえは出さない
 const TICKET_PRICE = 20, TICKET_DAY = 3; // ヒント券1枚 = さかなコイン20、交換は1日3枚まで（JST）
 const tkToday = () => save.tkx?.d === D.jstDate() ? save.tkx.n : 0;
@@ -509,6 +514,8 @@ function toggleWear(id) { save.wear = A.WEAR.now === id ? null : id; save.wearNe
 // band=タイトルの帯に出す短い文（340pxで切れないのは13字くらいまで）、go=行き先（select / shop / イベントの key / なし）。
 // 既読は save.newsRead、帯を×で閉じたものも既読にする。はじめての人（3面クリア前）には出さない。
 const NEWS = [
+  { id: 'n6', date: '20270210', to: '20270214', ev: 'valentine', text: 'ペンギンのバレンタインがはじまったよ！ とくべつな5面は2/14まで', band: 'バレンタインの5面が登場！', go: 'valentine' },
+  { id: 'n5', date: '20270201', to: '20270203', ev: 'setsubun', text: 'ペンギンのせつぶんがはじまったよ！ とくべつな5面は2/3まで', band: 'せつぶんの5面が登場！', go: 'setsubun' },
   { id: 'n4', date: '20261231', to: '20270107', ev: 'newyear', text: 'ペンギンのおしょうがつがはじまったよ！ とくべつな5面は1/7まで', band: 'おしょうがつの5面が登場！', go: 'newyear' },
   { id: 'n2', date: '20261220', to: '20261225', ev: 'xmas', text: 'ペンギンのクリスマスがはじまったよ！ とくべつな5面は12/25まで', band: 'クリスマスのとくべつ面！', go: 'xmas' },
   { id: 'n1', date: '20261219', text: '第7章「ごちゃまぜ」まで、ぜんぶで70面になったよ！', band: '第7章までぜんぶで70面！', go: 'select' },

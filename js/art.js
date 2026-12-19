@@ -435,3 +435,43 @@ Object.assign(WEAR_SVG, {
   </g>`,
 });
 WEAR_VB.helmet = '12 -16 76 96';
+// ==== デザイン係 v33 P51 せつぶん・バレンタイン: js/art.js の末尾に追記 ====
+// 色ルールのため、ハート（ピンクのペンギンのマーク）と4色は使わない。バレンタインは「チョコ」で表す。
+// --- 限定きせかえ「おにのつの」（id: oni）: クリーム色の2本のつの＋茶色のしま、根元に紺の巻き毛 ---
+Object.assign(WEAR_SVG, {
+  oni: `<g class="wear">
+    <path d="M30 20 C27 10 27 2 31 -6 C35 2 38 10 38 17Z" fill="#fff1d6"/>
+    <path d="M31 -6 C35 2 38 10 38 17 L34 18 C35 10 34 3 31 -6Z" fill="#e8d2ad"/>
+    <path d="M28.5 8 L36.5 6.5 M28 14 L37.5 12.5" stroke="#b07a4a" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M70 20 C73 10 73 2 69 -6 C65 2 62 10 62 17Z" fill="#fff1d6"/>
+    <path d="M69 -6 C65 2 62 10 62 17 L66 18 C65 10 66 3 69 -6Z" fill="#e8d2ad"/>
+    <path d="M71.5 8 L63.5 6.5 M72 14 L62.5 12.5" stroke="#b07a4a" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="44" cy="15" r="4.5" fill="#26335e"/><circle cx="50" cy="13" r="5" fill="#26335e"/><circle cx="56" cy="15" r="4.5" fill="#26335e"/>
+  </g>`,
+  // --- 限定きせかえ「チョコリボン」（id: choco）: 頭の横にチョコ色のリボン＋クリームのしま。ハートは使わない ---
+  choco: `<g class="wear">
+    <path d="M66 14 L82 4 C86 2 89 5 88 9 L84 20 C83 24 79 25 76 22Z" fill="#7a4326"/>
+    <path d="M66 14 L52 2 C48 0 45 3 46 7 L52 18 C54 22 58 22 61 20Z" fill="#7a4326"/>
+    <path d="M82 4 C86 2 89 5 88 9 L84 20 C83 24 79 25 76 22 C82 18 85 10 82 4Z" fill="#5a2f19"/>
+    <path d="M73 9 L80 19 M57 7 L53 16" stroke="#f3d6b0" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="66" cy="15" r="5" fill="#5a2f19"/><circle cx="64.5" cy="13.5" r="1.5" fill="#f3d6b0"/>
+  </g>`,
+});
+WEAR_VB.oni = '24 -10 52 34';
+WEAR_VB.choco = '42 -2 50 30';
+
+// --- 入口ボタンの絵 ---
+// せつぶん: 豆の入ったます（木の色＋クリームの豆）。 A.masu()
+export const masu = () => `<svg viewBox="0 0 40 40" aria-hidden="true">
+  <path d="M6 16 H34 L31 35 H9Z" fill="#d9a066"/><path d="M26 16 H34 L31 35 H25Z" fill="#b97f46"/>
+  <rect x="5" y="13" width="30" height="5" rx="2" fill="#e8b47a"/>
+  <g fill="#fff1d6"><circle cx="13" cy="11" r="3.4"/><circle cx="19.5" cy="9" r="3.4"/><circle cx="26" cy="11" r="3.4"/><circle cx="16.5" cy="13" r="3"/><circle cx="23" cy="13" r="3"/></g>
+  <g fill="#ecd3a8"><circle cx="20.5" cy="10" r="1.3"/><circle cx="27" cy="12" r="1.2"/></g>
+ </svg>`;
+// バレンタイン: 板チョコ（かじったあと）。 A.chocoBar()
+export const chocoBar = () => `<svg viewBox="0 0 40 40" aria-hidden="true">
+  <path d="M8 6 H32 V30 C29 30 28 33 29 35 C26 34 24 36 23 34 H8Z" fill="#7a4326"/>
+  <path d="M24 6 H32 V30 C29 30 28 33 29 35 C26 34 24 36 23 34Z" fill="#5a2f19"/>
+  <g fill="#8f5534"><rect x="11" y="9" width="7" height="7" rx="1.5"/><rect x="11" y="19" width="7" height="7" rx="1.5"/><rect x="21" y="9" width="7" height="7" rx="1.5"/></g>
+  <rect x="6" y="20" width="28" height="14" rx="2" fill="#f3d6b0"/><rect x="6" y="24" width="28" height="3" fill="#c8203a"/>
+ </svg>`;
