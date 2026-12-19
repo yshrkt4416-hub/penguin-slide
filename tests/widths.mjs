@@ -15,9 +15,6 @@ const SIZES = [[320, 568], [340, 640], [375, 667], [390, 844], [430, 932]].filte
 const DATES = { plain: '2027-01-12T10:00:00+09:00', xmas: '2026-12-22T10:00:00+09:00', newyear: '2027-01-01T10:00:00+09:00' };
 // 既知の問題: 「幅x高さ/画面ラベル」→ 理由。中身が一致する問題だけ見のがす（ほかの問題が出たら赤）。
 const KNOWN = {
-  '320x568/title-veteran@plain': { re: /#(bdgBtn|aboutBtn).*下に切れる/, why: '320×568 でタイトル下のボタンが画面の下に出る（#48 より前から。状態ボードの未解決）' },
-  '320x568/title-veteran@xmas': { re: /#(bdgBtn|aboutBtn).*下に切れる/, why: '同上' },
-  '320x568/title-veteran@newyear': { re: /#(bdgBtn|aboutBtn).*下に切れる/, why: '同上' },
 };
 const OUT = new URL('../test-results/widths/', import.meta.url);
 mkdirSync(OUT, { recursive: true });

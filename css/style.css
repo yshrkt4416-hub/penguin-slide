@@ -1378,3 +1378,9 @@ button.recapb[hidden]{display:none}
   #title .ver{display:none}
 }
 @media (max-height:600px){#title:has(#xmas:not([hidden]),#newyear:not([hidden]),#recap:not([hidden])) :is(.tgoal,.tprog){display:none}}
+/* エンジニア係（第3期）: タイトルが縦に収まらないときの最後の手（テスト係 widths.mjs）
+   低い画面（700px以下）は版表記を出さず、メニュー下の余白を詰める。それでもあふれる組み合わせは、上から順にスクロールできるように。 */
+#title{justify-content:safe center;overflow-y:auto;overscroll-behavior:contain}
+@media (max-height:700px){#title .ver{display:none}#title .menu{margin-bottom:22px}}
+#title button b{text-wrap:balance}
+@media (max-width:339px){#title .menu2 button b{font-size:13px;white-space:nowrap}}
