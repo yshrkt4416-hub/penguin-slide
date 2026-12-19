@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.55.0';
+const VERSION = '0.55.1';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -19,7 +19,11 @@ const VIA_LINK = ['q', 'st', 'daily', 'course'].some(k => params.has(k)); // シ
 
 // ---------- data ----------
 let STAGES = [];
-const SAVE_KEY = 'penguin-slide-save-v1';
+// P66 ?fresh=1: はじめての人と同じ状態で遊ぶ（加藤さんの確認用）。ふだんのセーブには触らず、別のキーを使う。
+// そのタブで最初に開いたときだけ別キーを空にする（リロードや LINE の裏の再読み込みでは消さないので、途中から続く）
+const FRESH = params.get('fresh') === '1';
+const SAVE_KEY = FRESH ? 'penguin-slide-fresh' : 'penguin-slide-save-v1';
+if (FRESH) try { if (!sessionStorage.getItem('penguin-slide-fresh-tab')) { localStorage.removeItem(SAVE_KEY); sessionStorage.setItem('penguin-slide-fresh-tab', '1'); } } catch (e) {}
 let save = { stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 }, tickets: 0, chapAward: {}, first: '', wear: null, lastCh: 1, endless: { best: 0 }, coins: { free: 0, paid: 0 }, fish: {}, fcomp: {}, own: {}, xmas: {}, badges: {}, nohint: {} };
 try { save = { stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 }, tickets: 0, chapAward: {}, first: '', wear: null, lastCh: 1, endless: { best: 0 }, coins: { free: 0, paid: 0 }, fish: {}, fcomp: {}, own: {}, xmas: {}, badges: {}, nohint: {}, ...JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') }; } catch (e) {}
 const SHOW = params.get('show') || ''; // 画面確認用 ?show=…（このときはセーブを書きかえない）
@@ -1918,7 +1922,7 @@ function regSW() {
   if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
 }
 // LIFF の読み込み（LINEのサーバー）を待たずに遊べるようにする。LIFF はシェアとバージョン表示にしか使わない。
-const verText = line => `v${VERSION}${DEV ? ' / DEV' : ''}${line?.ok ? (line.inClient ? ' / LINE' : ' / LIFF') : ''}`;
+const verText = line => `v${VERSION}${DEV ? ' / DEV' : ''}${FRESH ? ' / はじめから' : ''}${line?.ok ? (line.inClient ? ' / LINE' : ' / LIFF') : ''}`;
 $('ver').textContent = verText();
 $('play').disabled = true;
 Line.initLine().then(line => { $('ver').textContent = verText(line); });
