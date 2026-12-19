@@ -1891,7 +1891,7 @@ async function practiceEnd() {
   if (CUR === st) openZukan(prFrom);
 }
 $('setZk').onclick = () => { $('setSheet').hidden = true; openZukan('title'); };
-$('setTut').onclick = () => { save.tut2 = save.tut2?.gift ? { gift: 1 } : {}; persist(); $('setTut').textContent = 'OK！'; setTimeout(() => { $('setTut').textContent = 'もういちど'; }, 1200); }; // P64 チュートリアルをもう一度（券はもう配らない）
+$('setTut').onclick = () => { save.tut2 = save.tut2?.gift ? { gift: 1 } : {}; persist(); $('setTut').textContent = 'OK！'; setTimeout(() => { $('setTut').textContent = '見る'; }, 1200); }; // P64 チュートリアルをもう一度（券はもう配らない）
 
 
 // ---------- P64 段階チュートリアル（1〜10面のコーチマーク。デザイン係 v41）----------
