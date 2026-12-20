@@ -150,6 +150,26 @@ jobs:
           path: test-results/homefit/
           retention-days: 14
 
+  gamefit:
+    name: ゲーム画面 低い画面4つ×全面 ${{ matrix.shard }}/2
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: 360×460 などで下のボタン列が画面の中・駒がマスの真ん中
+        run: node tests/gamefit.mjs
+        env:
+          SHARD: ${{ matrix.shard }}/2
+
   tutorial:
     name: チュートリアル（はじめての人として1〜10面）
     runs-on: ubuntu-latest
