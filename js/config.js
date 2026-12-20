@@ -1,6 +1,6 @@
 // ベータ版（https://yshrkt4416-hub.github.io/penguin-slide/beta/ 、beta ブランチから自動公開）で動いているか。
 // ベータではセーブ・設定を本番と別のキーにしまい、計測は送らない（docs/release.md）。
-export const BETA = /\/beta\//.test(location.pathname);
+export const BETA = typeof location !== 'undefined' && /\/beta\//.test(location.pathname); // node のテストでは location がない
 // 本番と同じ名前のキーを、ベータでは penguin-slide-beta-… に読みかえる（本番のキー名は変えない＝セーブはそのまま）
 export const key = k => BETA ? k.replace(/^penguin-slide-/, 'penguin-slide-beta-') : k;
 
