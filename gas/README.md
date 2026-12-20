@@ -30,5 +30,15 @@
 4. 出てきたURLを `js/config.js` の `METRICS_URL` に入れる。入れるとプライバシーポリシーに集計の説明文が自動で出る
 5. 確認: URLをブラウザで開いて `{"ok":true,"rows":0}`。アプリ側は `?metrics=mock` を付けると、送る内容がコンソールに出る（送らない）
 
-送るもの: ev（launch/start/clear/quit/hint/coin/shop_open/exchange/share/tut）、起動ごとのランダムな sid（保存しない）、初回起動から何日目（day）、その日の初回起動か（first_today）、面の呼び名・手数・秒数・ヒント数など。tut はチュートリアルの吹き出しの名前（step: s1c〜t10）と、そこでとばしたか（skip）。おためし（?fresh=1）の起動には trial: true が付く。
+送るもの: ev（launch/tap/start/clear/quit/hint/coin/shop_open/exchange/share/tut）、起動ごとのランダムな sid（保存しない）、初回起動から何日目（day）、その日の初回起動か（first_today）、面の呼び名・手数・秒数・ヒント数など。tut はチュートリアルの吹き出しの名前（step: s1c〜t10）と、そこでとばしたか（skip）。おためし（?fresh=1）の起動には trial: true が付く。tap はホーム画面で押したボタンの id（item: play / daily / endless / tSet など）。
 送らないもの: LINEのユーザーID・名前、アクセストークン、ページのURL、ニックネーム、自作マップ、シェアの送り先。
+
+## 毎日のまとめと朝のメール（任意）
+
+`Metrics.gs` には、届いた記録を日ごとにまとめる関数が入っている。
+
+1. Apps Script の画面で関数 `summarize` を選んで「実行」→ シート `daily` に1日1行のまとめができる（訪問者数・新しい人・起動回数・翌日/7日後も来た率・クリア数・進み具合の分布・ホームで押されたボタン・やめた面）
+2. 毎朝メールで受け取るなら、関数 `setupDailyReport` を1回だけ「実行」（権限の確認が出たら許可）。毎朝9時（日本時間）に、きのうの数字がこのスクリプトの持ち主のGmailに届く
+3. やめるときは、左の「トリガー」（時計のアイコン）から `sendDailyReport` を消す
+
+人数の数え方: 端末IDは持たない作りなので、「その日の訪問者数」は端末ごとに1日1回だけ付く first_today の数で数える（1日の UU と同じ意味）。週や月をまたいだ UU（同じ人を1人と数える）は出せないので、かわりに「翌日も来た率」「7日後も来た率」で戻ってくる割合を見る。
