@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.64.0';
+const VERSION = '0.65.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -506,7 +506,10 @@ function endlessOver() {
 }
 
 // ---------- 章（10面ごと）と着せかえ ----------
-const CHAPTERS = ['こおりのはら', 'ゆきやま', 'うみのきわ', 'ひびわれこおり', 'さかなのうみ', 'こどもペンギン', 'ごちゃまぜ', 'おやこでつるつる', 'くるくるこおり', 'ワープのあな'];
+const CHAPTERS = ['こおりのはら', 'ゆきやま', 'うみのきわ', 'ひびわれこおり', 'さかなのうみ', 'こどもペンギン', 'ごちゃまぜ', 'おやこでつるつる', 'くるくるこおり', 'ワープのあな',
+  // P79 第11〜30章（データ係の仮の名前。企画係が直してよい）
+  'こおりのみずうみ', 'やじるしのうみ', 'ひびとワープ', 'さかなのすむ海', 'くるくるワープ', 'こおりのめいろ', 'ワープのうみ', 'ひびのやじるし', 'よにんのペンギン', 'ぜんぶのせ',
+  'ふかいうみ', 'やじるしのめいろ', 'ワープとひび', 'さかなとやじるし', 'ふたつのワープ', 'おおきなこおり', 'うずまく海', 'われるやじるし', 'よにんでうみへ', 'さいごのこおり'];
 const chapOf = i => Math.min(CHAPTERS.length, Math.floor(i / 10) + 1);
 const setCh = n => { document.getElementById('app').dataset.ch = n; Snd.style(n); }; // 背景と BGM（P31）は章で変わる
 // P38 計測で使う面の呼び名（マップや名前は送らない）
@@ -545,6 +548,10 @@ const WEARS = [
   { id: 'phones', name: 'ヘッドホン', price: 180 },
   { id: 'crown', name: 'おうかん', price: 200 },
   { id: 'helmet', name: 'うちゅうヘルメット', price: 200 }, // P50 第10章といっしょに（ビジネス係 200コイン）
+  // P79 4章ごと（その章をクリアするとお店に出る）。ビジネス係 各150
+  { id: 'sakana', name: 'さかなのぼうし', price: 150, after: 14 }, { id: 'korikan', name: 'こおりのかんむり', price: 150, after: 18 },
+  { id: 'tanken', name: 'たんけんぼうし', price: 150, after: 22 }, { id: 'aurora', name: 'オーロラのマフラー', price: 150, after: 26 },
+  { id: 'hachimaki', name: 'きんのはちまき', price: 150, after: 30 },
   { id: 'antlers', name: 'トナカイのつの', need: () => !!save.own.antlers, how: 'クリスマスの5面で', ev: 'xmas' }, // 限定（買えない）
   { id: 'mochi', name: 'おもちぼうし', need: () => !!save.own.mochi, how: 'おしょうがつの5面を1/7までにクリアするともらえるよ', ev: 'newyear' }, // P35 限定（買えない）
   { id: 'oni', name: 'おにのつの', need: () => !!save.own.oni, how: 'せつぶんの5面を2/3までにクリアするともらえるよ', ev: 'setsubun' }, // P51 遊べばもらえる（買えない）
@@ -569,7 +576,9 @@ function weekNow(now = Date.now()) { // { n: 0..15, left: 月曜0:00 JST まで�
   return { n: DEV && q ? ((+q - 1) % 16 + 16) % 16 : (k + 1) % 16, left };
 }
 // P24 おうちの見た目（色つきマット・マーク・屋根の色はどれも同じ）
-const HOMES = [{ id: 'kamakura', name: 'かまくら', price: 300 }, { id: 'log', name: 'ログハウス', price: 400 }, { id: 'castle', name: 'おしろ', price: 500 }];
+// P79 第14・18・22・26・30章のあとに1軒ずつ（ビジネス係 各300）
+const HOMES = [{ id: 'kamakura', name: 'かまくら', price: 300 }, { id: 'log', name: 'ログハウス', price: 400 }, { id: 'castle', name: 'おしろ', price: 500 }, { id: 'umi', name: 'うみのいえ', price: 300, after: 14 }, { id: 'koritou', name: 'こおりのとう', price: 300, after: 18 }, { id: 'tent', name: 'テント', price: 300, after: 22 }, { id: 'hoshi', name: 'ほしぞらのいえ', price: 300, after: 26 }, { id: 'toudai', name: 'とうだい', price: 300, after: 30 }];
+const afterOk = w => !w.after || DEV || !!save.own[w.id] || !!STAGES[w.after * 10 - 1] && starsOf(STAGES[w.after * 10 - 1]) > 0; // P79 その章をクリアしたらお店に出る
 const applyHome = () => { A.HOME.now = save.home && save.own[save.home] ? save.home : null; };
 function applyWear() {
   applyHome();
@@ -605,6 +614,7 @@ const NEWS = [
   { id: 'n2', date: '20261220', to: '20261225', ev: 'xmas', text: 'ペンギンのクリスマスがはじまったよ！ とくべつな5面は12/25まで', band: 'クリスマスのとくべつ面！', go: 'xmas' },
   // 章が増えた知らせは30日で消す（to を付ける）
   { id: 'n3r', date: '20261231', to: '20270103', text: '「2026 ことしのペンギン」で1年をふりかえろう！ シェアもできるよ', band: 'ことしのペンギンを見よう', go: 'recap' },
+  { id: 'n8', date: '20261220', to: '20270120', text: '第30章「さいごのこおり」まで、ぜんぶで300面になったよ！4章ごとにお店に新しい着せかえとおうちも出るよ', band: '第30章まで300面に！', go: 'select' },
   { id: 'n7', date: '20261219', to: '20270117', text: '第10章「ワープのあな」まで、ぜんぶで100面になったよ！', band: '第10章まで100面に！', go: 'select' },
 ];
 const newsOpen = () => DEV || mainClear() >= 5; // P64 5面クリアから（きょうの1問と同時）
@@ -856,8 +866,8 @@ function drawShop() {
   const weekly = weekIds.length ? `<div class="weekly"><p class="whead"><b>こんしゅうの品</b><span class="wleft${wk.left <= 1 ? ' last' : ''}">のこり<em>${wk.left}</em>日</span></p><div class="wrow">${weekIds.map(vcard).join('')}</div><p class="wnote">16週ごとにまた並ぶよ</p></div>` : '';
   const pastVars = Object.keys(save.own).filter(k => isVar(k) && save.own[k] && !weekIds.includes(k) && A.hasWear(k)); // 前の週に買った色違い
   $('items').innerHTML = weekly
-    + WEARS.map(w => card(w, penguinWith('b', w.id))).join('') + pastVars.map(vcard).join('')
-    + `<h3 class="shead">おうち</h3>` + HOMES.map(h => card(h, A.homeSample(h.id), 'home')).join('');
+    + WEARS.filter(afterOk).map(w => card(w, penguinWith('b', w.id))).join('') + pastVars.map(vcard).join('')
+    + `<h3 class="shead">おうち</h3>` + HOMES.filter(afterOk).map(h => card(h, A.homeSample(h.id), 'home')).join('');
 }
 $('shop').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
@@ -1653,7 +1663,7 @@ async function end() {
       comp = !s.fish.length;
       if (comp && !save.fcomp[st.id]) { save.fcomp[st.id] = 1; coins += 3; comp = 'new'; }
     }
-    if (n === 3 && starsBefore < 3) coins += 5;
+    if (n === 3 && starsBefore < 3) coins += L >= 100 ? 2 : 5; // P79 101面からの初★3は+2（ビジネス係）
   }
   $('oFcomp').hidden = !comp;
   if (comp) $('oFcomp').innerHTML = `${A.fish()}コンプリート！${comp === 'new' ? `<span>${A.coin()}+3</span>` : ''}`;

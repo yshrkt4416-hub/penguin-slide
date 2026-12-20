@@ -1,7 +1,7 @@
 // CI 2: 通しプレイ。最短手順だけでなく、タップ・動かない手・海や穴に落ちる手・寄り道・戻す・最初からを混ぜて、
 // 指定した範囲の面を本物の画面でスワイプして解く。クリア画面・★・次へ が正しく出るかを見る。
 //   node tests/play.mjs [from=1] [to=最後] [seed=1]
-//   SHARD=2/7 node tests/play.mjs   … 全面を7つに分けた2つ目だけ（CI で並列に走らせる用）
+//   SHARD=2/20 node tests/play.mjs  … 全面を20に分けた2つ目だけ（CI で並列に走らせる用）
 import { serve, launch, rng, step, swipe, moves, overShown, settle } from './lib.mjs';
 
 let [from = 1, toArg, seed = 1] = process.argv.slice(2).map(Number);

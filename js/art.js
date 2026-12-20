@@ -525,3 +525,77 @@ export const candy = () => `<svg viewBox="0 0 40 40" aria-hidden="true">
   <path d="M13 13 L19 29 M20 10.5 L26 27" stroke="#8fa6cf" stroke-width="3" stroke-linecap="round"/>
   <ellipse cx="16" cy="16" rx="3" ry="1.6" fill="#fff" opacity=".9"/>
  </svg>`;
+// ==== デザイン係 v46 P79 4章ごとの着せかえ5つ・おうち5軒: js/art.js の末尾に追記 ====
+// 第14・18・22・26・30章のあとに1つずつ（着せかえ150・おうち300、ビジネス係）。色ルール4色は着せかえに使わない。おうちは今と同じく「その色」を差し色に使う。
+Object.assign(WEAR_SVG, {
+  // 14章のあと「さかなのぼうし」: 頭にのった銀青の魚
+  sakana: `<g class="wear">
+    <path d="M28 20 C34 6 58 4 70 14 L82 6 L80 22 L84 34 L70 26 C58 36 34 34 28 20Z" fill="#8fb8d8"/>
+    <path d="M28 20 C34 30 56 34 70 26 L84 34 L80 22 C72 26 56 28 42 24Z" fill="#5f8fb8"/>
+    <circle cx="38" cy="17" r="3.4" fill="#1d2b4f"/><circle cx="39" cy="16" r="1.1" fill="#fff"/>
+    <path d="M50 12 C54 16 54 22 50 26 M58 12 C62 16 62 22 58 26" stroke="#c9dcec" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  </g>`,
+  // 18章のあと「こおりのかんむり」: すきとおった氷のとげ
+  korikan: `<g class="wear">
+    <path d="M26 24 L30 4 L38 16 L44 -4 L50 14 L56 -4 L62 16 L70 4 L74 24Z" fill="#d6f0ff"/>
+    <path d="M50 14 L56 -4 L62 16 L70 4 L74 24 L50 24Z" fill="#a9d6f2"/>
+    <path d="M26 22 H74 V28 H26Z" fill="#7fbfe6"/>
+    <path d="M33 10 L35 18 M45 4 L47 14" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+  </g>`,
+  // 22章のあと「たんけんぼうし」: カーキのぼうし＋こげ茶の帯
+  tanken: `<g class="wear">
+    <path d="M30 20 C30 4 70 4 70 20Z" fill="#c8b07a"/>
+    <path d="M50 6 C62 7 70 12 70 20 H56 C58 14 56 9 50 6Z" fill="#a8905a"/>
+    <path d="M20 22 Q50 14 80 22 Q50 30 20 22Z" fill="#b39a62"/>
+    <path d="M30 17 H70 V21 H30Z" fill="#6b5a3a"/>
+  </g>`,
+  // 26章のあと「オーロラのマフラー」: むらさき→みどり→ラベンダーのしま（ミントではなく深いみどり）
+  aurora: `<g class="wear">
+    <path d="M20 45 Q50 53 80 45 L81 53 Q50 60 19 53Z" fill="#8a63e8"/>
+    <path d="M28 47.5 Q50 53 72 47.5 L72.5 55.5 Q50 60 27.5 55.5Z" fill="#2a9d8f"/>
+    <path d="M38 49.5 Q50 52.5 62 49.5 L62 57 Q50 59 38 57Z" fill="#b06cf0"/>
+    <path d="M64 52 L75 50 L78 74 L67 76Z" fill="#6a45c8"/><path d="M66 60 L76 58.5 M67 67 L77 65.5" stroke="#2a9d8f" stroke-width="3"/>
+  </g>`,
+  // 30章のあと「きんのはちまき」: 金のはちまき＋うしろになびく2本
+  hachimaki: `<g class="wear">
+    <path d="M22 24 Q50 14 78 24 L78 31 Q50 21 22 31Z" fill="#e8b923"/>
+    <path d="M50 19 Q66 20 78 24 L78 31 Q66 27 50 26Z" fill="#c99a10"/>
+    <path d="M76 26 L92 20 L90 28Z M76 29 L94 32 L88 37Z" fill="#c99a10"/>
+    <path d="M30 24 Q40 20 48 20" stroke="#fff3c4" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </g>`,
+});
+Object.assign(WEAR_VB, { sakana: '22 -2 66 40', korikan: '22 -8 56 40', tanken: '16 0 68 34', aurora: '14 38 72 46', hachimaki: '18 10 80 32' });
+
+Object.assign(HOME_SVG, {
+  // 14章のあと「うみのいえ」: 白い貝がらの家（すじはグレー）、足もとの帯がその色
+  umi: c => `
+  <path d="M16 62 C14 34 32 16 50 16 C68 16 86 34 84 62Z" fill="#f4f1ea"/>
+  <path d="M50 16 L50 62 M36 20 L28 62 M64 20 L72 62 M24 30 L18 62 M76 30 L82 62" stroke="#d8d0c4" stroke-width="3"/>
+  <path d="M16 56 H84 V64 H16Z" fill="${COL[c]}"/><path d="M60 56 H84 V64 H60Z" fill="${DK[c]}"/>
+  <path d="M40 64 C40 50 44 44 50 44 C56 44 60 50 60 64Z" fill="#1d2b4f"/>`,
+  // 18章のあと「こおりのとう」: 水色の塔＋とがった屋根がその色
+  koritou: c => `
+  <path d="M32 30 H68 V64 H32Z" fill="#d6f0ff"/><path d="M54 30 H68 V64 H54Z" fill="#a9d6f2"/>
+  <path d="M28 32 L50 8 L72 32Z" fill="${COL[c]}"/><path d="M50 8 L72 32 H56Z" fill="${DK[c]}"/>
+  <path d="M42 64 C42 52 45 48 50 48 C55 48 58 52 58 64Z" fill="#1d2b4f"/>
+  <rect x="44" y="36" width="12" height="8" rx="3" fill="#fff"/>`,
+  // 22章のあと「テント」: カーキのテントにその色のしま
+  tent: c => `
+  <path d="M14 64 L50 16 L86 64Z" fill="#c8b07a"/><path d="M50 16 L86 64 H62Z" fill="#a8905a"/>
+  <path d="M50 16 L36 64 H44 Z M50 16 L58 64 H66Z" fill="${COL[c]}" opacity=".85"/>
+  <path d="M42 64 L50 40 L58 64Z" fill="#1d2b4f"/>`,
+  // 26章のあと「ほしぞらのいえ」: 紺のドームに白い光の点（星の形は使わない）、足もとがその色
+  hoshi: c => `
+  <path d="M16 64 C16 30 31 16 50 16 C69 16 84 30 84 64Z" fill="#24306e"/>
+  <path d="M50 16 C69 16 84 30 84 64 H66 C72 46 66 26 50 16Z" fill="#1a2350"/>
+  <circle cx="34" cy="34" r="2.4" fill="#fff"/><circle cx="58" cy="26" r="2" fill="#fff"/><circle cx="70" cy="42" r="2.4" fill="#fff"/><circle cx="44" cy="22" r="1.4" fill="#fff"/><circle cx="28" cy="48" r="1.6" fill="#fff"/>
+  <path d="M16 56 H84 V64 H16Z" fill="${COL[c]}"/>
+  <path d="M40 64 C40 50 44 44 50 44 C56 44 60 50 60 64Z" fill="#0b1638"/>`,
+  // 30章のあと「とうだい」: 白と紺のしまの灯台、てっぺんの灯りがその色
+  toudai: c => `
+  <path d="M38 22 H62 L66 64 H34Z" fill="#fff"/>
+  <path d="M37 34 H63 L64 44 H36Z M35 52 H65 L66 60 H34Z" fill="#2b3a7a"/>
+  <path d="M40 10 H60 V22 H40Z" fill="${COL[c]}"/><path d="M36 22 H64 V26 H36Z" fill="#2b3a7a"/>
+  <path d="M44 4 H56 L58 10 H42Z" fill="#2b3a7a"/>
+  <path d="M45 64 C45 56 47 54 50 54 C53 54 55 56 55 64Z" fill="#1d2b4f"/>`,
+});
