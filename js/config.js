@@ -9,7 +9,9 @@ export const key = k => BETA ? k.replace(/^penguin-slide-/, 'penguin-slide-beta-
 // LINEミニアプリは「開発用・審査用・本番用」で LIFF ID が別。本番（main）は LIFF_ID_PROD、ベータは開発用の LIFF ID を使う。
 // 開発用のエンドポイントURLをベータのURLにして、その LIFF ID を LIFF_ID_BETA に入れる（空ならベータはLINEにつながないWebページとして動く）。
 // 2026-12-21 加藤さん: 開発用 2013266013-yl5EuiVg（エンドポイント=ベータ）/ 審査用 2013266015-OGiQYk2w / 本番用 2013266016-vo3VSns1
-const LIFF_ID_PROD = '2013266016-vo3VSns1';
+// 本番用（2013266016-vo3VSns1）の入口のエンドポイントがまだLINEの仮のページ（2026-12-21確認）なので、それが本番URLになるまでは
+// いま一般の人に配っている開発用の入口（エンドポイント=本番URL）の LIFF ID を使う。
+const LIFF_ID_PROD = '2013266013-yl5EuiVg';
 const LIFF_ID_BETA = '2013266013-yl5EuiVg';
 export const LIFF_ID = BETA ? LIFF_ID_BETA : LIFF_ID_PROD;
 
