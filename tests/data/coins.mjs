@@ -21,7 +21,7 @@ const stages = JSON.parse(readFileSync(resolve(repo, 'stages/stages.json'), 'utf
 
 // ---- コードから値を読む ----
 const num = re => { const m = app.match(re); if (!m) throw new Error('app.js から読めない: ' + re); return +m[1]; };
-const wears = [...app.matchAll(/\{ id: '(\w+)', name: '([^']+)', price: (\d+) \}/g)].map(m => ({ id: m[1], name: m[2], price: +m[3] }));
+const wears = [...app.matchAll(/\{ id: '(\w+)', name: '([^']+)', price: (\d+)(?:, after: \d+)? \}/g)].map(m => ({ id: m[1], name: m[2], price: +m[3] }));
 const homes = [...app.match(/const HOMES = \[(.*?)\];/)[1].matchAll(/name: '([^']+)', price: (\d+)/g)].map(m => ({ name: m[1], price: +m[2] }));
 const shopWears = wears.filter(w => !homes.some(h => h.name === w.name));
 const WPRICE = Object.fromEntries([...app.match(/const WPRICE = \{(.*?)\};/)[1].matchAll(/(\w+): (\d+)/g)].map(m => [m[1], +m[2]]));
@@ -29,7 +29,11 @@ const WEEKLY = [...art.match(/export const WEEKLY = \[([\s\S]*?)\];/)[1].matchAl
 const TICKET_PRICE = num(/TICKET_PRICE = (\d+)/), TICKET_DAY = num(/TICKET_DAY = (\d+)/);
 const badges = [...app.matchAll(/\{ id: '(\w+)', name: '([^']+)', how: '([^']+)'.*?coin: (\d+)/g)].map(m => ({ id: m[1], name: m[2], coin: +m[4] }));
 const dailyCoin = num(/earned \+= 1; coins \+= (\d+);/);
-const star3Coin = num(/n === 3 && starsBefore < 3\) coins \+= (\d+)/);
+// P79 初★3: 100面までは star3Coin、101面からは star3Coin2（app.js の「coins += L >= 100 ? a : b」）
+const s3m = app.match(/n === 3 && starsBefore < 3\) coins \+= (?:L >= (\d+) \? (\d+) : )?(\d+)/);
+if (!s3m) throw new Error('app.js から読めない: 初★3のコイン');
+const star3From = s3m[1] ? +s3m[1] : Infinity, star3Coin2 = s3m[1] ? +s3m[2] : +s3m[3], star3Coin = +s3m[3];
+const star3At = i => i >= star3From ? star3Coin2 : star3Coin; // i = 面の番号（0から）
 const fcompCoin = num(/save\.fcomp\[st\.id\] = 1; coins \+= (\d+)/);
 const endlessCoin = num(/if \(st\.endless % 5 === 0\) addCoins\((\d+)[^)]*\)/);
 const fishOf = st => st.map.join('').split('f').length - 1;
@@ -41,7 +45,7 @@ const dailyFishPaid = !/if \(!custom && !daily\) \{\s*if \(s\.fish0\)/.test(app)
 // ---- 収支 ----
 const once = [
   ['じっせき' + badges.length + '種', badges.reduce((a, b) => a + b.coin, 0)],
-  [`初★3（+${star3Coin} × ${stages.length}面）`, star3Coin * stages.length],
+  [star3From < stages.length ? `初★3（+${star3Coin} × ${star3From}面、+${star3Coin2} × ${stages.length - star3From}面）` : `初★3（+${star3Coin} × ${stages.length}面）`, stages.reduce((a, _, i) => a + star3At(i), 0)],
   [`魚（${fishTotal}匹 × 1）`, fishTotal],
   [`魚コンプ（+${fcompCoin} × ${fishStages}面）`, fcompCoin * fishStages],
 ];
@@ -67,7 +71,7 @@ function simulate(buyOrder) {
     streak++; today += dailyCoin;
     for (let k = 0; k < P.perDay && cleared < stages.length; k++) {
       const st = stages[cleared++];
-      today += star3Coin * P.star3; star3 += P.star3;
+      today += star3At(cleared) * P.star3; star3 += P.star3;
       const f = fishOf(st); today += f * P.fish; if (f) { today += fcompCoin * P.fcomp; fcomp += P.fcomp; }
       nohint += P.nohint;
     }
