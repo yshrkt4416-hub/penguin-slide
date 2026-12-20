@@ -1720,4 +1720,4 @@ body.bigmark .pg .mkg,body.bigmark .cell .home .mkg{transform:scale(1.5)}
 #board{--r:#f03d80;--b:#1a66d6;--y:#ffd21f;--g:#ff8533}
 /* おうちのマットは新しい色に合わせた中くらいの色（上の1)を上書き） */
 .cell[data-c=r] .home .pad{fill:#ff9cc0}.cell[data-c=b] .home .pad{fill:#86b2f5}
-.cell[data-c=y] .home .pad{fill:#ffe789}.cell[data-c=g] .home .pad{fill:#ffb98a}
+.cell[data-c=y] .home .pad{fill:#ffe789}.cell[data-c=g] .home .pad{fill:#ff9d5c}
