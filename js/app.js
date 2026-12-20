@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.71.0';
+const VERSION = '0.72.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -2194,10 +2194,19 @@ function regSW() {
   if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
 }
 // LIFF の読み込み（LINEのサーバー）を待たずに遊べるようにする。LIFF はシェアとバージョン表示にしか使わない。
-const verText = line => `v${VERSION}${DEV ? ' / DEV' : ''}${FRESH ? ' / はじめから' : ''}${line?.ok ? (line.inClient ? ' / LINE' : ' / LIFF') : ''}`;
+const verText = line => `v${VERSION}${DEV ? ' / DEV' : ''}${FRESH ? ' / はじめから' : ''}${Mx.isTester() ? ' / テスト端末' : ''}${line?.ok ? (line.inClient ? ' / LINE' : ' / LIFF') : ''}`;
 $('ver').textContent = verText();
 $('play').disabled = true;
-Line.initLine().then(line => { $('ver').textContent = verText(line); });
+let lineInfo;
+Line.initLine().then(line => { lineInfo = line; $('ver').textContent = verText(line); });
+{ // バージョン表示を3秒以内に7回たたくと「テスト端末」の印を付け外し（この端末の記録を集計から外す。加藤さん・家族の試し遊び用）。表示に「/ テスト端末」が出る
+  let n = 0, tm = 0;
+  $('ver').addEventListener('click', () => {
+    clearTimeout(tm); tm = setTimeout(() => { n = 0; }, 3000);
+    if (++n < 7) return;
+    n = 0; Mx.toggleTester(); $('ver').textContent = verText(lineInfo);
+  });
+}
 (async () => {
   try { STAGES = await loadStages(); }
   catch (e) { console.warn('[stages] load failed', e); $('play').textContent = '読み込みに失敗'; return; }
