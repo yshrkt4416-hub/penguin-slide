@@ -6,7 +6,7 @@
 //  - かわりに day（初回起動から何日目）と first_today（その日の初回起動か）を送る。
 //  - 送らない: LINEのユーザーID・名前、アクセストークン、location.href、ニックネーム、自作マップ、シェアの送り先。
 //    → このファイルは URL もセーブデータも読まない。呼び出し側が渡した数値・短いidだけを送る。
-import { METRICS_URL, PUBLIC_BASE } from './config.js';
+import { METRICS_URL, PUBLIC_BASE, BETA, key } from './config.js';
 
 const Q = new URLSearchParams(location.search);
 const MOCK = Q.get('metrics') === 'mock';
@@ -14,11 +14,12 @@ const MOCK = Q.get('metrics') === 'mock';
 const TESTING = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || ['dev', 'show', 'map'].some(k => Q.has(k));
 // 送るのは公開ページ（GitHub Pages。LINEミニアプリもここを開く）から開いたときだけ。プレビューなど別の場所からは送らない。
 const LIVE = (location.origin + location.pathname).startsWith(PUBLIC_BASE);
-const URL_ = MOCK || TESTING || !LIVE ? '' : METRICS_URL;
+// ベータ版（/beta/）からは送らない（本番の集計にベータの試し遊びを混ぜない）
+const URL_ = MOCK || TESTING || !LIVE || BETA ? '' : METRICS_URL;
 
 // テスト端末の印（加藤さん・家族・Claude の試し遊びを集計から外す）。本人が自分の端末で付ける印で、人を見分けるIDではない。
 // ?tester=1 で付け、?tester=0 で外す（ホームのバージョン表示を3秒以内に7回たたいても切り替わる）。
-const TKEY = 'penguin-slide-tester';
+const TKEY = key('penguin-slide-tester');
 const LS = new URLSearchParams((Q.get('liff.state') || '').replace(/^[^?]*\?/, '')); // LINEのURL（miniapp.line.me/ID?tester=1）から開くと liff.state の中に入って届く
 const tq = Q.get('tester') ?? LS.get('tester');
 if (tq === '1') try { localStorage.setItem(TKEY, '1'); } catch {}

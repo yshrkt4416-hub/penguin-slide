@@ -1,6 +1,17 @@
+// ベータ版（https://yshrkt4416-hub.github.io/penguin-slide/beta/ 、beta ブランチから自動公開）で動いているか。
+// ベータではセーブ・設定を本番と別のキーにしまい、計測は送らない（docs/release.md）。
+export const BETA = typeof location !== 'undefined' && /\/beta\//.test(location.pathname); // node のテストでは location がない
+// 本番と同じ名前のキーを、ベータでは penguin-slide-beta-… に読みかえる（本番のキー名は変えない＝セーブはそのまま）
+export const key = k => BETA ? k.replace(/^penguin-slide-/, 'penguin-slide-beta-') : k;
+
 // LINE Developers コンソールで LINEミニアプリチャネルを作ると発行される LIFF ID を入れる。
 // 空のままなら LIFF を読み込まず、ふつうのWebページとして動く（ブラウザでの開発用）。
-export const LIFF_ID = '2013266013-yl5EuiVg';
+// LINEミニアプリは「開発用・審査用・本番用」で LIFF ID が別。本番（main）は LIFF_ID_PROD、ベータは開発用の LIFF ID を使う。
+// 開発用のエンドポイントURLをベータのURLにして、その LIFF ID を LIFF_ID_BETA に入れる（空ならベータはLINEにつながないWebページとして動く）。
+// 2026-12-21 加藤さん: 開発用 2013266013-yl5EuiVg（エンドポイント=ベータ）/ 審査用 2013266015-OGiQYk2w / 本番用 2013266016-vo3VSns1
+const LIFF_ID_PROD = '2013266016-vo3VSns1';
+const LIFF_ID_BETA = '2013266013-yl5EuiVg';
+export const LIFF_ID = BETA ? LIFF_ID_BETA : LIFF_ID_PROD;
 
 // 開発用: URL に ?dev=1 を付けると全ステージ解放、?map=.....|..R..|r.... で任意のマップを試せる。
 

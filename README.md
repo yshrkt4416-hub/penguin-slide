@@ -19,6 +19,10 @@
 | `css/style.css` | 見た目 | ★ |
 | `tools/stages.mjs` | ステージ検査＋最短手数の自動計算 | ステージ追加時に実行 |
 
+## 公開のしかた（ベータ → 本番）
+
+変更はまず `beta` ブランチ（https://yshrkt4416-hub.github.io/penguin-slide/beta/ ）に出して確かめ、よければ `main`（本番）に出す。手順は [docs/release.md](docs/release.md)。
+
 ## 手元で動かす
 
 ```

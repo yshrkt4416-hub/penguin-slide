@@ -1,0 +1,58 @@
+# 公開（GitHub Pages）。main を本番、beta をベータとして1つのサイトにまとめて出す。くわしくは docs/release.md
+#   本番   https://yshrkt4416-hub.github.io/penguin-slide/        ← main
+#   ベータ https://yshrkt4416-hub.github.io/penguin-slide/beta/   ← beta
+# main か beta に入った変更は、そのブランチの test が全部通ってから公開する（落ちたら前の版のまま）。
+# 急ぎで出し直したいときは Actions の「pages」から Run workflow。
+# 使うには、リポジトリの Settings → Pages → Source を「GitHub Actions」にしておく（1回だけ）。
+name: pages
+
+on:
+  workflow_run:
+    workflows: [test]
+    types: [completed]
+    branches: [main, beta]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # test が通ったとき（手動のときはいつでも）。workflow_run は main の上で動くので、github-pages 環境の「main だけ」の制限にもかかる心配がない
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: main（本番）と beta（ベータ）を1つのサイトに組み立てる
+        run: |
+          set -eu
+          git fetch --no-tags origin main
+          mkdir -p _site
+          git archive origin/main | tar -x -C _site
+          if git fetch --no-tags origin beta 2>/dev/null; then
+            mkdir -p _site/beta
+            git archive origin/beta | tar -x -C _site/beta
+            rm -rf _site/beta/.github
+          fi
+          rm -rf _site/.github
+          touch _site/.nojekyll
+          echo "本番 $(grep -o "VERSION = '[^']*'" _site/js/app.js)"
+          [ -d _site/beta ] && echo "ベータ $(grep -o "VERSION = '[^']*'" _site/beta/js/app.js)" || echo "beta ブランチなし"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4

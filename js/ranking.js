@@ -1,9 +1,9 @@
 // クリアタイムの送信と「上位何%・偏差値」の計算。
 // サーバーは差し替えできるように、ここでは「送って結果を受け取る」だけにしている。
 //   サーバーの返事: { ok, rank, total, top, dev }  top=上位何%  dev=偏差値（人数が少ないと null）
-import { RANK_URL } from './config.js';
+import { RANK_URL, key } from './config.js';
 
-const UID_KEY = 'penguin-slide-uid';
+const UID_KEY = key('penguin-slide-uid');
 export function uid() {
   try {
     let u = localStorage.getItem(UID_KEY);
