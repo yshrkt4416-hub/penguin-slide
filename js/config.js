@@ -11,7 +11,7 @@ export const LIFF_ID = '2013266013-yl5EuiVg';
 export const RANK_URL = '';
 
 // P38 計測の送り先（空なら何も送らない）。入れるとプライバシーポリシーの文も切り替わる。
-export const METRICS_URL = '';
+export const METRICS_URL = 'https://script.google.com/macros/s/AKfycbxOvWBycTv3sY5eQiA5J9YCMqpigIs7VOuGt1PS_rMTg8oDBYz0I7bOnCQaKZ4CActb/exec';
 
 // 「このアプリについて」画面に出す運営者情報。空の項目は表示しない（審査前に必ず入れる）。
 export const OPERATOR = { name: '', contact: '' };
