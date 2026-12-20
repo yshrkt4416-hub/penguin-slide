@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.69.1';
+const VERSION = '0.70.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -55,6 +55,8 @@ async function loadStages() {
 addEventListener('pointerdown', () => Snd.unlock(), true);
 addEventListener('keydown', () => Snd.unlock(), true);
 document.addEventListener('click', e => { if (e.target.closest('button:not(.snd)')) Snd.play('tap'); }, true);
+// 計測: ホーム画面で押されたボタン（ボタンの id だけ送る。METRICS_URL が空なら何もしない）
+$('title').addEventListener('click', e => { const b = e.target.closest('button[id]'); if (b && !b.disabled) Mx.track('tap', { item: b.id }); }, true);
 function sndLabel() { $('gSnd').textContent = Snd.isOn() ? '🔊' : '🔇'; }
 $('gSnd').onclick = () => { Snd.unlock(); Snd.toggle(); sndLabel(); Snd.play('tap'); }; // ゲーム中の🔊は BGM と効果音をまとめて
 sndLabel();
