@@ -1758,10 +1758,37 @@ body.bigmark .pg .mkg,body.bigmark .cell .home .mkg{transform:scale(1.5)}
 
 /* 章のとびら: 章の色で画面いっぱい。上から 絵（大きく）→ 第n章 → 章名 → 詩（大きく）→［はじめる］（白いボタン） */
 .chdoor{position:absolute;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;
-  background:radial-gradient(circle at 50% 30%,var(--sky2) 0,var(--sky) 38%,var(--sea) 100%);animation:cmin .3s ease-out}
+  background:radial-gradient(circle at 50% 30%,var(--sky2) 0,var(--sky) 38%,var(--sea) 100%);animation:cfxfade .3s ease-out}
 .chdoor .cd-in{width:min(88vw,340px);text-align:center;color:#fff}
 .chdoor .cc-art{margin:0 auto 10px;transform:scale(1.6);transform-origin:50% 100%;height:90px}
 .chdoor small{display:block;font-size:14px;font-weight:900;letter-spacing:2px;opacity:.9}
 .chdoor h2{margin:2px 0 10px;font-size:32px;font-weight:900;text-shadow:0 4px 0 rgba(0,0,0,.2)}
 .chdoor p{margin:0 0 24px;font-size:18px;font-weight:900;line-height:1.7;word-break:keep-all}
 .chdoor .cd-go{min-width:200px;min-height:52px;border-radius:20px;background:#fff;color:#0b2d5c;font-size:20px;font-weight:900;box-shadow:0 6px 0 rgba(0,0,0,.25)}
+
+/* ==== デザイン係 v47 ホームボタン・「ホームにもどる？」・コレクション・手に入れたときの演出: css/style.css の末尾に追記 ==== */
+
+/* ---- 1) ゲーム中のホームボタン: 上バーの右、🔊 の左に同じ形で ----
+   <button type="button" class="ghost sm hbtn" id="gHome" aria-label="ホームへ">${A.houseIcon()}</button> */
+.hbtn{width:40px;min-width:40px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.hbtn svg{width:22px;height:22px}
+
+/* ---- 2) 「ホームにもどる？」（今の .over.homeask と同じカード）。開いている間は時計を止める。
+   <div class="over homeask gohome" id="goHomeAsk" hidden><div class="card">
+     <div class="ghart">${A.goHomeArt()}<span class="ghp">${A.penguin('b')}</span></div>
+     <h2>ホームにもどる？</h2><p id="ghSub">いまの面は、さいしょからになるよ</p>
+     <div class="ghrow"><button type="button" class="ghost" id="ghNo">いいえ</button><button type="button" id="ghYes">はい</button></div>
+   </div></div>
+   ghSub: ふつうの面「いまの面は、さいしょからになるよ」／どこまでも「ここまでの記録で おわりになるよ」／きょうの1問「あとで また ちょうせんできるよ」
+   いいえ・カードの外・もどるキー → 閉じて続きから。はい → show('title')。 */
+.gohome .card{text-align:center}
+.gohome .ghart{position:relative;width:160px;height:84px;margin:0 auto 4px}
+.gohome .ghart>svg{position:absolute;inset:auto 0 0 0;width:100%;height:auto}
+.gohome .ghp{position:absolute;left:14px;bottom:4px;width:54px;height:54px}.gohome .ghp svg{width:100%;height:100%}
+.gohome h2{margin:2px 0 4px}
+.gohome p{margin:0 0 14px;font-weight:800;color:#3a6aa3;font-size:14px}
+.gohome .ghrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gohome .ghrow button{min-height:48px;font-size:17px}
+.gohome #ghNo{background:#fff;color:#0b2d5c;box-shadow:inset 0 0 0 2px #c4dcf1,0 4px 0 #c4dcf1}
+.gohome #ghYes{background:#0b2d5c;color:#fff;box-shadow:0 4px 0 #061a38}
+@keyframes cfxfade{from{opacity:0}to{opacity:1}}  /* 章のとびら（v44）も使う */

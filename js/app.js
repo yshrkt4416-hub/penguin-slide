@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.66.0';
+const VERSION = '0.67.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -417,6 +417,22 @@ const menuBack = () => { $('gMenu').hidden = true; if (menuClock && !E.won(s)) {
 $('gmGo').onclick = menuBack;
 $('gmLeave').onclick = () => { $('gMenu').hidden = true; menuClock = false; leaveGame(); };
 $('gmHome').onclick = () => { $('gMenu').hidden = true; menuClock = false; show('title'); }; // 第5期: ゲーム中からホームへ
+// ゲーム画面の家のボタン（いつも見える）。押すと「ホームにもどる？」→ はい でタイトルへ（デザイン v47）。開いている間はタイマーを止める
+$('gHome').innerHTML = A.houseIcon();
+$('ghArt').innerHTML = A.goHomeArt() + `<span class="ghp">${A.penguin('b')}</span>`;
+let ghClock = false;
+$('gHome').onclick = () => {
+  if (busy) return;
+  if (demo) return show('title'); // 最短の手順の再生中はそのまま
+  ghClock = clock.on; pauseClock();
+  $('ghSub').textContent = CUR?.endless ? 'ここまでの記録で おわりになるよ' : CUR?.daily ? 'あとで また ちょうせんできるよ' : 'いまの面は、さいしょからになるよ';
+  $('goHomeAsk').hidden = false;
+};
+const ghClose = () => { $('goHomeAsk').hidden = true; if (ghClock && !E.won(s)) startClock(); ghClock = false; };
+$('ghNo').onclick = ghClose;
+$('goHomeAsk').onclick = e => { if (e.target === e.currentTarget) ghClose(); }; // カードの外
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('goHomeAsk').hidden) ghClose(); });
+$('ghYes').onclick = () => { $('goHomeAsk').hidden = true; ghClock = false; if (CUR?.endless && run) { endlessOver(); return; } show('title'); };
 $('gmZk').onclick = () => { $('gMenu').hidden = true; openZukan('game'); };
 $('quit').onclick = () => { if (!busy && CUR?.endless) endlessOver(); };
 function drawLives() {
