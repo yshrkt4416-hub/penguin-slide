@@ -36,9 +36,9 @@ function bfs(stage) {
 
 let bad = 0, total = 0;
 for (const f of files) {
-const { stages } = JSON.parse(readFileSync(dir + f, 'utf8'));
+const j = JSON.parse(readFileSync(dir + f, 'utf8')), stages = j.stages || j.practice; // practice.json（P78 れんしゅうの盤）も同じように解きなおす
 if (!Array.isArray(stages) || !stages.length) { console.log(`NG  ${f}: stages がない`); bad++; continue; }
-if (f !== 'stages.json') console.log(`\n--- ${f}（イベント面 ${stages.length}面）`);
+if (f !== 'stages.json') console.log(`\n--- ${f}（${j.practice ? 'れんしゅうの盤' : 'イベント面'} ${stages.length}面）`);
 const ids = new Set();
 stages.forEach((st, i) => {
   total++;
