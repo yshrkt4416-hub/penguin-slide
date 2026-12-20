@@ -1857,3 +1857,5 @@ body.bigmark .pg .mkg,body.bigmark .cell .home .mkg{transform:scale(1.5)}
 #badges .bar h2{font-size:20px;white-space:nowrap}
 @media (max-width:360px){#badges .bar .pill small{display:none}}
 .bgrid .cshelf{grid-column:1/-1}  /* 宝ばこのカードは一覧の上に横いっぱい */
+.cc-st .nw{white-space:nowrap}  /* カギの章のカード: 文のまとまりで折る */
+.cc-st.lockt{flex-wrap:wrap;column-gap:4px;row-gap:0;white-space:normal}

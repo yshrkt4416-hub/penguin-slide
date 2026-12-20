@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.68.0';
+const VERSION = '0.69.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -100,7 +100,8 @@ function show(name) {
   if (name === 'select') {
     // P30/P60 開いたときは最後に遊んだ面（起動しなおしても save.lastSt で覚えている）の章。なければ「つづき」の章
     const n = nextStage(), last = L >= 0 && CUR ? L : STAGES.findIndex((st, i) => st.id === save.lastSt && unlocked(i));
-    selCh = chapOf(last >= 0 ? last : n >= 0 ? n : save.lastCh > 1 ? save.lastCh * 10 - 10 : STAGES.length - 1); // 全クリでつづきがなければ最後の章
+    const g = gateAt(); // ★がたりずに次の章が閉じているときは、★をあつめる章（その前の章）を開く
+    selCh = chapOf(last >= 0 ? last : n >= 0 ? n : g > 0 ? g - 1 : save.lastCh > 1 ? save.lastCh * 10 - 10 : STAGES.length - 1); // 全クリでつづきがなければ最後の章
     drawSelect(); M.bannerSlot($('banner'));
     const lb = last >= 0 && $('stages').querySelector(`button[data-i="${last}"]`);
     if (lb) { seeStage(lb); lb.classList.add('last'); } // 遊んでいた面のあたりを見せて、枠を光らせる
@@ -523,9 +524,9 @@ function endlessOver() {
 
 // ---------- 章（10面ごと）と着せかえ ----------
 const CHAPTERS = ['こおりのはら', 'ゆきやま', 'うみのきわ', 'ひびわれこおり', 'さかなのうみ', 'こどもペンギン', 'ごちゃまぜ', 'おやこでつるつる', 'くるくるこおり', 'ワープのあな',
-  // P79 第11〜30章（データ係の仮の名前。企画係が直してよい）
-  'こおりのみずうみ', 'やじるしのうみ', 'ひびとワープ', 'さかなのすむ海', 'くるくるワープ', 'こおりのめいろ', 'ワープのうみ', 'ひびのやじるし', 'よにんのペンギン', 'ぜんぶのせ',
-  'ふかいうみ', 'やじるしのめいろ', 'ワープとひび', 'さかなとやじるし', 'ふたつのワープ', 'おおきなこおり', 'うずまく海', 'われるやじるし', 'よにんでうみへ', 'さいごのこおり'];
+  // 第11〜30章（デザイン v48 正式名。詩 CH_POEM の言葉からとった）
+  'しずかなみずうみ', 'やじるしのうみ', 'ひびのトンネル', 'はねるさかな', 'くるくるワープ', 'いわのめいろ', 'うみべのワープ', 'われるやじるし', 'よにんでしゅっぱつ', 'ここまでぜんぶ',
+  'ふかいあおいうみ', 'やじるしだらけ', 'ワープのちえくらべ', 'くるりんさかな', 'ふたつのワープ', 'みわたすかぎり', 'うずまきのうみ', 'われそうなみち', 'よにんのうみべ', 'みんなのおうち'];
 const chapOf = i => Math.min(CHAPTERS.length, Math.floor(i / 10) + 1);
 const setCh = n => { document.getElementById('app').dataset.ch = n; Snd.style(n); }; // 背景と BGM（P31）は章で変わる
 // P38 計測で使う面の呼び名（マップや名前は送らない）
@@ -630,7 +631,7 @@ const NEWS = [
   { id: 'n2', date: '20261220', to: '20261225', ev: 'xmas', text: 'ペンギンのクリスマスがはじまったよ！ とくべつな5面は12/25まで', band: 'クリスマスのとくべつ面！', go: 'xmas' },
   // 章が増えた知らせは30日で消す（to を付ける）
   { id: 'n3r', date: '20261231', to: '20270103', text: '「2026 ことしのペンギン」で1年をふりかえろう！ シェアもできるよ', band: 'ことしのペンギンを見よう', go: 'recap' },
-  { id: 'n8', date: '20261220', to: '20270120', text: '第30章「さいごのこおり」まで、ぜんぶで300面になったよ！4章ごとにお店に新しい着せかえとおうちも出るよ', band: '第30章まで300面に！', go: 'select' },
+  { id: 'n8', date: '20261220', to: '20270120', text: '第30章「みんなのおうち」まで、ぜんぶで300面になったよ！4章ごとにお店に新しい着せかえとおうちも出るよ', band: '第30章まで300面に！', go: 'select' },
   { id: 'n7', date: '20261219', to: '20270117', text: '第10章「ワープのあな」まで、ぜんぶで100面になったよ！', band: '第10章まで100面に！', go: 'select' },
 ];
 const newsOpen = () => DEV || mainClear() >= 5; // P64 5面クリアから（きょうの1問と同時）
@@ -979,7 +980,9 @@ function drawSelect() {
     const chal = open && n > 0 && n < 3 ? ' chal' : '';
     return head + `<button type="button" class="${cls}${chal}" data-i="${i}" ${open ? '' : 'disabled'} aria-label="ステージ${i + 1}${chal ? '（★3にちょうせん）' : ''}">
       ${open ? i + 1 : '🔒'}${open && save.fcomp[st.id] ? `<i class="fcm" aria-label="さかなコンプリート">${A.fish()}</i>` : ''}<span>${open && n ? '★'.repeat(n) + `<i>${'★'.repeat(3 - n)}</i>` : ''}</span></button>`;
-  }).join('');
+  }).join('')
+    // つぎの章がまだ開いていなければ、今の章の最後にその章のカード（カギつき）を見せる（章タブは押せないので、ここで絵と条件が見える）
+    + (nCh > 1 && selCh < nCh && !unlocked(selCh * 10) ? chapCard(selCh + 1, 0, Math.min(10, STAGES.length - selCh * 10) * 3, false, chNeed(selCh + 1)) : '');
 }
 $('stages').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) start(+b.dataset.i); };
 
@@ -2120,7 +2123,7 @@ function chapCard(c, stars, max, open = true, need = 0) {
   const pct = max ? Math.round(stars / max * 100) : 0;
   return `<section class="chcard${open ? '' : ' lock'}" data-ch="${c}">${chArt(c)}<div class="cc-tx"><small>第${c}章</small><b>${CHAPTERS[c - 1] || ''}</b><p>${esc(CH_POEM[c] || '')}</p>`
     + (open ? `<div class="cc-st"><i class="cc-bar"><i style="width:${pct}%"></i></i><span>★ ${stars}/${max}</span></div>`
-            : `<div class="cc-st lockt">🔒 第${c - 1}章で ★${need} あつめよう</div>`) + `</div></section>`;
+            : `<div class="cc-st lockt">🔒 ${need && chapStars(c - 1) < need ? `<span class="nw">第${c - 1}章で ★${need}</span> <span class="nw">あつめよう</span> <span class="nw">（あと★${need - chapStars(c - 1)}）</span>` : `<span class="nw">第${c - 1}章を</span><span class="nw">クリアすると</span><span class="nw">開くよ</span>`}</div>`) + `</div></section>`;
 }
 // 章のとびら（その章を初めて開いたときだけ。save.door[c] = 1）。［はじめる］で閉じてその章の1面目へ
 function chapDoor(c) {
