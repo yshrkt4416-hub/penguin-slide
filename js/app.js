@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.59.1';
+const VERSION = '0.60.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -499,6 +499,7 @@ const mKind = st => st.daily ? 'daily' : st.endless ? 'endless' : st.ev ? 'event
 const mSt = st => st.daily ? 'daily' : st.endless ? 'e' + st.endless : st.from ? 'friend' : st.id || 'custom';
 const mPlay = () => CUR && s ? { st: mSt(CUR), kind: mKind(CUR), moves: s.moves, opt: s.opt, sec: Math.round(elapsed() / 1000), hints: hintCount } : {};
 function mQuit() { if (CUR && s && !demo && !CUR.practice && !$('game').hidden && !E.won(s)) Mx.track('quit', mPlay()); }
+const miss3 = c => STAGES.slice((c - 1) * 10, c * 10).filter((st, k) => unlocked((c - 1) * 10 + k) && starsOf(st) < 3).length; // P75 章の中で★3まだの面（遊べる面だけ）
 const chapStars = c => STAGES.slice((c - 1) * 10, c * 10).reduce((a, st) => a + starsOf(st), 0);
 // ---------- さかなコイン（P15）----------
 // save.coins = { free, paid }。使うときは free から。paid は課金用の口だけ（いまは常に 0）。
@@ -900,7 +901,7 @@ function drawSelect() {
   $('ctabs').hidden = nCh < 2;
   $('ctabs').innerHTML = Array.from({ length: nCh }, (_, k) => k + 1).map(c => { const open = unlocked((c - 1) * 10);
     const hasFish = STAGES.slice((c - 1) * 10, c * 10).some(st => st.map.some(r => r.includes('f')));
-    return open ? `<button type="button" class="ctab" data-ch="${c}"${c === selCh ? ' aria-current="true"' : ''} aria-label="第${c}章 ${CHAPTERS[c - 1]} ★${chapStars(c)}"><b>${c}</b><span>★${chapStars(c)}</span>${hasFish ? `<span class="cf">🐟${fcompOf(c)}</span>` : ''}</button>`
+    return open ? `<button type="button" class="ctab" data-ch="${c}"${c === selCh ? ' aria-current="true"' : ''} aria-label="第${c}章 ${CHAPTERS[c - 1]} ★${chapStars(c)}"><b>${c}</b><span>★${chapStars(c)}</span>${miss3(c) ? `<i class="c3" aria-label="★3まだ ${miss3(c)}面">${miss3(c)}</i>` : ''}${hasFish ? `<span class="cf">🐟${fcompOf(c)}</span>` : ''}</button>`
       : `<button type="button" class="ctab lock" data-ch="${c}" disabled aria-label="第${c}章 まだあそべない"><b>${c}</b></button>`; }).join('');
   requestAnimationFrame(() => { const c = $('ctabs'), t = c.querySelector('[aria-current]'); if (t) c.scrollLeft = t.getBoundingClientRect().left - c.getBoundingClientRect().left + c.scrollLeft - (c.clientWidth - t.offsetWidth) / 2; }); // 章タブの入れ物だけをスクロール（scrollIntoView は #app までずらす。CI係の指摘）
   $('stages').innerHTML = STAGES.map((st, i) => {
@@ -1729,6 +1730,10 @@ async function end() {
       rows: [['手数', `${s.moves}手（最短${s.opt}手）`], ['タイム', Rank.fmt(ms)]],
     });
   };
+  // P75 本編はクリア画面に★の合計（増えた分を +n で見せる）
+  const totNow = STAGES.reduce((a, x) => a + starsOf(x), 0), totUp = custom || daily || st.practice ? 0 : starsOf(st) - starsBefore;
+  $('oTot').hidden = custom || !!daily || !!st.practice;
+  if (!$('oTot').hidden) $('oTot').innerHTML = `<small>ぜんぶの★</small><b>${totNow}</b><small>/ ${STAGES.length * 3}</small><i class="tbar"><i style="width:${Math.round(totNow * 100 / (STAGES.length * 3))}%"></i></i>${totUp > 0 ? `<span class="tplus">+${totUp}</span>` : ''}`; // デザイン v45
   $('over').hidden = false;
   tutClear(st); // P64
   if (L === 2 && !custom && !daily) setTimeout(maybeAskHome, 1200);
