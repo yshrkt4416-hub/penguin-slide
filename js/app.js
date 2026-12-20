@@ -2068,6 +2068,7 @@ function tutMove(id) {
 async function tutClear(st) {
   if (!tutMain(st)) return;
   await wait(900); if ($('over').hidden) return;
+  while (document.querySelector('.cfx') || cfxOn) { await wait(400); if ($('over').hidden) return; } // コレクションの演出が先。閉じてから吹き出し
   if (L === 0) await tut('s1c', { at: $('ost'), text: '最短の手数でクリアすると★3つ！' }, 'over');
   if (L === 6) await tut('s7c', { at: $('oTicket'), text: 'ヒント券を1まいプレゼント！ 無料の3回のあとに使えるよ', sub: '章クリアやきょうの1問でももらえる' }, 'over');
 }
