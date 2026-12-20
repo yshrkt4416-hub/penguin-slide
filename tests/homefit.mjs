@@ -29,6 +29,7 @@ const base = { tut: 1, dailyOpen: 1, nohintMig: 1, first: '20261201', coins: { f
 const SAVES = {
   first: null,
   vet: { ...base, stars: Object.fromEntries(ids.slice(0, 40).map((id, k) => [id, k % 5 === 2 ? 2 : 3])), lastCh: 4 },
+  gate: { ...base, chMig: 1, stars: Object.fromEntries(ids.slice(0, 10).map(id => [id, 1])), lastCh: 1 }, // P76 ★が足りず第2章が開かない（あそぶ＝「第2章まで あと★n／★をあつめる」）
   all3: { ...base, stars: Object.fromEntries(ids.map(id => [id, 3])), lastCh: 10, endless: { best: 25 } },
 };
 const OUT = new URL('../test-results/homefit/', import.meta.url);

@@ -1678,3 +1678,6 @@ button.emb.course.new::after{box-shadow:0 2px 0 #0b1440}
   .res .rtot b::before{content:"★";font-size:15px;margin-right:1px}
 }
 #over .rtot[hidden]{display:none}
+/* エンジニア係 P76: ★が足りなくて閉じている章のタブに「あと★n」 */
+.ctab.lock .need{font-size:10px;font-weight:800;color:#0b2d5c;margin-top:2px}
+.ctab.lock:has(.need)::after{content:none}
