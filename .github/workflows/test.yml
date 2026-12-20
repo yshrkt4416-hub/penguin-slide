@@ -171,6 +171,20 @@ jobs:
           path: test-results/tutorial/
           retention-days: 14
 
+  swipe:
+    name: スワイプ（軽く動く・下スワイプを渡さない）
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: 12pxで動く・盤のまわりから動く・矢印・下スワイプの touchmove を止める・スクロールが要る所は動く
+        run: node tests/swipe.mjs
+
   speed:
     name: 起動の速さ（sw.js）
     runs-on: ubuntu-latest
