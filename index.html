@@ -79,6 +79,7 @@
       <div class="pill"><small>ST</small><span id="lvn">1</span></div>
       <div class="pill"><small>手数</small><span id="mv">0</span><small class="of">/ 最短<b id="op">-</b></small></div>
       <div class="pill time"><small>⏱</small><span id="tm">0.0</span></div>
+      <button type="button" class="ghost sm hbtn" id="gHome" aria-label="ホームへ"></button>
       <button type="button" class="ghost sm snd" id="gSnd" aria-label="音のオンオフ">🔊</button>
     </header>
     <!-- ステージの帯（盤面を覆わない）: 面番号・名前・最短手数。下にチュートリアルや海の注意 -->
@@ -237,6 +238,13 @@
         <div class="sub"><button type="button" class="ghost" id="gmZk">📖 ずかん</button><button type="button" class="ghost" id="gmLeave">えらぶ</button></div></div>
     </div>
   </div>
+
+  <!-- ゲーム中の家のボタン: 押しまちがいで戻らないよう、たしかめてから（加藤さん 12/20、デザイン v47） -->
+  <div class="over homeask gohome" id="goHomeAsk" hidden><div class="card">
+    <div class="ghart" id="ghArt"></div>
+    <h2>ホームにもどる？</h2><p id="ghSub">いまの面は、さいしょからになるよ</p>
+    <div class="ghrow"><button type="button" class="ghost" id="ghNo">いいえ</button><button type="button" id="ghYes">はい</button></div>
+  </div></div>
 
   <!-- P46 最短の手順を見る: 券を使う確認／券がないときはショップへ -->
   <div class="over homeask" id="watchAsk" hidden>

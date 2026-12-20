@@ -599,3 +599,19 @@ Object.assign(HOME_SVG, {
   <path d="M44 4 H56 L58 10 H42Z" fill="#2b3a7a"/>
   <path d="M45 64 C45 56 47 54 50 54 C53 54 55 56 55 64Z" fill="#1d2b4f"/>`,
 });
+
+// ==== デザイン係 v47 ホームボタン・コレクション: js/art.js の末尾に追記（絵だけ） ====
+// ゲーム中の上バーのホームボタン（紺の四角ボタンの中に白い家）。 A.houseIcon()
+export const houseIcon = () => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 L12 4 L21 11.5" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10.5 V20 H10 V15 H14 V20 H18 V10.5" fill="#fff"/></svg>`;
+// 「ホームにもどる？」の上の絵: ペンギンとおうち。 A.goHomeArt()
+export const goHomeArt = () => `<svg viewBox="0 0 120 70" aria-hidden="true">
+  <ellipse cx="60" cy="64" rx="54" ry="5" fill="rgba(10,60,120,.15)"/>
+  <path d="M70 62 C70 34 80 24 94 24 C108 24 118 34 118 62Z" fill="#d6ecfb"/><path d="M94 24 C108 24 118 34 118 62 H104 C110 46 106 30 94 24Z" fill="#b9dcf3"/><path d="M86 62 C86 50 90 46 94 46 C98 46 102 50 102 62Z" fill="#1d2b4f"/>
+  <path d="M74 44 H114" stroke="#cfe6f7" stroke-width="2.5"/>
+ </svg>`;
+// コレクションの宝ばこ（見出し用）。 A.chest()
+export const chest = () => `<svg viewBox="0 0 48 40" aria-hidden="true">
+  <path d="M4 16 C4 6 44 6 44 16Z" fill="#9a6a3c"/><path d="M4 16 H44 V36 H4Z" fill="#b5804a"/>
+  <path d="M4 16 H44 V20 H4Z M20 6.6 H28 V36 H20Z" fill="#e0a400"/><rect x="21" y="18" width="6" height="7" rx="1.5" fill="#fff6d6"/>
+  <path d="M10 26 H16 M32 26 H38" stroke="#8f5f30" stroke-width="2"/>
+ </svg>`;
