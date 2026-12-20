@@ -2,9 +2,9 @@
 //   例: ART.penguin = c => `assets/penguin-${c}.png`
 // 色ごとに「体の色」と「マーク」をそろえて、ペンギンとおうちの対応がひと目でわかるようにしている。
 //   r=ピンク♥  b=青◆  y=黄★  g=オレンジ●
-export const COL = { r: '#ff4f8b', b: '#2f8cff', y: '#ffc61a', g: '#ff7a2e' };
-export const DK = { r: '#c2195a', b: '#155fc2', y: '#d39a00', g: '#d0520f' };
-export const LT = { r: '#ffd3e3', b: '#cfe4ff', y: '#fff0b8', g: '#ffdcc6' };
+export const COL = { r: '#f03d80', b: '#1a66d6', y: '#ffd21f', g: '#ff8533' };
+export const DK = { r: '#b3124f', b: '#0d469c', y: '#d9a400', g: '#d65d12' };
+export const LT = { r: '#ffd0e1', b: '#cddfff', y: '#fff2b8', g: '#ffdcc2' };
 export const NAME = { r: 'ピンク', b: 'あお', y: 'きいろ', g: 'オレンジ' };
 export const ART = { penguin: null, home: null, finger: null };
 

@@ -1704,3 +1704,20 @@ button.emb.course.new::after{box-shadow:0 2px 0 #0b1440}
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11.5' fill='%23083f86'/%3E%3Cpath d='M4 10c2.5-3 5.5-3 8 0s5.5 3 8 0M4 16c2.5-3 5.5-3 8 0s5.5 3 8 0' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") right top/26px 26px no-repeat,
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11.5' fill='%23083f86'/%3E%3Cpath d='M4 10c2.5-3 5.5-3 8 0s5.5 3 8 0M4 16c2.5-3 5.5-3 8 0s5.5 3 8 0' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") left bottom/26px 26px no-repeat,
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11.5' fill='%23083f86'/%3E%3Cpath d='M4 10c2.5-3 5.5-3 8 0s5.5 3 8 0M4 16c2.5-3 5.5-3 8 0s5.5 3 8 0' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") right bottom/26px 26px no-repeat}
+/* ==== デザイン係 v42 暗い画面でも色が見分けやすい盤: css/style.css の末尾に追記 ==== */
+/* 1) おうちのマットを「うすい色」→「中くらいの色」に（暗いと4色のうすい色がどれも白っぽく見えるため）。ふちの点線も太く */
+.cell[data-c=r] .home .pad{fill:#ffa3c4}.cell[data-c=b] .home .pad{fill:#94c3ff}
+.cell[data-c=y] .home .pad{fill:#ffe17a}.cell[data-c=g] .home .pad{fill:#ffb27f}
+.cell[data-c] .home .pad{stroke-width:6}
+/* 2) マークはふだんから少し大きく（1.25倍）＋白いふち。せっていの「マークを大きく」は 1.5倍のまま */
+.pg .mkg,.cell .home .mkg{transform:scale(1.25)}
+.pg .mko,.cell .home .mko{display:inline}
+.cell .home .mkg{translate:0 -2px}
+body.bigmark .pg .mkg,body.bigmark .cell .home .mkg{transform:scale(1.5)}
+/* 3) 盤のマスの氷を少しだけ濃く（白い山・白いおうちとの差をつける） */
+#board{--ice:#e3f4ff;--ice2:#bfe3fa}
+/* 4) 盤の中だけ色の変数も同じ値に（UIのピンク=ボタン・NEW などは今の --r のまま） */
+#board{--r:#f03d80;--b:#1a66d6;--y:#ffd21f;--g:#ff8533}
+/* おうちのマットは新しい色に合わせた中くらいの色（上の1)を上書き） */
+.cell[data-c=r] .home .pad{fill:#ff9cc0}.cell[data-c=b] .home .pad{fill:#86b2f5}
+.cell[data-c=y] .home .pad{fill:#ffe789}.cell[data-c=g] .home .pad{fill:#ff9d5c}
