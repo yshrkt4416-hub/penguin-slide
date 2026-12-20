@@ -103,7 +103,7 @@ function show(name) {
     selCh = chapOf(last >= 0 ? last : n >= 0 ? n : save.lastCh > 1 ? save.lastCh * 10 - 10 : STAGES.length - 1); // 全クリでつづきがなければ最後の章
     drawSelect(); M.bannerSlot($('banner'));
     const lb = last >= 0 && $('stages').querySelector(`button[data-i="${last}"]`);
-    if (lb) { lb.scrollIntoView({ block: 'center' }); lb.classList.add('last'); } // 遊んでいた面のあたりを見せて、枠を光らせる
+    if (lb) { seeStage(lb); lb.classList.add('last'); } // 遊んでいた面のあたりを見せて、枠を光らせる
     chOfScroll();
   }
   if (name === 'title' || name === 'about') setCh(save.lastCh || 1);
@@ -378,8 +378,17 @@ $('play').onclick = () => { const n = nextStage(); n >= 0 ? start(n) : show('sel
 $('pick').onclick = () => {
   show('select');
   const n = nextStage();
-  if (n >= 0) { $('stages').querySelector(`button[data-i="${n}"]`)?.scrollIntoView({ block: 'center' }); chOfScroll(); }
+  const b = n >= 0 && $('stages').querySelector(`button[data-i="${n}"]`);
+  if (b) { seeStage(b); chOfScroll(); }
 };
+// 面のボタンを真ん中に見せる。章のカードが上で途中まで隠れるなら、面が見えるかぎりカードの頭までもどす（P77 カードが高くなったため）
+function seeStage(b) {
+  b.scrollIntoView({ block: 'center' });
+  let card = b.previousElementSibling; while (card && !card.classList.contains('chcard')) card = card.previousElementSibling;
+  if (!card) return;
+  const S = $('stages'), sr = S.getBoundingClientRect(), cr = card.getBoundingClientRect(), br = b.getBoundingClientRect();
+  if (cr.top < sr.top && br.bottom - cr.top + 8 <= S.clientHeight) S.scrollTop -= sr.top - cr.top + 4;
+}
 $('selBack').onclick = () => show('title');
 // このアプリについて
 $('aboutBtn').onclick = () => {
