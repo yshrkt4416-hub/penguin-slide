@@ -1,6 +1,6 @@
 // ゲーム上バー（≡・ST・手数/最短・タイム・🏠・🔊）の文字が重ならないか（12/20 加藤さんの実機で「手数0 / 最短3」が重なっていた）。
 // 幅 320〜480 × いちばん長くなる表示（面番号 300・きょうの1問 12/31・どこまでも ∞999、手数 199、最短 19、タイム 59:59）で、
-// ① バーが横にあふれない ② となりの部品どうしが重ならない ③ pill の中の文字どうしが重ならず、枠からはみ出さない を見る。
+// ① バーが横にあふれない ② となりの部品どうしが重ならない ③ pill の中の文字どうしが重ならず、枠からはみ出さない ④ 🏠 などボタンの絵が細くつぶれない を見る。
 //   node tests/hudfit.mjs
 import { serve, launch } from './lib.mjs';
 const WIDTHS = [320, 340, 360, 375, 390, 393, 412, 414, 430, 480];
@@ -19,6 +19,7 @@ for (const W of WIDTHS) {
       const kids = [...bar.children].filter(e => R(e).width > 0);
       if (bar.scrollWidth > bar.clientWidth + 1 || R(bar).right > innerWidth + 0.5) out.push(`バーがあふれる +${bar.scrollWidth - bar.clientWidth}px`);
       for (let k = 1; k < kids.length; k++) if (R(kids[k - 1]).right > R(kids[k]).left + 0.5) out.push(`${kids[k - 1].id || kids[k - 1].className} と ${kids[k].id || kids[k].className} が重なる`);
+      for (const sv of bar.querySelectorAll('button svg')) { const r = R(sv); if (r.width && Math.abs(r.width - r.height) > 2) out.push(`ボタンの絵がつぶれる ${Math.round(r.width)}x${Math.round(r.height)}`); }
       for (const p of kids.filter(e => e.classList.contains('pill'))) {
         // 見えている文字そのもの（テキストと ::before は Range では測れないので、テキストノード＋要素の箱の両方）を左から順に並べて比べる
         const pr = R(p), rs = [], rg = document.createRange(), tw = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
