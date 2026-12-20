@@ -18,7 +18,8 @@ function doPost(e) {
   return ContentService.createTextOutput('ok');
 }
 
-function doGet() { return ContentService.createTextOutput(JSON.stringify({ ok: true, rows: Math.max(0, msheet().getLastRow() - 1) })).setMimeType(ContentService.MimeType.JSON); }
+// URL はアプリに書かれて誰でも見えるので、GET には集計の中身も件数も返さない（届いているかはシートで見る）。
+function doGet() { return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON); }
 
 function msheet() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
