@@ -1226,6 +1226,7 @@ async function resumeGame() {
     else return clearResume(), false;
   } catch (e) { console.warn('[resume]', e); return false; }
   if (i < 0 && !st) return clearResume(), false;
+  if (i >= 0) (save.door ||= {})[chapOf(i)] = 1; // 遊んでいた途中にもどるので、とびらは出さない（出すと start が早く戻り s が空のまま進む）
   start(i, st || undefined);
   for (const [id, dir] of r.moves) {
     const before = E.clone(s), res = E.slide(s, id, dir);
