@@ -1792,3 +1792,68 @@ body.bigmark .pg .mkg,body.bigmark .cell .home .mkg{transform:scale(1.5)}
 .gohome #ghNo{background:#fff;color:#0b2d5c;box-shadow:inset 0 0 0 2px #c4dcf1,0 4px 0 #c4dcf1}
 .gohome #ghYes{background:#0b2d5c;color:#fff;box-shadow:0 4px 0 #061a38}
 @keyframes cfxfade{from{opacity:0}to{opacity:1}}  /* 章のとびら（v44）も使う */
+/* ---- 3) じっせき → コレクション（画面の名前・タイトルのリンク・せっていの文言も「コレクション」に） ----
+   上バー: もどる／コレクション／pill「あつめた 7/20」
+   一覧の上に1枚: <div class="cshelf">${A.chest()}<div><b>ペンギンのたからもの</b><i class="cbar"><i style="width:35%"></i></i><small>つぎ：ひびにまけない（第4章をぜんぶクリア）</small></div></div>
+   カード: 手に入れた = .bi.got にランク（.bronze/.silver/.gold）を足して、色のついたカード＋ななめの光＋ランク名。まだ = 紺のシルエットと「？」、条件だけ見せる。
+   新しく手に入れてまだ見ていないカードには .new（金の「NEW」）。 */
+.cshelf{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#fff6d6,#ffe7a3);border-radius:18px;padding:8px 12px;margin-top:8px;box-shadow:0 5px 0 #e0b64a}
+.cshelf svg{width:48px;height:40px;flex:none}
+.cshelf div{flex:1;min-width:0;text-align:left}
+.cshelf b{display:block;font-size:15px;font-weight:900;color:#5a3a1a}
+.cshelf small{display:block;font-size:11px;font-weight:800;color:#8a6a2a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cshelf .cbar{display:block;height:8px;border-radius:9px;background:rgba(90,58,26,.15);margin:3px 0;overflow:hidden}.cshelf .cbar>i{display:block;height:100%;background:#e0a400;border-radius:9px}
+/* リボンはペンギンの青・ピンクをやめて紺の2色に */
+.bdg .rb{background:linear-gradient(90deg,#2b3a7a 0 50%,#4b5fb0 50%)}
+.bi{position:relative}
+.bi.got.bronze{background:linear-gradient(115deg,transparent 28%,rgba(255,255,255,.6) 28% 40%,transparent 40%),linear-gradient(160deg,#fff1e4,#f6d2b0);box-shadow:0 5px 0 #c97f42}
+.bi.got.silver{background:linear-gradient(115deg,transparent 28%,rgba(255,255,255,.7) 28% 40%,transparent 40%),linear-gradient(160deg,#f4f8fc,#d3dfec);box-shadow:0 5px 0 #9aa8bb}
+.bi.got.gold{background:linear-gradient(115deg,transparent 28%,rgba(255,255,255,.6) 28% 40%,transparent 40%),linear-gradient(160deg,#fffbe8,#ffe27a);box-shadow:0 5px 0 #e0a400}
+.bi.got::after{position:absolute;top:6px;right:6px;font:900 9px/1 "M PLUS Rounded 1c";letter-spacing:.5px;border-radius:999px;padding:3px 5px;color:#fff}
+.bi.got.bronze::after{content:"ブロンズ";background:#c97f42}.bi.got.silver::after{content:"シルバー";background:#7e8ea3}.bi.got.gold::after{content:"ゴールド";background:#c99a10}
+.bi:not(.got){background:#1d2b4f;box-shadow:0 5px 0 #0b1638}
+.bi:not(.got) .bdg{filter:brightness(0) invert(1) opacity(.16)}
+.bi:not(.got) b{color:#9fb3d1}   /* まだの品の名前は JS で「？？？」にする（条件 small はそのまま見せる） */
+.bi:not(.got) small{color:#c9d6ea}.bi:not(.got) em{color:#7e9fc0}
+.bi.new>span::after{content:"NEW";position:absolute;top:-4px;left:-6px;font:400 11px/1 "Lilita One";color:#fff;background:#c99a10;border-radius:999px;padding:3px 6px}
+.bi>span{position:relative}
+
+/* ---- 4) 手に入れたときの演出（クリア画面のカードが出て0.8秒後。今の上からのトーストの代わり）----
+   <div class="cfx" role="dialog"><div class="cfx-in">
+     <i class="cfx-ray"></i><div class="cfx-md">${A.badge(icon, tier)}</div>
+     <small class="cfx-h">コレクション ゲット！</small><b class="cfx-n">はじめてのおかえり</b><span class="cfx-t gold">ゴールド</span><em>${A.coin()}+10</em>
+     <button type="button" class="cfx-ok">やったね！</button><button type="button" class="cfx-go">コレクションを見る</button>
+   </div>${'<i class="cf"></i>'.repeat(14)}</div>
+   2つ以上なら1つずつ。動きは拡大・回転・まっすぐ落ちるだけ。音はクリアの音のあとに「きらん」1回（今の効果音でよい）。 */
+.cfx{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;background:rgba(6,22,52,.72);overflow:hidden;animation:cfxfade .2s ease-out}
+.cfx-in{position:relative;width:min(84vw,300px);text-align:center;color:#fff;display:flex;flex-direction:column;align-items:center}
+.cfx-ray{position:absolute;left:50%;top:60px;width:340px;height:340px;margin:-170px 0 0 -170px;border-radius:50%;pointer-events:none;
+  background:repeating-conic-gradient(rgba(255,231,163,.35) 0 10deg,transparent 10deg 22deg);-webkit-mask:radial-gradient(circle,#000 30%,transparent 70%);mask:radial-gradient(circle,#000 30%,transparent 70%);animation:cfxspin 8s linear infinite}
+@keyframes cfxfade{from{opacity:0}to{opacity:1}}
+@keyframes cfxin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes cfxspin{to{transform:rotate(360deg)}}
+.cfx-md{position:relative;width:120px;height:136px;animation:cfxpop .6s cubic-bezier(.3,1.7,.5,1) both}
+.cfx-md .bdg{width:120px;height:136px}.cfx-md .bdg .rb{left:30px;width:60px;height:56px}.cfx-md .bdg .md{left:6px;width:108px;height:108px}.cfx-md .bdg .be{font-size:52px}
+.cfx-md::after{content:"";position:absolute;left:50%;bottom:54px;width:10px;height:10px;margin:0 0 -5px -5px;border-radius:50%;box-shadow:0 0 0 0 rgba(255,255,255,.9);animation:cfxring .7s .35s ease-out both}
+@keyframes cfxpop{0%{transform:scale(0) rotate(-20deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes cfxring{from{box-shadow:0 0 0 0 rgba(255,255,255,.9)}to{box-shadow:0 0 0 90px rgba(255,255,255,0)}}
+.cfx-h{margin-top:10px;font-size:13px;font-weight:900;letter-spacing:2px;color:#ffe7a3;animation:cfxin .3s .4s both}
+.cfx-n{white-space:normal;word-break:keep-all;max-width:100%;font-size:24px;font-weight:900;line-height:1.3;margin:2px 0 6px;text-shadow:0 3px 0 rgba(0,0,0,.25);animation:cfxin .3s .5s both}
+.cfx-t{font-size:12px;font-weight:900;border-radius:999px;padding:3px 10px;animation:cfxin .3s .55s both}
+.cfx-t.bronze{background:#c97f42}.cfx-t.silver{background:#7e8ea3}.cfx-t.gold{background:#c99a10}
+.cfx em{display:flex;align-items:center;gap:3px;margin:8px 0 14px;font:400 20px "Lilita One";font-style:normal;color:#ffe7a3;animation:cfxin .3s .6s both}.cfx em .coin{width:22px;height:22px}
+.cfx-ok{min-width:200px;min-height:50px;border-radius:20px;background:#14b85a;color:#fff;font-size:18px;font-weight:900;box-shadow:0 5px 0 #0d8a42}
+.cfx-go{margin-top:8px;background:none;box-shadow:none;color:#cfe6ff;font-size:13px;font-weight:800;text-decoration:underline;min-height:36px}
+/* 紙ふぶき: 白・水色・ラベンダー・うすい金（ペンギンの4色は使わない）。まっすぐ落ちて少し回るだけ */
+.cfx .cf{position:absolute;top:-20px;width:8px;height:12px;border-radius:2px;background:#fff;animation:cffall 2.2s linear both}
+.cfx .cf:nth-of-type(4n+1){background:#8fd3ff}.cfx .cf:nth-of-type(4n+2){background:#c9b8ff}.cfx .cf:nth-of-type(4n+3){background:#ffe7a3}
+.cfx .cf:nth-of-type(1){left:6%;animation-delay:.3s}.cfx .cf:nth-of-type(2){left:14%;animation-delay:.6s}.cfx .cf:nth-of-type(3){left:22%;animation-delay:.4s}
+.cfx .cf:nth-of-type(4){left:30%;animation-delay:.8s}.cfx .cf:nth-of-type(5){left:38%;animation-delay:.35s}.cfx .cf:nth-of-type(6){left:46%;animation-delay:.7s}
+.cfx .cf:nth-of-type(7){left:54%;animation-delay:.45s}.cfx .cf:nth-of-type(8){left:62%;animation-delay:.9s}.cfx .cf:nth-of-type(9){left:70%;animation-delay:.5s}
+.cfx .cf:nth-of-type(10){left:78%;animation-delay:.75s}.cfx .cf:nth-of-type(11){left:86%;animation-delay:.4s}.cfx .cf:nth-of-type(12){left:94%;animation-delay:.65s}
+.cfx .cf:nth-of-type(13){left:10%;animation-delay:1.1s}.cfx .cf:nth-of-type(14){left:82%;animation-delay:1.2s}
+@keyframes cffall{from{transform:translateY(0) rotate(0)}to{transform:translateY(110vh) rotate(300deg)}}
+@media (prefers-reduced-motion:reduce){.cfx-ray,.cfx .cf{animation:none}.cfx .cf{display:none}}
+#badges .bar h2{font-size:20px;white-space:nowrap}
+@media (max-width:360px){#badges .bar .pill small{display:none}}
+.bgrid .cshelf{grid-column:1/-1}  /* 宝ばこのカードは一覧の上に横いっぱい */

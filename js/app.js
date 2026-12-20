@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.67.0';
+const VERSION = '0.68.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -725,24 +725,49 @@ function checkBadges() {
   const got = BADGES.filter(b => !save.badges[b.id] && b.ok());
   for (const b of got) { save.badges[b.id] = 1; addCoins(b.coin, 'badge'); }
   if (got.length) persist();
-  // 3つ以上まとめて達成したときは1枚にまとめる（くわしくは一覧で）
-  if (got.length >= 3) toastQ.push({ icon: '🏅', tier: 'gold', name: `じっせき${got.length}こ達成！`, coin: got.reduce((a, b) => a + b.coin, 0) });
-  else toastQ.push(...got);
-  nextToast();
+  // 手に入れたときは .cfx の演出（デザイン v47、今のトーストの代わり）。3つ以上まとめてのとき（前から遊んでいた人など）は1枚にまとめる
+  if (got.length >= 3) cfxQ.push({ icon: '🏅', tier: 'gold', name: `${got.length}こ まとめて`, coin: got.reduce((a, b) => a + b.coin, 0) });
+  else cfxQ.push(...got);
+  nextCfx();
+}
+// ---------- コレクションを手に入れたときの演出（デザイン v47 .cfx）。1つずつ出す ----------
+const TIER = { bronze: 'ブロンズ', silver: 'シルバー', gold: 'ゴールド' };
+let cfxQ = [], cfxOn = false;
+function nextCfx() {
+  if (cfxOn || !cfxQ.length) return;
+  if (document.querySelector('.coach') || !$('goHomeAsk').hidden) return setTimeout(nextCfx, 600); // 説明の吹き出しや確認が出ている間は待つ
+  if ($('over').hidden && $('shop').hidden) return; // 出すのはクリア画面（とショップで買ったとき）だけ。起動時にさかのぼって手に入れた分は、次のクリア画面で
+  const b = cfxQ.shift(); cfxOn = true;
+  const d = document.createElement('div'); d.className = 'cfx'; d.setAttribute('role', 'dialog');
+  d.innerHTML = `<div class="cfx-in"><i class="cfx-ray"></i><div class="cfx-md">${A.badge(b.icon, b.tier)}</div>
+    <small class="cfx-h">コレクション ゲット！</small><b class="cfx-n"></b><span class="cfx-t ${b.tier}">${TIER[b.tier] || ''}</span>${b.coin ? `<em>${A.coin()}+${b.coin}</em>` : '<em></em>'}
+    <button type="button" class="cfx-ok">やったね！</button><button type="button" class="cfx-go">コレクションを見る</button></div>${'<i class="cf"></i>'.repeat(14)}`;
+  setJa(d.querySelector('.cfx-n'), b.name);
+  const close = () => { d.remove(); cfxOn = false; };
+  d.querySelector('.cfx-ok').onclick = () => { close(); nextCfx(); };
+  d.querySelector('.cfx-go').onclick = () => { close(); cfxQ = []; show('badges'); };
+  $('app').appendChild(d); Snd.play('best'); vib(30);
 }
 function nextToast() {
   if (toasting || !toastQ.length) return;
   const b = toastQ.shift(); toasting = true;
   const t = document.createElement('div');
   t.className = b.ny ? 'toast ny' : 'toast'; t.setAttribute('role', 'status');
-  t.innerHTML = `${b.ny ? `<span class="tpo">${A.pochi()}</span>` : A.badge(b.icon, b.tier)}<p><small>${b.head || 'じっせき達成！'}</small><b></b></p>${b.coin ? `<em>${A.coin()}+${b.coin}</em>` : ''}`;
+  t.innerHTML = `${b.ny ? `<span class="tpo">${A.pochi()}</span>` : A.badge(b.icon, b.tier)}<p><small>${b.head || 'おしらせ'}</small><b></b></p>${b.coin ? `<em>${A.coin()}+${b.coin}</em>` : ''}`;
   t.querySelector('b').textContent = b.name;
   $('app').appendChild(t); Snd.play('best');
   setTimeout(() => { t.remove(); toasting = false; nextToast(); }, 3000);
 }
+// コレクション（もと「じっせき」。加藤さん 12/20「もっとコレクションらしく」、デザイン v47）
 function drawBadges() {
-  $('bdgN').textContent = `${BADGES.filter(b => save.badges[b.id]).length}/${BADGES.length}`;
-  $('bgrid').innerHTML = BADGES.map(b => `<div class="bi${save.badges[b.id] ? ' got' : ''}"><span>${A.badge(b.icon, b.tier)}</span><b>${b.name}</b><small>${b.how}</small><em>${A.coin()}${b.coin}</em></div>`).join('');
+  const n = BADGES.filter(b => save.badges[b.id]).length;
+  $('bdgN').textContent = `${n}/${BADGES.length}`;
+  const next = BADGES.find(b => !save.badges[b.id]);
+  const seen = save.bseen ||= {};
+  $('bgrid').innerHTML = `<div class="cshelf">${A.chest()}<div><b>ペンギンのたからもの</b><i class="cbar"><i style="width:${Math.round(n * 100 / BADGES.length)}%"></i></i><small>${next ? `つぎ：${next.how}` : 'ぜんぶ あつめたよ！'}</small></div></div>`
+    + BADGES.map(b => { const g = !!save.badges[b.id]; return `<div class="bi${g ? ` got ${b.tier}` : ''}${g && !seen[b.id] ? ' new' : ''}"><span>${A.badge(b.icon, b.tier)}</span><b>${g ? b.name : '？？？'}</b><small>${b.how}</small><em>${A.coin()}${b.coin}</em></div>`; }).join('');
+  let ch = false; for (const b of BADGES) if (save.badges[b.id] && !seen[b.id]) { seen[b.id] = 1; ch = true; } // NEW は1回見たら消える
+  if (ch) persist();
 }
 $('bdgBtn').onclick = () => show('badges');
 $('bdgBack').onclick = () => show('title');
@@ -1784,6 +1809,7 @@ async function end() {
   if (!$('oTot').hidden) $('oTot').innerHTML = `<small>ぜんぶの★</small><b>${totNow}</b><small>/ ${STAGES.length * 3}</small><i class="tbar"><i style="width:${Math.round(totNow * 100 / (STAGES.length * 3))}%"></i></i>${totUp > 0 ? `<span class="tplus">+${totUp}</span>` : ''}`; // デザイン v45
   $('over').hidden = false;
   tutClear(st); // P64
+  setTimeout(checkBadges, 800); // クリア画面のカードが出て0.8秒後にコレクションの演出（v47）
   if (L === 2 && !custom && !daily) setTimeout(maybeAskHome, 1200);
   Snd.play('clear'); Snd.duck(true);
   if (isBest && prev) setTimeout(() => Snd.play('best'), 700);
@@ -2042,6 +2068,7 @@ function tutMove(id) {
 async function tutClear(st) {
   if (!tutMain(st)) return;
   await wait(900); if ($('over').hidden) return;
+  while (document.querySelector('.cfx') || cfxOn) { await wait(400); if ($('over').hidden) return; } // コレクションの演出が先。閉じてから吹き出し
   if (L === 0) await tut('s1c', { at: $('ost'), text: '最短の手数でクリアすると★3つ！' }, 'over');
   if (L === 6) await tut('s7c', { at: $('oTicket'), text: 'ヒント券を1まいプレゼント！ 無料の3回のあとに使えるよ', sub: '章クリアやきょうの1問でももらえる' }, 'over');
 }
@@ -2052,7 +2079,7 @@ async function tutTitle() {
   const done = i => !!STAGES[i] && starsOf(STAGES[i]) > 0;
   if (done(4) && tutOn('t5')) return tut('t5', { at: $('daily'), text: 'きょうの1問がひらいたよ！ 毎日1問、🔥つづけると記録がのびるよ', sub: 'ヒントは1日3回（やり直しでは戻らない）' }, 'title');
   if (done(7) && tutOn('t8')) return tut('t8', { at: $('ward'), text: '🐟コインが30たまると、きせかえと交換できるよ', sub: 'ヒント券とも交換できる', tap: true, doText: 'きせかえをおしてみよう' }, 'title');
-  if (done(8) && tutOn('t9')) return tut('t9', { at: [$('tSet'), $('bdgBtn')], text: '🏅じっせき・⚙️せっていはここだよ。📖ずかんはせっていからも開けるよ' }, 'title');
+  if (done(8) && tutOn('t9')) return tut('t9', { at: [$('tSet'), $('bdgBtn')], text: '🏅コレクション・⚙️せっていはここだよ。📖ずかんはせっていからも開けるよ' }, 'title');
   if (done(9) && tutOn('t10')) return shown($('tgoal')) // ★の目標がまだあれば目標を、もうもらっていれば「ステージをえらぶ」を指す
     ? tut('t10', { at: $('tgoal'), text: '第1章クリア！ ★をあつめるとマフラーがもらえるよ' }, 'title')
     : tut('t10', { at: $('pick'), text: '第1章クリア！ 前の面にもどって★3をねらえるよ' }, 'title');
@@ -2174,7 +2201,7 @@ Line.initLine().then(line => { $('ver').textContent = verText(line); });
   drawTitle(); drawNews(); drawEvents(); drawRecap(); loadOpenEvents(); if (evNow()) setCh(evNow().key);
   if ($("game").hidden) tutTitle(); // P64 タイトルで出すコーチマーク（起動したとき）
   otoshidama();
-  if (!VIA_LINK) setTimeout(checkBadges, 600); // 前から遊んでいた人のじっせきも、ここでさかのぼって達成（リンクから来たときは帯に重ねないよう、クリア時にまとめて）
+  if (!VIA_LINK) setTimeout(checkBadges, 600); // 前から遊んでいた人のコレクションも、ここでさかのぼって達成（リンクから来たときは帯に重ねないよう、クリア時にまとめて）
   if (params.has('map')) start(0);
   else if (!VIA_LINK && await resumeGame()) { /* P34 続きから */ }
   else if (params.get('q') && (fst = friendStage())) start(-1, fst);
@@ -2186,5 +2213,5 @@ Line.initLine().then(line => { $('ver').textContent = verText(line); });
   }
   if (SHOW) showScreen(SHOW);
   regSW();
-  window.PS = { E, STAGES, start, go, save, get cur() { return CUR; }, get s() { return s; }, reset: () => { localStorage.removeItem(SAVE_KEY); location.reload(); } }; // コンソールからいじる用
+  window.PS = { E, STAGES, start, go, save, get cur() { return CUR; }, get s() { return s; }, reset: () => { localStorage.removeItem(SAVE_KEY); location.reload(); }, cfxNow: () => checkBadges() }; // コンソールからいじる用（cfxNow: 検査でコレクションの演出をすぐ出して閉じる）
 })();
