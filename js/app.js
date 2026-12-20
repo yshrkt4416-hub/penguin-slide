@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.59.0';
+const VERSION = '0.59.1';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -394,11 +394,14 @@ $('gBack').onclick = () => {
   if (demo) return leaveGame(); // 最短の手順の再生中はそのまま戻る
   menuClock = clock.on; pauseClock();
   $('gmLeave').textContent = CUR?.practice ? 'ずかんへ' : CUR?.endless ? 'おわる' : STAGES.length === 1 || CUR?.daily || CUR?.ev ? 'タイトルへ' : 'えらぶ';
+  $('gmLeave').hidden = $('gmLeave').textContent === 'タイトルへ'; // ホームへ と同じなので出さない
+  $('gmHome').hidden = !!CUR?.endless; // どこまでもペンギンは「おわる」で記録を出してから
   $('gMenu').hidden = false;
 };
 const menuBack = () => { $('gMenu').hidden = true; if (menuClock && !E.won(s)) { menuClock = false; startClock(); } };
 $('gmGo').onclick = menuBack;
 $('gmLeave').onclick = () => { $('gMenu').hidden = true; menuClock = false; leaveGame(); };
+$('gmHome').onclick = () => { $('gMenu').hidden = true; menuClock = false; show('title'); }; // 第5期: ゲーム中からホームへ
 $('gmZk').onclick = () => { $('gMenu').hidden = true; openZukan('game'); };
 $('quit').onclick = () => { if (!busy && CUR?.endless) endlessOver(); };
 function drawLives() {
