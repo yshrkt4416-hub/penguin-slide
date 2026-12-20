@@ -1657,3 +1657,24 @@ button.emb.course.new::after{box-shadow:0 2px 0 #0b1440}
 /* エンジニア係 第5期: ゲーム中はスクロール・ひっぱる動きを出さない（LINE で下スワイプするとミニアプリが小さくなるのを防ぐ） */
 #game{touch-action:none;overscroll-behavior:none}
 #gMenu .row>button[hidden]{display:none}
+/* エンジニア係 P75: クリア画面の★の合計・章タブの★3まだの数 */
+.ctab{position:relative}
+.ctab .c3{position:absolute;top:-5px;right:-3px;min-width:18px;height:18px;border-radius:999px;background:#1d2f6f;color:#fff;font:400 11px/18px "Lilita One",sans-serif;font-style:normal;text-align:center;padding:0 4px;box-shadow:0 0 0 2px #fff}
+/* ==== デザイン係 v45 クリア画面に「ぜんぶの★」: css/style.css の末尾に追記 ==== */
+/* HTML（#over .res の中、p.rtime のすぐ下）:
+   <p class="rtot" id="oTot"><small>ぜんぶの★</small><b>45</b><small>/ 900</small><i class="tbar"><i style="width:5%"></i></i><span class="tplus">+2</span></p>
+   .tplus はこの面で★が増えたときだけ（増えなければ要素ごと出さない）。バーの幅 = ぜんぶの★ / (面の数×3)。 */
+.res .rtot{white-space:nowrap;flex-wrap:nowrap;display:flex;align-items:center;justify-content:center;gap:4px;margin:2px 0 0;line-height:22px;font-weight:800;color:#0b2d5c}
+.res .rtot small{font-size:12px;color:#3a6aa3;white-space:nowrap}
+.res .rtot b{font:400 20px/1 "Lilita One";color:#e0a400;margin-left:2px}
+.res .rtot .tbar{flex:0 1 64px;min-width:30px;height:7px;border-radius:9px;background:#dbeaf7;overflow:hidden;margin-left:6px}
+.res .rtot .tbar>i{display:block;height:100%;background:#ffb000;border-radius:9px}
+.res .rtot .tplus{font-size:12px;font-weight:900;color:#fff;background:#e0a400;border-radius:999px;padding:1px 7px;margin-left:4px;animation:pop .4s .7s cubic-bezier(.3,1.8,.5,1) both}
+/* 低い画面（620px以下）は、クリアタイムと同じ行に「★45/900」だけ（バーと見出しは省く） */
+@media (max-height:620px){
+  .res{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;column-gap:12px;padding-top:6px;padding-bottom:6px}
+  .res>p{flex:0 0 auto}.res>p:not(.rtime):not(.rtot){flex-basis:100%}
+  .res .rtot{margin:0;line-height:18px}.res .rtot .tbar,.res .rtot small:first-child{display:none}
+  .res .rtot b::before{content:"★";font-size:15px;margin-right:1px}
+}
+#over .rtot[hidden]{display:none}
