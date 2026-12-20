@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.65.0';
+const VERSION = '0.66.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -408,7 +408,7 @@ $('gBack').onclick = () => {
   if (busy) return;
   if (demo) return leaveGame(); // 最短の手順の再生中はそのまま戻る
   menuClock = clock.on; pauseClock();
-  $('gmLeave').textContent = CUR?.practice ? 'ずかんへ' : CUR?.endless ? 'おわる' : STAGES.length === 1 || CUR?.daily || CUR?.ev ? 'タイトルへ' : 'えらぶ';
+  $('gmLeave').textContent = CUR?.practice ? 'れんしゅうをやめる' : CUR?.endless ? 'おわる' : STAGES.length === 1 || CUR?.daily || CUR?.ev ? 'タイトルへ' : 'えらぶ';
   $('gmLeave').hidden = $('gmLeave').textContent === 'タイトルへ'; // ホームへ と同じなので出さない
   $('gmHome').hidden = !!CUR?.endless; // どこまでもペンギンは「おわる」で記録を出してから
   $('gMenu').hidden = false;
@@ -1000,7 +1000,7 @@ function showIntro(st) {
   const iceTip = s.t.flat().some(t => t === 'x' || t === 'z') ? `🧊 ひびの氷は<wbr>2回通ると<wbr>穴になるよ<span class="cks">${[2, 1, 0].map(A.crack).join('')}</span>` : '';
   const fst = (st.endless || st.daily) && !ch ? endlessFirst(st) : null;
   if (fst) { save.seen = { ...(save.seen || {}), [fst.k]: 1 }; persist(); }
-  const rule = fst ? fst.html : ch ? `🏁 ともだちの記録 ${ch.m}手・${Rank.fmt(ch.t)} に挑戦！` : L >= 0 && st.id !== 'custom' && TUTORIAL[L] || (L === 50 || (st.id === 'custom' && s.pens.some(p => p.kid)) ? KID_TIP : '') || (L === 40 ? FISH_TIP : L === 60 ? MIX_TIP : L === 70 || L === 71 ? KID8_TIP[L - 70] : L === 80 ? TURN_TIP() : L === 90 ? WARP_TIP() : '') || iceTip || (s.t.flat().includes('*') ? '❄ 雪の結晶に乗ると止まるよ' : '') || (s.sea ? EDGE_TIP.sea : st.daily && kb > 1 ? `🔥 さいこう記録 ${kb}日連続` : st.endless ? endlessTip(st)  : '');
+  const rule = (st.practice && st.k && ZK.find(z => z.k === st.k)?.text) || (fst ? fst.html : ch ? `🏁 ともだちの記録 ${ch.m}手・${Rank.fmt(ch.t)} に挑戦！` : L >= 0 && st.id !== 'custom' && TUTORIAL[L] || (L === 50 || (st.id === 'custom' && s.pens.some(p => p.kid)) ? KID_TIP : '') || (L === 40 ? FISH_TIP : L === 60 ? MIX_TIP : L === 70 || L === 71 ? KID8_TIP[L - 70] : L === 80 ? TURN_TIP() : L === 90 ? WARP_TIP() : '') || iceTip || (s.t.flat().includes('*') ? '❄ 雪の結晶に乗ると止まるよ' : '') || (s.sea ? EDGE_TIP.sea : st.daily && kb > 1 ? `🔥 さいこう記録 ${kb}日連続` : st.endless ? endlessTip(st)  : ''));
   $('bRule').classList.remove('alert');
   $('bRule').classList.toggle('first', !!fst);
   if (rule && (fst || rule === iceTip || rule === MIX_TIP || (L === 80 && rule === TURN_TIP()) || (L === 90 && rule === WARP_TIP()))) $('bRule').innerHTML = rule; else setJa($('bRule'), rule); // 氷の見本だけ絵を入れる
@@ -1937,8 +1937,12 @@ $('zgrid').onclick = e => {
   else if (zkFrom !== 'game') prFrom = zkFrom; // れんしゅう中にずかんから別のれんしゅうへ行ったときは、最初の戻り先のまま
   if (zkFrom === 'game' && CUR?.endless && run && !run.over) endlessSave(); // エンドレス・きょうのコースの記録を残してから
   Snd.play('tap');
-  start(-1, { ...STAGES[i], id: 'practice', practice: true, ch: chapOf(i), pi: i });
+  // P78 れんしゅう専用の小さな盤（stages/practice.json、データ係）。読めなければ今までどおり本編の面
+  const k = ZK[+b.dataset.k].k, go = pr => start(-1, pr ? { ...pr, id: 'practice', practice: true, ch: chapOf(i), pi: i } : { ...STAGES[i], id: 'practice', practice: true, ch: chapOf(i), pi: i });
+  loadPractice().then(list => go(list.find(p => p.k === k)), () => go(null));
 };
+let PRACTICE = null;
+const loadPractice = () => PRACTICE ? Promise.resolve(PRACTICE) : fetch('stages/practice.json').then(r => r.json()).then(d => (PRACTICE = d.practice));
 async function practiceEnd() {
   await kidsHome();
   Snd.play('clear'); vib([20, 40, 20]);
