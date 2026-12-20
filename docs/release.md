@@ -38,13 +38,16 @@ LINEミニアプリのチャネルには「開発用・審査用・本番用」�
 
 | LINEの入口 | エンドポイントURL | `js/config.js` |
 |---|---|---|
-| 開発用（テスターだけ開ける） | ベータのURL `…/penguin-slide/beta/` | `LIFF_ID_BETA` に開発用の LIFF ID |
-| 審査用・本番用 | 本番のURL `…/penguin-slide/` | `LIFF_ID_PROD`（いまの LIFF ID） |
+| 開発用（テスターだけ開ける） | ベータのURL `…/penguin-slide/beta/` | `LIFF_ID_BETA` = `2013266013-yl5EuiVg` |
+| 審査用 | 本番のURL `…/penguin-slide/` | （`2013266015-OGiQYk2w`。コードでは使わない） |
+| 本番用 | 本番のURL `…/penguin-slide/` | `LIFF_ID_PROD` = `2013266016-vo3VSns1` |
+
+**審査に出すときの注意**: LINEは審査申請のときに開発用の設定を審査用へ、公開のときに本番用へ写す。開発用のエンドポイントがベータのURLのまま申請すると、審査用・本番用もベータを指してしまう。申請の前に開発用のエンドポイントを本番のURLに戻し、公開されたらまたベータのURLにする（または申請後に審査用・本番用のエンドポイントが本番のURLかを確かめる）。
 
 `LIFF_ID_BETA` が空のあいだ、ベータはLINEにつながないふつうのWebページとして動く（ブラウザでは問題なく遊べる。シェアなどLINEの機能だけ使えない）。
 
 ## 最初に1回だけ（設定）
 
-- GitHub のリポジトリ → Settings → Pages → Build and deployment の Source を **GitHub Actions** にする。
+- GitHub のリポジトリ → Settings → Pages → Build and deployment の Source を **GitHub Actions** にする。（2026-12-21 済み）
   これまでの「main ブランチから」のままだと、ベータのURLは出ない（本番はいままでどおり出る）。
-- LINE Developers → このミニアプリのチャネル → 開発用の LIFF の設定で、エンドポイントURLをベータのURLにする。その LIFF ID を `LIFF_ID_BETA` に入れる。
+- LINE Developers → このミニアプリのチャネル → 開発用の LIFF の設定で、エンドポイントURLをベータのURLにする。（2026-12-21 済み）
