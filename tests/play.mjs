@@ -110,6 +110,8 @@ try {
     if (k === to) break;
 
     // 8) 「次へ」が本当に押せる（上に幕がかぶっていない）
+    // コレクションを手に入れた演出（.cfx、クリア画面の0.8秒後）は「やったね！」で閉じてから見る
+    await page.evaluate(() => { PS.cfxNow?.(); for (let i = 0; i < 5; i++) { const b = document.querySelector('.cfx .cfx-ok'); if (!b) break; b.click(); } });
     const hit = await page.$eval('#oNext', e => { if (e.hidden || !e.offsetParent) return 'hidden'; const b = e.getBoundingClientRect(); const t = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return e.contains(t) ? 'ok' : 'covered by ' + (t?.id || t?.className); }).catch(e => 'none');
     if (hit !== 'ok') { fails.push(`${k} ${id}: 次へ ボタン ${hit}`); say('  次へ', hit); }
     await page.$eval('#oNext', e => e.click());

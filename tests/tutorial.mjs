@@ -31,9 +31,12 @@ for (const [w, h] of SIZES) {
   const seen = {}; // キー → 出た回数
   let prev = new Set(); // 前に見たときの tut2 のキー（吹き出しは出す前に「済み」を付けるので、新しく付いたキーが今出ているもの）
   // 出ている吹き出しを調べて閉じる（タップの吹き出しは丸の中を押す）
+  // コレクションを手に入れた演出（.cfx）は「やったね！」で閉じる（人が押すのと同じ。吹き出しの上にかぶるため）
+  const noCfx = () => page.evaluate(() => { for (let i = 0; i < 5; i++) { const b = document.querySelector('.cfx .cfx-ok'); if (!b) break; b.click(); } });
   const handle = async where => {
     for (let k = 0; k < 4; k++) {
       await page.waitForTimeout(1200);
+      await noCfx();
       if (!await shownNow(page)) return;
       const before = await tut2(page);
       const c = await page.evaluate(() => { const o = document.querySelector('.coach'); const b = o.querySelector('.cm-box').getBoundingClientRect(); const rings = [...o.querySelectorAll('.cm-ring')].map(r => r.getBoundingClientRect());
@@ -66,7 +69,7 @@ for (const [w, h] of SIZES) {
     await mclick(page, '#play'); await page.waitForTimeout(2400);
     let tickets = 0;
     for (let n = 1; n <= 10; n++) {
-      await handle(`game${n}`); await playToClear(`game${n}`); await handle(`game${n}-clear`);
+      await handle(`game${n}`); await playToClear(`game${n}`); await handle(`game${n}-clear`); await page.waitForTimeout(900); await noCfx();
       if (await page.$eval('#oTicket', e => !e.hidden && /\+1/.test(e.textContent))) tickets++;
       if ([5, 8, 9, 10].includes(n)) { // えらぶ → もどる でタイトルへ
         await page.$eval('#oSel', e => e.click()); await page.waitForTimeout(1000); await page.$eval('#selBack', e => e.click()); await handle(`title${n}`);
