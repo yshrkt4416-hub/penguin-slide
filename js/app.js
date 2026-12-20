@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.69.0';
+const VERSION = '0.69.1';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -988,6 +988,7 @@ $('stages').onclick = e => { const b = e.target.closest('button'); if (b && !b.d
 
 // ---------- game ----------
 const boardEl = $('board'), grid = $('grid');
+let pad = 14; // layout() で #board の padding を読みなおす
 const PAD = 14; // 盤面のふち（雪のカベ／海）の太さ。css の #board の padding と合わせる
 const L0 = () => L;
 let L = 0, CUR = null, s = null, hist = [], els = new Map(), sel = null, busy = false, cs = 56;
@@ -1126,14 +1127,15 @@ function layout() {
   if (!s) return;
   const area = $('area');
   const w = area.clientWidth, h = area.clientHeight;
-  cs = Math.max(28, Math.floor(Math.min((w - PAD * 2) / s.C, (h - PAD * 2 - 16) / s.R, 72)));
+  pad = parseFloat(getComputedStyle(boardEl).paddingLeft) || PAD; // 外枠の太さ（v43 で 16px）。駒の位置もこれで合わせる
+  cs = Math.max(22, Math.floor(Math.min((w - pad * 2) / s.C, (h - pad * 2 - 16) / s.R, 72))); // 低い画面（LINEの中 360×460）で7行でも下のボタンが出るよう、最小は22px
   document.documentElement.style.setProperty('--cs', cs + 'px');
   grid.style.gridTemplateColumns = `repeat(${s.C}, ${cs}px)`;
   place(); showArrows();
 }
 new ResizeObserver(() => { if (!busy) layout(); }).observe($('area'));
 
-const pos = (r, j) => ({ x: PAD + cs * (j + .5), y: PAD + cs * (r + .5) });
+const pos = (r, j) => ({ x: pad + cs * (j + .5), y: pad + cs * (r + .5) });
 const put = (e, p) => { e.style.left = p.x + 'px'; e.style.top = p.y + 'px'; };
 const cellEl = (r, j) => grid.children[r * s.C + j];
 function place() {
