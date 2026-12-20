@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.60.0';
+const VERSION = '0.61.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -31,7 +31,11 @@ const SHOW = params.get('show') || ''; // 画面確認用 ?show=…（このと�
 const persist = () => { if (SHOW || wiping) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
 const starsOf = st => save.stars[st.id] || 0;
 // クリア済みの面、または1つ前をクリアした面が遊べる（面の並び替えで古いセーブのクリア済み面が鍵にならないように）
-const unlocked = i => DEV || i === 0 || starsOf(STAGES[i]) > 0 || starsOf(STAGES[i - 1]) > 0;
+// P76 章のはじめの面は、前の章の★が chNeed(c) 以上で開く（一度開いた章・前から開いていた章は save.chOpen で開いたまま）
+const chNeed = c => c === 2 ? 15 : 18; // 開く章 c に要る前の章の★（企画係 確定: 第2章は15、第3章からは18）
+const chGate = i => i > 0 && i % 10 === 0 && !save.chOpen?.[i / 10 + 1] && chapStars(i / 10) < chNeed(i / 10 + 1); // ★が足りなくて閉じている章のはじめ
+const gateAt = () => STAGES.findIndex((st, i) => chGate(i) && !starsOf(st) && starsOf(STAGES[i - 1]) > 0);
+const unlocked = i => DEV || i === 0 || starsOf(STAGES[i]) > 0 || (starsOf(STAGES[i - 1]) > 0 && !chGate(i));
 
 let fst = null; // リンクで受け取った友だちの問題（1回だけ解く）
 async function loadStages() {
@@ -134,8 +138,10 @@ document.fonts?.ready.then(fitSoon);
 function drawTitle() {
   if (!STAGES.length) return;
   const n = nextStage(), played = STAGES.some(st => starsOf(st));
-  $('play').hidden = n < 0;
-  $('play').innerHTML = played ? `<small id="playSub">つづきから</small><span id="playMain">STAGE ${n + 1}</span>` : '<span id="playMain">あそぶ</span>';
+  const g = n < 0 ? gateAt() : -1; // P76 ★が足りなくて次の章が開いていない
+  $('play').hidden = n < 0 && g < 0;
+  $('play').innerHTML = g >= 0 ? `<small id="playSub">第${g / 10 + 1}章まで あと★${chNeed(g / 10 + 1) - chapStars(g / 10)}</small><span id="playMain">★をあつめる</span>`
+    : played ? `<small id="playSub">つづきから</small><span id="playMain">STAGE ${n + 1}</span>` : '<span id="playMain">あそぶ</span>';
   $('pick').hidden = STAGES.length < 2 || !played;
   $('make').hidden = !makeOpen(); // P27 30面クリアで「つくって出題」
   $('pick').classList.toggle('big', n < 0); // 全クリア後は「ステージをえらぶ」が主役
@@ -368,7 +374,7 @@ $('eModeClose').onclick = () => { $('eMode').hidden = true; };
 $('eCourseBtn').onclick = () => { $('eMode').hidden = true; startEndless(0, D.jstDate()); };
 $('eRandBtn').onclick = () => { $('eMode').hidden = true; startEndless(0); };
 
-$('play').onclick = () => { const n = nextStage(); n >= 0 ? start(n) : show('select'); };
+$('play').onclick = () => { const n = nextStage(); n >= 0 ? start(n) : show('select'); }; // ★が足りないときは選択画面（その章の面で★をあつめる）
 $('pick').onclick = () => {
   show('select');
   const n = nextStage();
@@ -902,7 +908,7 @@ function drawSelect() {
   $('ctabs').innerHTML = Array.from({ length: nCh }, (_, k) => k + 1).map(c => { const open = unlocked((c - 1) * 10);
     const hasFish = STAGES.slice((c - 1) * 10, c * 10).some(st => st.map.some(r => r.includes('f')));
     return open ? `<button type="button" class="ctab" data-ch="${c}"${c === selCh ? ' aria-current="true"' : ''} aria-label="第${c}章 ${CHAPTERS[c - 1]} ★${chapStars(c)}"><b>${c}</b><span>★${chapStars(c)}</span>${miss3(c) ? `<i class="c3" aria-label="★3まだ ${miss3(c)}面">${miss3(c)}</i>` : ''}${hasFish ? `<span class="cf">🐟${fcompOf(c)}</span>` : ''}</button>`
-      : `<button type="button" class="ctab lock" data-ch="${c}" disabled aria-label="第${c}章 まだあそべない"><b>${c}</b></button>`; }).join('');
+      : `<button type="button" class="ctab lock" data-ch="${c}" disabled aria-label="第${c}章 まだあそべない"><b>${c}</b>${gateAt() === (c - 1) * 10 ? `<span class="need">あと★${chNeed(c) - chapStars(c - 1)}</span>` : ''}</button>`; }).join('');
   requestAnimationFrame(() => { const c = $('ctabs'), t = c.querySelector('[aria-current]'); if (t) c.scrollLeft = t.getBoundingClientRect().left - c.getBoundingClientRect().left + c.scrollLeft - (c.clientWidth - t.offsetWidth) / 2; }); // 章タブの入れ物だけをスクロール（scrollIntoView は #app までずらす。CI係の指摘）
   $('stages').innerHTML = STAGES.map((st, i) => {
     if (nCh > 1 && chapOf(i) !== selCh) return '';
@@ -1659,7 +1665,9 @@ async function end() {
     $('getb').querySelector('.gp').innerHTML = penguinWith('r', gotWear);
   }
   $('oTicket').hidden = !earned; $('oTicket').textContent = `🎟 ヒント券 +${earned}`;
-  const next = L >= 0 && L < STAGES.length - 1;
+  const next = L >= 0 && L < STAGES.length - 1 && unlocked(L + 1);
+  const gate = !custom && !daily && L >= 0 && L < STAGES.length - 1 && !next && chGate(L + 1) ? chNeed(chapOf(L) + 1) - chapStars(chapOf(L)) : 0; // P76 次の章まで あと★n
+  if (L >= 0 && L < STAGES.length - 1 && (L + 1) % 10 === 0 && unlocked(L + 1)) (save.chOpen ||= {})[chapOf(L) + 1] = 1, persist(); // 開いた章は開いたまま
   $('oNext').hidden = !next;
   // 全面クリアした瞬間（最終面のクリアで全部そろったとき）: お祝いカード
   const total = STAGES.reduce((a, x) => a + starsOf(x), 0), all = !custom && !daily && !next && STAGES.every(x => starsOf(x));
@@ -1673,8 +1681,9 @@ async function end() {
     for (let k = 0; k < 12; k++) $('over').insertAdjacentHTML('beforeend', `<i class="conf" style="--x:${(k * 8.3 + 3) % 96}%;--d:${(k * .23) % 2.6}s">${A.markSvg(cs[k % 4])}</i>`);
   }
   const ns = nextStage();
-  $('oNext').hidden = !next && !all && !daily && !endless && !xmas;
+  $('oNext').hidden = !next && !gate && !all && !daily && !endless && !xmas;
   $('oNext').textContent = all ? (endlessOpen() ? 'どこまでもペンギンへ' : '★をあつめなおす') : endless ? 'つぎの面へ' : daily ? (ns >= 0 ? `つづきの STAGE ${ns + 1} へ` : endlessOpen() ? 'どこまでもペンギンへ' : 'ステージをえらぶ') : 'つぎへ';
+  if (gate) $('oNext').textContent = '★をあつめる';
   if (xmas) $('oNext').textContent = st.evn < 5 ? `つぎの面へ（${st.evn + 1}/5）` : 'タイトルへ';
   $('oSel').textContent = daily || endless || xmas ? 'もどる' : 'えらぶ';
   drawNextCh(!custom && !daily && !all && L >= 0 && (L % 10 === 9 || L === STAGES.length - 1) ? chapOf(L) + 1 : 0);
@@ -1685,8 +1694,9 @@ async function end() {
   if (go1) { $('oNext').hidden = false; $('oNext').textContent = '1面からあそぶ'; $('oNext').classList.add('long'); }
   // P62 「つぎへ」の上に次の面の名前（章の最後の面は次章予告があるので出さない）
   const nx = next && !custom && !all && !go1 && L % 10 !== 9 ? STAGES[L + 1] : null;
-  $('oNx').hidden = !nx;
+  $('oNx').hidden = !nx && !gate;
   if (nx) $('oNx').innerHTML = `つぎ：ST ${L + 2}<span>『${esc(nx.name || '')}』</span>`;
+  if (gate) $('oNx').innerHTML = `第${chapOf(L) + 1}章は ★${chNeed(chapOf(L) + 1)} で開くよ　<span>あと★${gate}</span>`;
   $('oRetry').hidden = endless; // エンドレスはやり直さず先へ
   // P26 ★3まであと何手か。「もう一度」を目立たせる（「次へ」は大きいまま）
   const d3 = !endless && s.opt > 0 && n < 3 ? s.moves - s.opt : 0;
@@ -1842,6 +1852,7 @@ $('oNext').onclick = () => {
   if (CUR?.endless) return startEndless(CUR.endless);
   if (CUR?.daily) { const ns = nextStage(); return ns >= 0 ? start(ns) : endlessOpen() ? (show('title'), openEMode()) : show('select'); }
   if (CUR?.ev) return CUR.evn < 5 ? startEvent(EV[CUR.ev], CUR.evn) : show('title');
+  if (L >= 0 && !unlocked(L + 1)) return show('select'); // P76 ★が足りない: 章の面をえらんで★をあつめる
   start(L + 1);
 };
 // 割り込み広告はステージ選択へ戻るこの1か所だけ（ADS オフの間は何もしない）
@@ -2068,6 +2079,7 @@ Line.initLine().then(line => { $('ver').textContent = verText(line); });
     Mx.init({ v: VERSION, day, ...(FRESH ? { trial: true } : {}) }); /* おためし（?fresh=1）は集計から外せるように印だけ */ Mx.track('launch', { first_today: firstToday, cleared: mainClear(), coins: coinsNow() });
   }
   applyWear(); setCh(save.lastCh || 1); drawTitleGoal(); drawCoins(); streakBrokeNotice();
+  if (!save.chMig) { save.chOpen ||= {}; for (let c = 2; c <= chapOf(STAGES.length - 1); c++) if (starsOf(STAGES[(c - 1) * 10 - 1]) > 0) save.chOpen[c] = 1; save.chMig = 1; persist(); } // P76 前から開いていた章は開いたまま
   if (!save.tut2 && mainClear() >= 10) { save.tut2 = { all: 1 }; persist(); } // P64 前から遊んでいる人（10面以上クリア）にはチュートリアルを出さない
   if (!save.dailyOpen && (mainClear() >= 5 || Object.keys(save.daily).length)) { save.dailyOpen = 1; persist(); } // 前から遊んでいた人にはお知らせなしでそのまま出す
   drawTitle(); drawNews(); drawEvents(); drawRecap(); loadOpenEvents(); if (evNow()) setCh(evNow().key);
