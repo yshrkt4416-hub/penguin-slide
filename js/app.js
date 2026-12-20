@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.63.0';
+const VERSION = '0.64.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -915,7 +915,7 @@ function drawSelect() {
     const n = starsOf(st), open = unlocked(i);
     const cls = !open ? 'lock' : n ? 'clear' : i === cur ? 'cur' : '';
     const c = chapOf(i), head = i % 10 === 0 && STAGES.length > 10
-      ? `<h3 class="chap${open ? '' : ' lock'}" data-ch="${c}"><b>${c}</b>${CHAPTERS[c - 1]}<span>★ ${chapStars(c)}/${Math.min(10, STAGES.length - i) * 3}${fcompOf(c) ? ` <i class="cf">${A.fish()}${fcompOf(c)}</i>` : ''}</span></h3>` : '';
+      ? chapCard(c, chapStars(c), Math.min(10, STAGES.length - i) * 3, open, c > 1 ? chNeed(c) : 0) : ''; // P77 章のカード（絵と詩）
     const chal = open && n > 0 && n < 3 ? ' chal' : '';
     return head + `<button type="button" class="${cls}${chal}" data-i="${i}" ${open ? '' : 'disabled'} aria-label="ステージ${i + 1}${chal ? '（★3にちょうせん）' : ''}">
       ${open ? i + 1 : '🔒'}${open && save.fcomp[st.id] ? `<i class="fcm" aria-label="さかなコンプリート">${A.fish()}</i>` : ''}<span>${open && n ? '★'.repeat(n) + `<i>${'★'.repeat(3 - n)}</i>` : ''}</span></button>`;
@@ -1015,6 +1015,8 @@ function pulseNests() {
 
 // i: 面番号。デイリーなど一覧にない面は stage を渡す（このとき L は -1）
 function start(i, stage) {
+  // P77 章のとびら: 第2章から、その章のはじめの面を初めて遊ぶときだけ
+  if (!stage && i > 0 && i % 10 === 0 && !SHOW && !demo && !window.__noTut && STAGES[i] && !starsOf(STAGES[i]) && !save.door?.[chapOf(i)]) { (save.door ||= {})[chapOf(i)] = 1; persist(); stopDemo(); chapDoor(chapOf(i)).then(() => start(i)); return; } // 検査（__noTut）では出さない
   stopDemo();
   const st = stage || STAGES[i];
   L = stage ? -1 : i; CUR = st; show('game');
@@ -2014,6 +2016,53 @@ async function tutTitle() {
   if (done(9) && tutOn('t10')) return shown($('tgoal')) // ★の目標がまだあれば目標を、もうもらっていれば「ステージをえらぶ」を指す
     ? tut('t10', { at: $('tgoal'), text: '第1章クリア！ ★をあつめるとマフラーがもらえるよ' }, 'title')
     : tut('t10', { at: $('pick'), text: '第1章クリア！ 前の面にもどって★3をねらえるよ' }, 'title');
+}
+
+// ==== デザイン係 v44 P77 章のカードと章のとびら: js/app.js に追記 ====
+// 詩（1〜10章は企画係、11〜30章はデザイン係。ひらがな中心・2文・25字前後。章名が変わったら詩も合わせて直す）
+const CH_POEM = {
+  1: 'はじめての こおりの うえ。すべって、ぶつかって、おうちへ。', 2: 'ゆきの やまを こえたら、なかまが まってる。',
+  3: 'うみの においが してきた。はしっこには きをつけて。', 4: 'ぴしっ、と こおりが ないた。ふむのは にかいまで。',
+  5: 'きらきら さかなが およぐ うみ。ぜんぶ あつめられるかな。', 6: 'ちいさな あしあとが ついてくる。いっしょに かえろうね。',
+  7: 'うみも ひびも さかなも。ぜんぶ まぜて、いざ！', 8: 'おやこで わたる、こわれそうな こおり。はなれないでね。',
+  9: 'やじるしが ささやく。こっちへ まがって、くるりん。', 10: 'あなに とびこめば、べつの あなから ひょっこり。',
+  11: 'しずかな みずうみに、ひびの こおり。そっと すべろう。', 12: 'うみの うえにも やじるし。まがった さきは、うみかも？',
+  13: 'あなを くぐると、ひびの こおり。ふむ かずを かぞえてね。', 14: 'さかなが はねる、ひろい うみ。おちないように あつめよう。',
+  15: 'まがって、とびこんで、また まがる。めが まわりそう！', 16: 'いわ、いわ、いわの めいろ。でぐちは きっと ある。',
+  17: 'あなの でぐちは うみの そば。いきおいに ちゅうい。', 18: 'やじるしの さきに ひびの こおり。にどめは ないよ。',
+  19: 'よにん そろって しゅっぱつ。ぶつかりあって、すすもう。', 20: 'うみ、ひび、やじるし、あな。ここまでの ぜんぶで いこう。',
+  21: 'あおく ふかい うみの うえ。こおりは もう ぎりぎり。', 22: 'やじるしだらけの めいろ。どれに のるかが かぎだよ。',
+  23: 'とびこむ たびに こおりが なく。あなと ひびの ちえくらべ。', 24: 'さかなを おって くるりん。まがる さきで きらり。',
+  25: 'いろの ちがう ふたつの あな。どっちに はいる？', 26: 'みわたす かぎりの こおり。とおくの おうちまで ひとすべり。',
+  27: 'うみが うずを まいて いる。まがって、とんで、おちないで。', 28: 'のれるのは いちどか にど。やじるしも われそう。',
+  29: 'よにんで うみの きわへ。おしあわないで、ゆっくりね。', 30: 'さいごの こおりの むこうに、みんなの おうち。いこう！',
+};
+// 章の絵: その章の「新しいマス」を小さく2つまで＋ペンギン1羽。sea=波 crack=ひび turn=矢印 warp=ワープ fish=魚 kid=子 pens=4羽
+const CH_ART = { 1: [], 2: ['pens'], 3: ['sea'], 4: ['crack'], 5: ['fish'], 6: ['kid'], 7: ['sea', 'crack'], 8: ['kid', 'crack'], 9: ['turn'], 10: ['warp'],
+  11: ['sea', 'crack'], 12: ['sea', 'turn'], 13: ['crack', 'warp'], 14: ['sea', 'fish'], 15: ['turn', 'warp'], 16: [], 17: ['sea', 'warp'], 18: ['crack', 'turn'], 19: ['pens'], 20: ['turn', 'warp'],
+  21: ['sea', 'crack'], 22: ['turn'], 23: ['warp', 'crack'], 24: ['turn', 'fish'], 25: ['warp', 'warp2'], 26: [], 27: ['sea', 'warp'], 28: ['crack', 'turn'], 29: ['sea', 'pens'], 30: ['warp', 'turn'] };
+const CH_PEN = c => 'bgry'[(c - 1) % 4]; // 章ごとに表に出るペンギンの色を回す
+const chTile = k => ({
+  sea: `<span class="cc-t sea"></span>`, crack: `<span class="cc-t">${A.crack(1)}</span>`, turn: `<span class="cc-t">${A.turn('>')}</span>`,
+  warp: `<span class="cc-t">${A.warp ? A.warp('o') : ''}</span>`, warp2: `<span class="cc-t">${A.warp ? A.warp('p') : ''}</span>`, fish: `<span class="cc-t">${A.fish()}</span>`,
+  kid: `<span class="cc-t kid">${A.penguin('r')}</span>`, pens: `<span class="cc-t kid">${A.penguin('y')}</span>`,
+}[k] || '');
+const chArt = c => `<div class="cc-art"><span class="cc-p">${A.penguin(CH_PEN(c))}</span>${(CH_ART[c] || []).map(chTile).join('')}</div>`;
+// 章のカード（ステージ選択の章タブの下、面のグリッドの上。今の h3.chap の代わり）。need = ひらくのに要る★（なければ 0）
+function chapCard(c, stars, max, open = true, need = 0) {
+  const pct = max ? Math.round(stars / max * 100) : 0;
+  return `<section class="chcard${open ? '' : ' lock'}" data-ch="${c}">${chArt(c)}<div class="cc-tx"><small>第${c}章</small><b>${CHAPTERS[c - 1] || ''}</b><p>${esc(CH_POEM[c] || '')}</p>`
+    + (open ? `<div class="cc-st"><i class="cc-bar"><i style="width:${pct}%"></i></i><span>★ ${stars}/${max}</span></div>`
+            : `<div class="cc-st lockt">🔒 第${c - 1}章で ★${need} あつめよう</div>`) + `</div></section>`;
+}
+// 章のとびら（その章を初めて開いたときだけ。save.door[c] = 1）。［はじめる］で閉じてその章の1面目へ
+function chapDoor(c) {
+  return new Promise(ok => {
+    const d = document.createElement('div'); d.className = 'chdoor'; d.dataset.ch = c;
+    d.innerHTML = `<div class="cd-in">${chArt(c)}<small>第${c}章</small><h2>${CHAPTERS[c - 1] || ''}</h2><p></p><button type="button" class="cd-go">はじめる</button></div>`;
+    setJa(d.querySelector('p'), CH_POEM[c] || ''); $('app').appendChild(d);
+    d.querySelector('.cd-go').onclick = () => { d.remove(); ok(); };
+  });
 }
 
 // ---------- 画面確認用 ?show=…（デザイン・テスト用。遊ぶ人には関係なし。セーブは書きかえない）----------

@@ -1721,3 +1721,47 @@ body.bigmark .pg .mkg,body.bigmark .cell .home .mkg{transform:scale(1.5)}
 /* おうちのマットは新しい色に合わせた中くらいの色（上の1)を上書き） */
 .cell[data-c=r] .home .pad{fill:#ff9cc0}.cell[data-c=b] .home .pad{fill:#86b2f5}
 .cell[data-c=y] .home .pad{fill:#ffe789}.cell[data-c=g] .home .pad{fill:#ff9d5c}
+.cell[data-c=y] .home .pad{fill:#ffe789}.cell[data-c=g] .home .pad{fill:#ffb98a}
+/* ==== デザイン係 v44 P77 章のカードと章のとびら: css/style.css の末尾に追記 ==== */
+/* 章の色（11〜30章の背景も、カードととびらはこの2色を使う）。1〜10章は今の #app[data-ch] の --sky/--sea をそのまま使う */
+#app[data-ch="11"]{--sky:#3aa0c8;--sky2:#c9f0ff;--sea:#0b4f7a}#app[data-ch="12"]{--sky:#5a7dff;--sky2:#dde4ff;--sea:#24318f}
+#app[data-ch="13"]{--sky:#7a6cc8;--sky2:#e6e0ff;--sea:#2f2670}#app[data-ch="14"]{--sky:#1fb5a8;--sky2:#ccfff6;--sea:#0a5f6b}
+#app[data-ch="15"]{--sky:#4a5cd6;--sky2:#dfe3ff;--sea:#1b2470}#app[data-ch="16"]{--sky:#6fb7e0;--sky2:#e2f5ff;--sea:#245a86}
+#app[data-ch="17"]{--sky:#3b3a9e;--sky2:#d2d0ff;--sea:#120f4a}#app[data-ch="18"]{--sky:#8a7bd8;--sky2:#ebe6ff;--sea:#382a7a}
+#app[data-ch="19"]{--sky:#57c7a0;--sky2:#dcfff0;--sea:#1f6b56}#app[data-ch="20"]{--sky:#2b3f8f;--sky2:#cdd6ff;--sea:#0f173f}
+#app[data-ch="21"]{--sky:#1b5e9e;--sky2:#c6e2ff;--sea:#06244a}#app[data-ch="22"]{--sky:#6a8cff;--sky2:#e0e7ff;--sea:#2a3a9a}
+#app[data-ch="23"]{--sky:#8f6ad8;--sky2:#efe4ff;--sea:#3a2378}#app[data-ch="24"]{--sky:#2fb0c0;--sky2:#d2fbff;--sea:#0b5566}
+#app[data-ch="25"]{--sky:#3d2f8f;--sky2:#d8d0ff;--sea:#140c45}#app[data-ch="26"]{--sky:#8fd3f0;--sky2:#eefaff;--sea:#2a7ab0}
+#app[data-ch="27"]{--sky:#2448a0;--sky2:#cad6ff;--sea:#0a1a4f}#app[data-ch="28"]{--sky:#7a5cc8;--sky2:#e9e0ff;--sea:#2a1a66}
+#app[data-ch="29"]{--sky:#2a8fc0;--sky2:#cfefff;--sea:#063a5e}#app[data-ch="30"]{--sky:#24306e;--sky2:#c9cff5;--sea:#090d2e}
+
+.stages .chcard{grid-column:1/-1}   /* 面のグリッドの中に置くときは横いっぱい */
+/* カード: 章の空の色→海の色のグラデーション、左に絵、右に「第n章／章名／詩／★バー」 */
+.chcard{display:flex;align-items:center;gap:10px;margin:10px 0 8px;padding:10px 12px 10px 8px;border-radius:20px;color:#fff;
+  background:linear-gradient(135deg,var(--sky),var(--sea));box-shadow:0 5px 0 rgba(0,0,0,.18);position:relative;overflow:hidden}
+.chcard::after{content:"";position:absolute;right:-30px;top:-40px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.12);pointer-events:none}
+.cc-art{position:relative;flex:none;width:84px;height:76px}
+.cc-art .cc-p{position:absolute;left:4px;top:2px;width:64px;height:64px}.cc-art .cc-p svg{width:100%;height:100%}
+.cc-art .cc-t{position:absolute;width:30px;height:30px;border-radius:8px;background:#eefaff;box-shadow:0 2px 0 rgba(0,0,0,.2);overflow:hidden}
+.cc-art .cc-t:nth-of-type(2){right:0;bottom:2px}.cc-art .cc-t:nth-of-type(3){right:20px;bottom:-4px;transform:rotate(-8deg)}
+.cc-art .cc-t svg{width:100%;height:100%}.cc-art .cc-t.kid{background:none;box-shadow:none;width:30px;height:30px}
+.cc-art .cc-t.sea{background:repeating-radial-gradient(circle at 50% 120%,#2f9cf0 0 5px,#1a7fe0 5px 10px)}
+.cc-tx{flex:1;min-width:0;text-align:left;position:relative;z-index:1}
+.cc-tx small{display:block;font-size:11px;font-weight:900;opacity:.85;letter-spacing:1px}
+.cc-tx b{display:block;font-size:19px;font-weight:900;line-height:1.2;text-shadow:0 2px 0 rgba(0,0,0,.18)}
+.cc-tx p{margin:3px 0 6px;font-size:12px;font-weight:800;line-height:1.45;opacity:.95;word-break:keep-all}
+.cc-st{display:flex;align-items:center;gap:8px;font:800 12px "M PLUS Rounded 1c"}
+.cc-bar{flex:1;height:7px;border-radius:9px;background:rgba(255,255,255,.3);overflow:hidden}.cc-bar>i{display:block;height:100%;background:#ffb000;border-radius:9px}
+.cc-st span{white-space:nowrap}
+.chcard.lock{filter:saturate(.35)}.chcard.lock .cc-p{opacity:.6}.cc-st.lockt{font-size:12px;opacity:1}
+@media (max-width:340px){.cc-art{width:70px;height:66px}.cc-art .cc-p{width:54px;height:54px}.cc-tx b{font-size:17px}}
+
+/* 章のとびら: 章の色で画面いっぱい。上から 絵（大きく）→ 第n章 → 章名 → 詩（大きく）→［はじめる］（白いボタン） */
+.chdoor{position:absolute;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 30%,var(--sky2) 0,var(--sky) 38%,var(--sea) 100%);animation:cmin .3s ease-out}
+.chdoor .cd-in{width:min(88vw,340px);text-align:center;color:#fff}
+.chdoor .cc-art{margin:0 auto 10px;transform:scale(1.6);transform-origin:50% 100%;height:90px}
+.chdoor small{display:block;font-size:14px;font-weight:900;letter-spacing:2px;opacity:.9}
+.chdoor h2{margin:2px 0 10px;font-size:32px;font-weight:900;text-shadow:0 4px 0 rgba(0,0,0,.2)}
+.chdoor p{margin:0 0 24px;font-size:18px;font-weight:900;line-height:1.7;word-break:keep-all}
+.chdoor .cd-go{min-width:200px;min-height:52px;border-radius:20px;background:#fff;color:#0b2d5c;font-size:20px;font-weight:900;box-shadow:0 6px 0 rgba(0,0,0,.25)}
