@@ -8,8 +8,11 @@
 //    → このファイルは URL もセーブデータも読まない。呼び出し側が渡した数値・短いidだけを送る。
 import { METRICS_URL } from './config.js';
 
-const MOCK = new URLSearchParams(location.search).get('metrics') === 'mock';
-const URL_ = MOCK ? '' : METRICS_URL;
+const Q = new URLSearchParams(location.search);
+const MOCK = Q.get('metrics') === 'mock';
+// 手元の確認・自動テスト（localhost）と、開発用の ?dev / ?show / ?map では送らない（CI の通しプレイが本番の集計に混ざらないように）
+const TESTING = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || ['dev', 'show', 'map'].some(k => Q.has(k));
+const URL_ = MOCK || TESTING ? '' : METRICS_URL;
 export const on = () => !!URL_ || MOCK;
 
 const sid = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); // 起動ごと・メモリだけ

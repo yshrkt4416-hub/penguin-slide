@@ -1859,3 +1859,30 @@ body.bigmark .pg .mkg,body.bigmark .cell .home .mkg{transform:scale(1.5)}
 .bgrid .cshelf{grid-column:1/-1}  /* 宝ばこのカードは一覧の上に横いっぱい */
 .cc-st .nw{white-space:nowrap}  /* カギの章のカード: 文のまとまりで折る */
 .cc-st.lockt{flex-wrap:wrap;column-gap:4px;row-gap:0;white-space:normal}
+
+/* ==== 12/20 一般公開前: ゲーム上バーの文字かぶり対策 ====
+   全体の *{min-width:0} で上バーの pill が中身より細くつぶれ、「手数 0 / 最短 3」が重なっていた（375〜430px）。
+   pill はつぶさない（flex-shrink:0）。入りきらないときは app.js の barFit() が fit1→fit4 を順に足して詰める。 */
+#game .bar>*{flex-shrink:0}
+#game .bar .pill.time span{min-width:3ch;text-align:center}
+#game .bar.fit1 .pill .of{font-size:0}
+#game .bar.fit1 .pill .of::before{content:"/";font:800 13px "M PLUS Rounded 1c";color:#3a6aa3}
+#game .bar.fit1 .pill .of b{font-size:15px}
+#game .bar.fit2{gap:5px}
+#game .bar.fit2 .pill{padding:2px 6px}
+#game .bar.fit2 .pill:has(#lvn)>small:first-child{display:none}
+#game .bar.fit2 .hbtn{width:36px;min-width:36px}
+#game .bar.fit3 .pill{font-size:16px}
+#game .bar.fit3 .pill:has(#mv)>small:first-child{font-size:0}
+#game .bar.fit3 .pill:has(#mv)>small:first-child::before{content:"手";font:800 11px "M PLUS Rounded 1c";color:#3a6aa3}
+#game .bar.fit3 .pill.time{min-width:0}
+#game .bar.fit4{gap:4px}
+#game .bar.fit4 .pill{font-size:14px;padding:2px 5px;border-width:2px}
+#game .bar.fit4 .pill.time>small:first-child{display:none}
+#game .bar.fit4 button.sm{padding:4px 7px}
+#game .bar.fit4 .hbtn{width:32px;min-width:32px}
+#game .bar.fit5 .pill .of{display:none}   /* 最後の手: 最短は下の帯にも出ているので上バーからは外す */
+#game .bar.fit6 .pill.time{display:none}
+/* 12/20 一般公開前: 白いキャッチコピー（クリスマス・お正月・第8〜10章など）が白い氷山にかかると読めなかった → 暗いふちどりを付ける */
+:is(#app[data-ch="xmas"],#app[data-ch="newyear"],#app[data-ch="8"],#app[data-ch="9"],#app[data-ch="10"],#app[data-ch="setsubun"],#app[data-ch="valentine"],#app[data-ch="hina"]) #title .tag{
+  text-shadow:0 0 2px rgba(8,16,52,.9),0 0 5px rgba(8,16,52,.75),0 2px 0 rgba(8,16,52,.6)}

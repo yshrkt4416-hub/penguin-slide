@@ -49,6 +49,10 @@ try {
   const priv = readFileSync(join(ROOT, 'privacy.html'), 'utf8'), app = readFileSync(join(ROOT, 'js/app.js'), 'utf8');
   if (!/policyHTML/.test(priv)) fails.push('privacy.html が policyHTML() を使っていない（文が二重管理になる）');
   if (!/policyHTML\(\)/.test(app)) fails.push('「このアプリについて」(app.js) が policyHTML() を使っていない');
+  // privacy.html の「JS が動かなくても読める」本文が、いまの設定の policyHTML() と同じか（12/20: 計測オン後も「送られることはありません」が残っていた）
+  const { policyHTML: livePolicy } = await import(pathToFileURL(join(ROOT, 'js/policy.js')).href);
+  const fixed = priv.match(/<div id="policy">([\s\S]*?)<\/div><!--/)?.[1];
+  if (fixed !== livePolicy()) fails.push('privacy.html の固定の本文（JSなしで見える文）が、いまの設定のポリシー文と違う。policyHTML() の出力で書き直す');
 } finally { rmSync(dir, { recursive: true, force: true }); }
 console.log(`${n} 通りの設定でポリシー文を確認`);
 for (const w of warns) console.log('注意（赤にしない）: ' + w);

@@ -4,7 +4,8 @@
 import { ADS } from './config.js';
 import { track } from './metrics.js'; // P38 広告の計測（ADS オフの間は呼ばれない）
 
-const MOCK = new URLSearchParams(location.search).get('ads') === 'mock';
+// ダミー表示は手元の確認（localhost）だけ。公開URLに ?ads=mock を付けても一般の人には出さない
+const MOCK = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('ads') === 'mock';
 export const adsOn = () => ADS || MOCK;
 
 function mockOverlay(text, ms) {
