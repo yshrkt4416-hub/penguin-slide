@@ -1654,3 +1654,5 @@ button.emb.course.new::after{box-shadow:0 2px 0 #0b1440}
 /* エンジニア係 P69: せっていは低い画面で行を詰め、それでも入らなければカードの中だけスクロール */
 .set .card{max-height:100%;overflow-y:auto;overscroll-behavior:contain}
 @media (max-height:620px){.srows{gap:5px}.srows li{min-height:44px;padding-top:4px;padding-bottom:4px}.set .card h2{margin-bottom:4px}}
+/* エンジニア係 第5期: ゲーム中はスクロール・ひっぱる動きを出さない（LINE で下スワイプするとミニアプリが小さくなるのを防ぐ） */
+#game{touch-action:none;overscroll-behavior:none}

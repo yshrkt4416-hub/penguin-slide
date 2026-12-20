@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.58.1';
+const VERSION = '0.59.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -1382,17 +1382,32 @@ function down(ev, id) {
 addEventListener('pointermove', ev => {
   if (!drag || drag.done) return;
   const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
-  if (Math.hypot(dx, dy) < 22) return;
+  if (Math.hypot(dx, dy) < 12) return; // 第5期: 少し動かしただけで進む（大きくスワイプして LINE が閉じるのを防ぐ）
   drag.done = true; // 指を離す前でも、一定距離動いたら即スタート（気持ちよさ優先）
   sel = drag.id;
   go(drag.id, Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
 });
 addEventListener('pointerup', () => {
   if (!drag) return; const d = drag; drag = null;
+  if (!d.done && d.board) { sel = null; clearHint(); showArrows(); return; } // 盤の空いた所をタップ: 選ぶのをやめる
   if (!d.done) { sel = sel === d.id ? null : d.id; if (sel) Snd.play('tap'); showArrows(); }
 });
 addEventListener('pointercancel', () => { drag = null; });
-boardEl.addEventListener('pointerdown', e => { if (!e.target.closest('.pg,.arw')) { sel = null; clearHint(); showArrows(); } });
+// 盤の空いた所・盤のまわりからのスワイプ: 選んでいるペンギン、なければ指のいちばん近く（1.3マス以内）のペンギンを動かす
+$('game').addEventListener('pointerdown', e => {
+  if (e.target.closest('.pg,.arw,button,a') || demo || !s || $('game').hidden) return;
+  let id = sel && s.pens.find(q => q.id === sel && !q.home) ? sel : null;
+  if (!id) {
+    let best = Infinity;
+    for (const q of s.pens) { if (q.home || q.kid) continue; const el = els.get(q.id); if (!el) continue; const r = el.getBoundingClientRect(), dd = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)); if (dd < best && dd < r.width * 1.3) { best = dd; id = q.id; } }
+  }
+  if (!id) { if (e.target.closest('#board')) { sel = null; clearHint(); showArrows(); } return; }
+  e.preventDefault(); drag = { id, x: e.clientX, y: e.clientY, done: false, board: true };
+});
+// 画面のスクロールやひっぱる動きを止める（LINE の中で下にスワイプすると、ミニアプリが小さくなってしまうため）。
+// 本当にスクロールできる入れ物（中身がはみ出している .card・ステージのリスト・章タブなど）の中だけは止めない
+const scrollable = el => { for (; el && el !== document.body; el = el.parentElement) { const cs = getComputedStyle(el); if ((/(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1) || (/(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 1)) return true; } return false; };
+document.addEventListener('touchmove', e => { if (e.cancelable && !scrollable(e.target)) e.preventDefault(); }, { passive: false });
 addEventListener('keydown', e => {
   const m = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.key];
   if (m && sel && !$('game').hidden) { e.preventDefault(); go(sel, m); }
