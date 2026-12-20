@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.70.1';
+const VERSION = '0.71.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -98,6 +98,7 @@ function show(name) {
   Snd.duck(false);
   for (const s of ['title', 'select', 'game', 'about', 'shop', 'badges', 'editor', 'zukan']) $(s).hidden = s !== name;
   $('over').hidden = true;
+  if (name === 'game') barFit();
   if (name === 'editor') edOpen();
   if (name === 'select') {
     // P30/P60 開いたときは最後に遊んだ面（起動しなおしても save.lastSt で覚えている）の章。なければ「つづき」の章
@@ -133,7 +134,14 @@ function titleFade() {
   for (const c of steps) { if (t.scrollHeight <= t.clientHeight) break; t.classList.add(c); }
 }
 let fitReq = 0;
-const fitSoon = () => { if (!fitReq) fitReq = requestAnimationFrame(() => { fitReq = 0; titleFade(); }); };
+const fitSoon = () => { if (!fitReq) fitReq = requestAnimationFrame(() => { fitReq = 0; titleFade(); barFit(); }); };
+// ゲームの上バー（ST・手数/最短・タイム・ボタン）が1行に入りきらないとき、fit1〜fit6 を1つずつ足して詰める（文字を重ねない）
+function barFit() {
+  const b = document.querySelector('#game .bar'); if (!b || $('game').hidden) return;
+  const steps = ['fit1', 'fit2', 'fit3', 'fit4', 'fit5', 'fit6'];
+  b.classList.remove(...steps);
+  for (const c of steps) { if (b.scrollWidth <= b.clientWidth + 1) break; b.classList.add(c); }
+}
 addEventListener('resize', fitSoon);
 // 中身が変わったら（おしらせ帯・イベント枠・声かけなど）測りなおす。クラスの変化は見ないので、詰める処理とループしない
 if ($('title')) new MutationObserver(fitSoon).observe($('title'), { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
@@ -626,7 +634,7 @@ function toggleWear(id) { save.wear = A.WEAR.now === id ? null : id; save.wearNe
 // 既読は save.newsRead、帯を×で閉じたものも既読にする。はじめての人（5面クリア前）には出さない。
 const NEWS = [
   { id: 'n9', date: '20270312', to: '20270314', ev: 'white', text: 'ペンギンのホワイトデーがはじまったよ！ とくべつな5面は3/14まで', band: 'ホワイトデーの5面が登場！', go: 'white' },
-  { id: 'n8', date: '20270301', to: '20270303', ev: 'hina', text: 'ペンギンのひなまつりがはじまったよ！ とくべつな5面は3/3まで', band: 'ひなまつりの5面が登場！', go: 'hina' },
+  { id: 'n10', date: '20270301', to: '20270303', ev: 'hina', text: 'ペンギンのひなまつりがはじまったよ！ とくべつな5面は3/3まで', band: 'ひなまつりの5面が登場！', go: 'hina' },
   { id: 'n6', date: '20270210', to: '20270214', ev: 'valentine', text: 'ペンギンのバレンタインがはじまったよ！ とくべつな5面は2/14まで', band: 'バレンタインの5面が登場！', go: 'valentine' },
   { id: 'n5', date: '20270201', to: '20270203', ev: 'setsubun', text: 'ペンギンのせつぶんがはじまったよ！ とくべつな5面は2/3まで', band: 'せつぶんの5面が登場！', go: 'setsubun' },
   { id: 'n4', date: '20261231', to: '20270107', ev: 'newyear', text: 'ペンギンのおしょうがつがはじまったよ！ とくべつな5面は1/7まで', band: 'おしょうがつの5面が登場！', go: 'newyear' },
@@ -1013,7 +1021,7 @@ function startClock() { if (clock.on) return; if (LAND.matches) { pausedByTurn =
 function pauseClock() { if (!clock.on) return; clock.acc = elapsed(); clock.on = false; cancelAnimationFrame(clock.raf); }
 function stopClock() { pauseClock(); }
 function resetClock() { stopClock(); clock.acc = 0; $('tm').textContent = '0.0'; }
-function tick() { const v = elapsed() / 1000; $('tm').textContent = v < 60 ? v.toFixed(1) : `${Math.floor(v / 60)}:${(v % 60).toFixed(0).padStart(2, '0')}`; if (clock.on) clock.raf = requestAnimationFrame(tick); }
+function tick() { const v = elapsed() / 1000, t = v < 60 ? v.toFixed(1) : `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`, grow = t.length !== $('tm').textContent.length; $('tm').textContent = t; if (grow) barFit(); if (clock.on) clock.raf = requestAnimationFrame(tick); }
 let pausedByHide = false;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { pausedByHide = clock.on; pauseClock(); }
@@ -1232,6 +1240,7 @@ function hud() {
   $('mv').textContent = s.moves;
   $('op').textContent = s.opt > 0 ? s.opt : '-';
   $('mv').parentElement.classList.toggle('excess', s.opt > 0 && s.moves > s.opt);
+  barFit();
   $('ud').disabled = !hist.length;
   $('bFish').hidden = !s.fish0;
   if (s.fish0) { $('bFish').innerHTML = `${A.fish()}<b>${fishGot()}</b>/${s.fish0}`; $('bFish').classList.toggle('all', !s.fish.length); }
