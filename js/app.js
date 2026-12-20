@@ -1393,19 +1393,21 @@ addEventListener('pointerup', () => {
   if (!d.done) { sel = sel === d.id ? null : d.id; if (sel) Snd.play('tap'); showArrows(); }
 });
 addEventListener('pointercancel', () => { drag = null; });
-// 盤の空いた所からのスワイプ: 選んでいるペンギン、なければ指のいちばん近く（1.3マス以内）のペンギンを動かす
-boardEl.addEventListener('pointerdown', e => {
-  if (e.target.closest('.pg,.arw') || demo || !s) return;
+// 盤の空いた所・盤のまわりからのスワイプ: 選んでいるペンギン、なければ指のいちばん近く（1.3マス以内）のペンギンを動かす
+$('game').addEventListener('pointerdown', e => {
+  if (e.target.closest('.pg,.arw,button,a') || demo || !s || $('game').hidden) return;
   let id = sel && s.pens.find(q => q.id === sel && !q.home) ? sel : null;
   if (!id) {
     let best = Infinity;
     for (const q of s.pens) { if (q.home || q.kid) continue; const el = els.get(q.id); if (!el) continue; const r = el.getBoundingClientRect(), dd = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)); if (dd < best && dd < r.width * 1.3) { best = dd; id = q.id; } }
   }
-  if (!id) { sel = null; clearHint(); showArrows(); return; }
+  if (!id) { if (e.target.closest('#board')) { sel = null; clearHint(); showArrows(); } return; }
   e.preventDefault(); drag = { id, x: e.clientX, y: e.clientY, done: false, board: true };
 });
-// ゲーム中は画面のスクロールやひっぱる動きを止める（LINE の中で下にスワイプすると、ミニアプリが小さくなってしまうため）
-$('game').addEventListener('touchmove', e => { if (e.cancelable && !e.target.closest('.card,[data-scroll]')) e.preventDefault(); }, { passive: false });
+// 画面のスクロールやひっぱる動きを止める（LINE の中で下にスワイプすると、ミニアプリが小さくなってしまうため）。
+// 本当にスクロールできる入れ物（中身がはみ出している .card・ステージのリスト・章タブなど）の中だけは止めない
+const scrollable = el => { for (; el && el !== document.body; el = el.parentElement) { const cs = getComputedStyle(el); if ((/(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1) || (/(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 1)) return true; } return false; };
+document.addEventListener('touchmove', e => { if (e.cancelable && !scrollable(e.target)) e.preventDefault(); }, { passive: false });
 addEventListener('keydown', e => {
   const m = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.key];
   if (m && sel && !$('game').hidden) { e.preventDefault(); go(sel, m); }
