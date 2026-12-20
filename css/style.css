@@ -1886,3 +1886,6 @@ body.bigmark .pg .mkg,body.bigmark .cell .home .mkg{transform:scale(1.5)}
 /* 12/20 一般公開前: 白いキャッチコピー（クリスマス・お正月・第8〜10章など）が白い氷山にかかると読めなかった → 暗いふちどりを付ける */
 :is(#app[data-ch="xmas"],#app[data-ch="newyear"],#app[data-ch="8"],#app[data-ch="9"],#app[data-ch="10"],#app[data-ch="setsubun"],#app[data-ch="valentine"],#app[data-ch="hina"]) #title .tag{
   text-shadow:0 0 2px rgba(8,16,52,.9),0 0 5px rgba(8,16,52,.75),0 2px 0 rgba(8,16,52,.6)}
+/* 12/20: 🏠 の家の絵が幅375〜390で 12px につぶれていた（*{min-width:0} と button.sm の左右 padding）。絵はつぶさず、ボタンの padding は 0 */
+#game .bar .hbtn,#game .bar.fit4 .hbtn{padding:0}
+.hbtn svg{flex:none}
