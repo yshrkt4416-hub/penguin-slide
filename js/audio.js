@@ -1,6 +1,7 @@
 // 音（BGM・効果音）。音声ファイルは使わず Web Audio でその場で鳴らす（読み込みゼロ・著作権の心配なし）。
 // あとで mp3 に差し替えたくなったら、play() / bgm() の中身だけ入れ替えればよい。
-const KEY = 'penguin-slide-sound-v1';
+import { key } from './config.js';
+const KEY = key('penguin-slide-sound-v1');
 let on = true;
 try { on = localStorage.getItem(KEY) !== 'off'; } catch (e) {}
 

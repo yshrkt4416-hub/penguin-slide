@@ -4,12 +4,12 @@ import * as Line from './line.js';
 import * as Snd from './audio.js';
 import * as Rank from './ranking.js';
 import * as D from './daily.js';
-import { OPERATOR, HOME_SHORTCUT } from './config.js';
+import { OPERATOR, HOME_SHORTCUT, BETA, key } from './config.js';
 import * as M from './monetize.js';
 import { policyHTML, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '0.72.1';
+const VERSION = '0.73.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -22,8 +22,11 @@ let STAGES = [];
 // P66 ?fresh=1: はじめての人と同じ状態で遊ぶ（加藤さんの確認用）。ふだんのセーブには触らず、別のキーを使う。
 // そのタブで最初に開いたときだけ別キーを空にする（リロードや LINE の裏の再読み込みでは消さないので、途中から続く）
 const FRESH = params.get('fresh') === '1';
-const SAVE_KEY = FRESH ? 'penguin-slide-fresh' : 'penguin-slide-save-v1';
-if (FRESH) try { if (!sessionStorage.getItem('penguin-slide-fresh-tab')) { localStorage.removeItem(SAVE_KEY); sessionStorage.setItem('penguin-slide-fresh-tab', '1'); } } catch (e) {}
+const SAVE_KEY = key(FRESH ? 'penguin-slide-fresh' : 'penguin-slide-save-v1');
+if (FRESH) try { if (!sessionStorage.getItem(key('penguin-slide-fresh-tab'))) { localStorage.removeItem(SAVE_KEY); sessionStorage.setItem(key('penguin-slide-fresh-tab'), '1'); } } catch (e) {}
+// ベータ版: ?copysave=1 で本番のセーブをベータ側に写す（本番のセーブは読むだけで書きかえない）
+if (BETA && !FRESH && params.get('copysave') === '1') try { const p = localStorage.getItem('penguin-slide-save-v1'); if (p) localStorage.setItem(SAVE_KEY, p); } catch (e) {}
+if (BETA) document.title = '[ベータ] ' + document.title;
 let wiping = false; // おためしをやり直す間は書かない
 let save = { stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 }, tickets: 0, chapAward: {}, first: '', wear: null, lastCh: 1, endless: { best: 0 }, coins: { free: 0, paid: 0 }, fish: {}, fcomp: {}, own: {}, xmas: {}, badges: {}, nohint: {} };
 try { save = { stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 }, tickets: 0, chapAward: {}, first: '', wear: null, lastCh: 1, endless: { best: 0 }, coins: { free: 0, paid: 0 }, fish: {}, fcomp: {}, own: {}, xmas: {}, badges: {}, nohint: {}, ...JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') }; } catch (e) {}
@@ -1266,7 +1269,7 @@ $('ud').onclick = () => { if (busy) { if (hist.length && undoLeft() > 0) { undoQ
 // LINE の中ではアプリが裏で再読み込みされることがあるので、遊んでいる面と手順をタブの中（sessionStorage）に残す。
 // 本編・デイリー・クリスマスだけ。エンドレス・おためし・ともだちの問題（URL に載っている）は残さない。
 // クリアしたとき・ほかの画面に出たときに消す。
-const RESUME_KEY = 'penguin-slide-resume-v1';
+const RESUME_KEY = key('penguin-slide-resume-v1');
 function resumeRef(st) {
   if (!st || st.endless || st.from || st.practice || st.id === 'custom') return null;
   if (st.daily) return { daily: st.daily };
@@ -2194,7 +2197,7 @@ function regSW() {
   if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
 }
 // LIFF の読み込み（LINEのサーバー）を待たずに遊べるようにする。LIFF はシェアとバージョン表示にしか使わない。
-const verText = line => `v${VERSION}${DEV ? ' / DEV' : ''}${FRESH ? ' / はじめから' : ''}${Mx.isTester() ? ' / テスト端末' : ''}${line?.ok ? (line.inClient ? ' / LINE' : ' / LIFF') : ''}`;
+const verText = line => `v${VERSION}${BETA ? ' / ベータ' : ''}${DEV ? ' / DEV' : ''}${FRESH ? ' / はじめから' : ''}${Mx.isTester() ? ' / テスト端末' : ''}${line?.ok ? (line.inClient ? ' / LINE' : ' / LIFF') : ''}`;
 $('ver').textContent = verText();
 $('play').disabled = true;
 let lineInfo;

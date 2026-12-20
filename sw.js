@@ -4,8 +4,12 @@
 //   新しい版を裏で全部取り直し、そろったら古いしまい物を消す（次に開いたときから新しい版）。
 // - 取り直したファイルが本当に新しい版か（app.js の VERSION が V か）を確かめ、違えば入れかえない。
 // - ?nosw をつけて開くと、この仕組みを外して普通に読み込む（困ったとき用）。
-const V = '0.72.1';
-const CACHE = 'penguin-slide-' + V;
+const V = '0.73.0';
+const ROOT = new URL('./', self.location).href;
+// ベータ版（/beta/ に置いた beta ブランチ）は同じサイトの中なので、しまい物の名前を分けて、互いに消し合わないようにする
+const BETA = /\/beta\/$/.test(ROOT);
+const PFX = BETA ? 'penguin-slide-beta-' : 'penguin-slide-';
+const CACHE = PFX + V;
 const FILES = [
   './',
   'css/style.css',
@@ -15,7 +19,6 @@ const FILES = [
   'stages/stages.json', 'stages/xmas.json', 'stages/newyear.json', 'stages/setsubun.json', 'stages/valentine.json', 'stages/hina.json', 'stages/white.json', 'stages/practice.json',
   'assets/icon-192.png',
 ];
-const ROOT = new URL('./', self.location).href;
 const KEYS = new Set(FILES.map(f => new URL(f, ROOT).href));
 
 self.addEventListener('install', e => e.waitUntil((async () => {
@@ -32,7 +35,7 @@ self.addEventListener('install', e => e.waitUntil((async () => {
 })()));
 
 self.addEventListener('activate', e => e.waitUntil((async () => {
-  for (const k of await caches.keys()) if (k.startsWith('penguin-slide-') && k !== CACHE) await caches.delete(k);
+  for (const k of await caches.keys()) if (k.startsWith(PFX) && k !== CACHE && (BETA || !k.startsWith('penguin-slide-beta-'))) await caches.delete(k);
   await self.clients.claim();
 })()));
 
@@ -41,6 +44,7 @@ self.addEventListener('fetch', e => {
   if (q.method !== 'GET') return;
   const u = new URL(q.url);
   if (!u.href.startsWith(ROOT)) return; // 外のサイト・ほかのパスはそのまま
+  if (u.href.startsWith(ROOT + 'beta/')) return; // ベータ版はベータ自身の sw.js にまかせる
   if (u.searchParams.has('nosw')) return;
   let key = null;
   if (q.mode === 'navigate') { if (u.pathname === new URL(ROOT).pathname || u.pathname.endsWith('/index.html')) key = ROOT; } // ?st= ?q= などは同じ index.html

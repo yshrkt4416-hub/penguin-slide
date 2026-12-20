@@ -4,7 +4,7 @@ name: test
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, beta]
   workflow_dispatch:
 
 concurrency:
