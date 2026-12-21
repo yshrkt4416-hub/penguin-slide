@@ -10,7 +10,9 @@ export const key = k => BETA ? k.replace(/^penguin-slide-/, 'penguin-slide-beta-
 // 開発用のエンドポイントURLをベータのURLにして、その LIFF ID を LIFF_ID_BETA に入れる（空ならベータはLINEにつながないWebページとして動く）。
 // 2026-12-21 加藤さん: 開発用 2013266013-yl5EuiVg（エンドポイント=ベータ）/ 審査用 2013266015-OGiQYk2w / 本番用 2013266016-vo3VSns1
 const LIFF_ID_PROD = '2013266016-vo3VSns1';
-const LIFF_ID_BETA = '2013266013-yl5EuiVg';
+// いまは開発用のエンドポイントも本番URLなので、ベータは LINE につながないWebページとして動かす（空）。
+// LINEの中でベータを試すときは、開発用のエンドポイントをベータURLにして 2013266013-yl5EuiVg を入れる（docs/release.md）。
+const LIFF_ID_BETA = '';
 export const LIFF_ID = BETA ? LIFF_ID_BETA : LIFF_ID_PROD;
 
 // 開発用: URL に ?dev=1 を付けると全ステージ解放、?map=.....|..R..|r.... で任意のマップを試せる。
