@@ -6,6 +6,20 @@ const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 // 運営者名（config.js OPERATOR.name）。空なら「運営者」。審査はポリシーの事業者名＝プロバイダー名の一致を見る
 export const operatorMissing = () => !OPERATOR.name;
 
+// 運営者・お問い合わせの行（ABOUT 画面と privacy.html の両方で使う）。空の項目は出さない。https:// の問い合わせ先はリンクにする
+export function fillOperator(dl) {
+  dl.innerHTML = '';
+  for (const [k, v] of [['運営者', OPERATOR.name], ['お問い合わせ', OPERATOR.contact]]) {
+    if (!v) continue;
+    const dt = document.createElement('dt'), dd = document.createElement('dd');
+    dt.textContent = k;
+    if (/^https:\/\//.test(v)) { const a = document.createElement('a'); a.href = v; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'お問い合わせフォーム'; dd.append(a); }
+    else dd.textContent = v;
+    dl.append(dt, dd);
+  }
+  dl.hidden = !dl.children.length;
+}
+
 export function policyHTML() {
   const sends = !!((RANK_URL && RANK_URL !== 'mock') || METRICS_URL); // サーバーに送るものがあるときは「送られることはありません」を出さない
   const p = [
