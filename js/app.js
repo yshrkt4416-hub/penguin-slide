@@ -4,12 +4,12 @@ import * as Line from './line.js';
 import * as Snd from './audio.js';
 import * as Rank from './ranking.js';
 import * as D from './daily.js';
-import { OPERATOR, HOME_SHORTCUT, BETA, key } from './config.js';
+import { HOME_SHORTCUT, BETA, key } from './config.js';
 import * as M from './monetize.js';
-import { policyHTML, operatorMissing } from './policy.js';
+import { policyHTML, operatorMissing, fillOperator } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '1.1.1';
+const VERSION = '1.1.2';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -406,10 +406,7 @@ function seeStage(b) {
 $('selBack').onclick = () => show('title');
 // このアプリについて
 $('aboutBtn').onclick = () => {
-  const rows = [['運営者', OPERATOR.name], ['お問い合わせ', OPERATOR.contact]].filter(r => r[1]);
-  $('opInfo').innerHTML = '';
-  for (const [k, v] of rows) { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; $('opInfo').append(dt, dd); }
-  $('opInfo').hidden = !rows.length;
+  fillOperator($('opInfo'));
   $('aboutVer').textContent = 'バージョン ' + $('ver').textContent;
   $('policy').innerHTML = (DEV && operatorMissing() ? '<p class="opwarn">⚠ OPERATOR未記入（js/config.js）。審査の前に運営者名と問い合わせ先を入れてください</p>' : '') + policyHTML();
   show('about');

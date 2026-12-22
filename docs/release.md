@@ -41,7 +41,7 @@ LINEミニアプリのチャネルには「開発用・審査用・本番用」�
 | 入口 | エンドポイントURL |
 |---|---|
 | 開発用（テスターだけ） | 本番のURL |
-| 審査用 | LINEの仮のページ（審査に出す前に本番のURLにする） |
+| 審査用 | LINEの仮のページ → 審査に出す前に `https://yshrkt4416-hub.github.io/penguin-slide/?ch=review` にする（v1.1.2〜。この印があると審査用の LIFF ID で動き、計測は送らない） |
 | 本番用（一般の人） | 本番のURL |
 
 - 本番のコードは `LIFF_ID_PROD` = 本番用の LIFF ID。一般の人に配るリンクは `https://miniapp.line.me/2013266016-vo3VSns1`。
