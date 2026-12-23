@@ -158,12 +158,26 @@
     </div>
   </section>
 
-  <!-- ホーム画面に追加のおさそい（P12。設定 HOME_SHORTCUT=true かつ LINE 内のときだけ） -->
-  <div class="over homeask" id="homeAsk" hidden>
+  <!-- P80 ホーム画面に置く案内（設定 HOME_SHORTCUT=true かつ LINE 内のときだけ。中身は js/app.js の drawHomeAsk） -->
+  <div class="over homeask hs" id="homeAsk" hidden>
     <div class="card">
-      <h2>おうちに置こう</h2>
-      <p>ホーム画面にペンギンを置く？<br><small>LINEを開かなくてもすぐあそべるよ</small></p>
+      <h2 id="hsT">ホーム画面に置こう</h2>
+      <p class="hslead" id="hsP"></p>
+      <ul class="hsgift" id="hsGift"></ul>
+      <ol class="hsstep" id="hsStep"></ol>
       <div class="row"><button type="button" id="homeYes">置く</button><div class="sub"><button type="button" class="ghost" id="homeNo">あとで</button></div></div>
+      <p class="hsnote" id="hsNote"></p>
+      <button type="button" class="ghost sm" id="hsMock" hidden>（確認用）アイコンからひらく</button>
+    </div>
+  </div>
+  <!-- P80 アイコンからはじめてひらいたときのプレゼント -->
+  <div class="over homeask hs" id="homeGift" hidden>
+    <div class="card">
+      <h2>アイコンから ただいま！</h2>
+      <div class="hspen" id="hgPen"></div>
+      <p class="hslead">置いてくれて ありがとう！</p>
+      <ul class="hsgift" id="hgList"></ul>
+      <div class="row"><button type="button" id="hgWear">ぼうしをつける</button><div class="sub"><button type="button" class="ghost" id="hgClose">とじる</button></div></div>
     </div>
   </div>
 
@@ -195,6 +209,7 @@
         <li><span>⛸ すべる速さ</span><div class="seg" role="radiogroup" aria-label="すべる速さ"><button type="button" role="radio" data-fast="0">ふつう</button><button type="button" role="radio" data-fast="1">はやい</button></div></li>
         <li><span>📖 ルールずかん</span><button type="button" class="ghost sm" id="setZk">ひらく</button></li>
         <li><span>🎓 チュートリアル</span><button type="button" class="ghost sm" id="setTut">見る</button></li>
+        <li id="setHomeRow" hidden><span>🏠 ホーム画面に置く</span><button type="button" class="ghost sm" id="setHome">おきかた</button></li>
         <li id="setTrialRow" hidden><span>🧪 おためし</span><button type="button" class="ghost sm" id="setTrial">最初から</button></li>
       </ul>
       <div class="row"><div class="sub"><button type="button" class="ghost" id="setClose">とじる</button></div></div>

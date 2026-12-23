@@ -123,6 +123,20 @@ jobs:
       - name: 5サイズ × 状態でタイトルの scrollHeight が画面をこえない
         run: node tests/titlefit.mjs
 
+  homeicon:
+    name: ホーム画面に置く案内と特典
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: 案内が出る条件・特典・オフのとき・画面の大きさ
+        run: node tests/homeicon.mjs
+
   homefit:
     name: ホーム1画面 12サイズ・文字1.3倍 ${{ matrix.shard }}/2
     runs-on: ubuntu-latest

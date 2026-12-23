@@ -615,3 +615,13 @@ export const chest = () => `<svg viewBox="0 0 48 40" aria-hidden="true">
   <path d="M4 16 H44 V20 H4Z M20 6.6 H28 V36 H20Z" fill="#e0a400"/><rect x="21" y="18" width="6" height="7" rx="1.5" fill="#fff6d6"/>
   <path d="M10 26 H16 M32 26 H38" stroke="#8f5f30" stroke-width="2"/>
  </svg>`;
+
+// ==== P80 ホーム画面のアイコンからひらくともらえる「おうちぼうし」（id: yane）: 雪のつもった小さなおうち。4色とピンクは使わない ====
+WEAR_SVG.yane = `<g class="wear">
+    <path d="M58 -14 H65 V2 H58Z" fill="#8f5534"/><path d="M56 -17 H67 V-12 H56Z" fill="#fff"/>
+    <path d="M32 6 H68 V24 Q50 18 32 24Z" fill="#fff6d6"/><path d="M54 6 H68 V24 Q61 21.5 54 21Z" fill="#ead9ae"/>
+    <path d="M45 21.2 V13 C45 7.5 55 7.5 55 13 V21.2 Q50 20.6 45 21.2Z" fill="#6b3d24"/>
+    <path d="M24 9 L50 -14 L76 9 L70 13 L50 -4 L30 13Z" fill="#9a5b38"/><path d="M50 -14 L76 9 L70 13 L50 -4Z" fill="#7a4326"/>
+    <path d="M50 -17 L68 -1 C64 3 61 -1 58 1 C55 3 53 -4 50 -3 C47 -4 45 3 42 1 C39 -1 36 3 32 -1Z" fill="#fff"/>
+  </g>`;
+WEAR_VB.yane = '22 -18 56 44';

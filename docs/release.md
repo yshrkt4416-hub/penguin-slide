@@ -54,3 +54,12 @@ LINEミニアプリのチャネルには「開発用・審査用・本番用」�
 - GitHub のリポジトリ → Settings → Pages → Build and deployment の Source を **GitHub Actions** にする。（2026-12-21 済み）
   これまでの「main ブランチから」のままだと、ベータのURLは出ない（本番はいままでどおり出る）。
 - LINE Developers → このミニアプリのチャネル → ウェブアプリ設定 → 開発用・本番用のエンドポイントURLを本番のURLに。（2026-12-21 済み）
+
+## 認証が下りたら: ホーム画面に置く案内を出す（P80）
+
+`liff.createShortcutOnHomeScreen()` は認証済ミニアプリだけの機能なので、`js/config.js` の `HOME_SHORTCUT` を `false` にしてある。
+
+1. 認証が下りたら `HOME_SHORTCUT = true` にして（VERSION も上げる）、いつもどおり beta → main で出す。
+2. iPhone と Android の LINE で、せってい →「ホーム画面に置く」から実際に置き、アイコンからひらいてプレゼントが届くかを確かめる。
+
+認証の前は、ベータのURLに `?homemock=1` を付けると案内と特典の流れを試せる（アイコンは実際には置かれない）。

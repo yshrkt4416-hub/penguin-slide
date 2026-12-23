@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing, fillOperator } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '1.1.2';
+const VERSION = '1.2.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -86,7 +86,7 @@ function changeSet(k, val) {
   save.set = v; persist(); Snd.setMix(v); sndLabel(); drawSet(); applyBigMk();
   if (k === 'vib' && val) vib(20);
 }
-$('tSet').onclick = () => { Snd.unlock(); drawSet(); $('setSheet').hidden = false; };
+$('tSet').onclick = () => { Snd.unlock(); drawSet(); $('setHomeRow').hidden = !hsOn(); $('setSheet').hidden = false; };
 $('setClose').onclick = () => { $('setSheet').hidden = true; };
 $('setSheet').querySelector('.srows').onclick = e => {
   const sw = e.target.closest('.sw'), seg = e.target.closest('.seg button');
@@ -579,6 +579,7 @@ const WEARS = [
   { id: 'sakana', name: 'さかなのぼうし', price: 150, after: 14 }, { id: 'korikan', name: 'こおりのかんむり', price: 150, after: 18 },
   { id: 'tanken', name: 'たんけんぼうし', price: 150, after: 22 }, { id: 'aurora', name: 'オーロラのマフラー', price: 150, after: 26 },
   { id: 'hachimaki', name: 'きんのはちまき', price: 150, after: 30 },
+  { id: 'yane', name: 'おうちぼうし', need: () => !!save.own.yane, how: 'ホーム画面のアイコンからひらくともらえるよ', hs: true }, // P80 遊べばもらえる（買えない）
   { id: 'antlers', name: 'トナカイのつの', need: () => !!save.own.antlers, how: 'クリスマスの5面で', ev: 'xmas' }, // 限定（買えない）
   { id: 'mochi', name: 'おもちぼうし', need: () => !!save.own.mochi, how: 'おしょうがつの5面を1/7までにクリアするともらえるよ', ev: 'newyear' }, // P35 限定（買えない）
   { id: 'oni', name: 'おにのつの', need: () => !!save.own.oni, how: 'せつぶんの5面を2/3までにクリアするともらえるよ', ev: 'setsubun' }, // P51 遊べばもらえる（買えない）
@@ -746,7 +747,7 @@ const TIER = { bronze: 'ブロンズ', silver: 'シルバー', gold: 'ゴール�
 let cfxQ = [], cfxOn = false;
 function nextCfx() {
   if (cfxOn || !cfxQ.length) return;
-  if (document.querySelector('.coach') || !$('goHomeAsk').hidden) return setTimeout(nextCfx, 600); // 説明の吹き出しや確認が出ている間は待つ
+  if (document.querySelector('.coach') || !$('goHomeAsk').hidden || !$('homeAsk').hidden || !$('homeGift').hidden) return setTimeout(nextCfx, 600); // 説明の吹き出しや確認が出ている間は待つ
   if ($('over').hidden && $('shop').hidden) return; // 出すのはクリア画面（とショップで買ったとき）だけ。起動時にさかのぼって手に入れた分は、次のクリア画面で
   const b = cfxQ.shift(); cfxOn = true;
   const d = document.createElement('div'); d.className = 'cfx'; d.setAttribute('role', 'dialog');
@@ -910,7 +911,7 @@ function drawShop() {
     const btn = on ? `<button type="button" class="eq ghost" ${eq}="${w.id}">はずす</button>`
       : have ? `<button type="button" class="eq" ${eq}="${w.id}">つける</button>`
       : w.price ? `<button type="button" class="buy" data-buy="${w.id}"${can ? '' : ' disabled'}>${A.coin()}${w.price}</button>`
-      : `<p class="note">${w.ev ? (evOn(EV[w.ev]) ? w.how : EV[w.ev].limited) : w.how}${w.id === 'muffler' ? `<br><small>こおりのはら ★${chapStars(1)}/20</small>` : w.ev && evOn(EV[w.ev]) && w.id === 'antlers' ? `<br><small>${EV[w.ev].until}</small>` : ''}</p>`;
+      : `<p class="note">${w.ev ? (evOn(EV[w.ev]) ? w.how : EV[w.ev].limited) : w.how}${w.id === 'muffler' ? `<br><small>こおりのはら ★${chapStars(1)}/20</small>` : w.ev && evOn(EV[w.ev]) && w.id === 'antlers' ? `<br><small>${EV[w.ev].until}</small>` : ''}</p>${w.hs ? '<button type="button" class="eq" data-hs="1">おきかた</button>' : ''}`;
     return `<div class="item ${cls}${have ? ' got' : ''}"><div class="ip">${pic}</div><b>${w.name.replace("の", "の<wbr>").replace(/([ぁ-ん])([ァ-ヶ])/u, "$1<wbr>$2")}</b>${btn}</div>`;
   };
   const wk = weekNow(), weekIds = A.WEEKLY[wk.n].filter(id => A.hasWear(id));
@@ -918,12 +919,13 @@ function drawShop() {
   const weekly = weekIds.length ? `<div class="weekly"><p class="whead"><b>こんしゅうの品</b><span class="wleft${wk.left <= 1 ? ' last' : ''}">のこり<em>${wk.left}</em>日</span></p><div class="wrow">${weekIds.map(vcard).join('')}</div><p class="wnote">16週ごとにまた並ぶよ</p></div>` : '';
   const pastVars = Object.keys(save.own).filter(k => isVar(k) && save.own[k] && !weekIds.includes(k) && A.hasWear(k)); // 前の週に買った色違い
   $('items').innerHTML = weekly
-    + WEARS.filter(afterOk).map(w => card(w, penguinWith('b', w.id))).join('') + pastVars.map(vcard).join('')
+    + WEARS.filter(w => afterOk(w) && (!w.hs || hsOn() || owns(w))).map(w => card(w, penguinWith('b', w.id))).join('') + pastVars.map(vcard).join('')
     + `<h3 class="shead">おうち</h3>` + HOMES.filter(afterOk).map(h => card(h, A.homeSample(h.id), 'home')).join('');
 }
 $('shop').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   if (b.dataset.c) { pvColor = b.dataset.c; drawShop(); return; }
+  if (b.dataset.hs) { openHomeAsk('shop'); return; }
   if (b.dataset.eq) { toggleWear(b.dataset.eq); Snd.play('tap'); return; }
   if (b.dataset.home) { save.home = A.HOME.now === b.dataset.home ? null : b.dataset.home; persist(); applyHome(); Snd.play('tap'); drawShop(); return; }
   if (b.dataset.tk) {
@@ -1824,9 +1826,8 @@ async function end() {
   $('oTot').hidden = custom || !!daily || !!st.practice;
   if (!$('oTot').hidden) $('oTot').innerHTML = `<small>ぜんぶの★</small><b>${totNow}</b><small>/ ${STAGES.length * 3}</small><i class="tbar"><i style="width:${Math.round(totNow * 100 / (STAGES.length * 3))}%"></i></i>${totUp > 0 ? `<span class="tplus">+${totUp}</span>` : ''}`; // デザイン v45
   $('over').hidden = false;
-  tutClear(st); // P64
+  tutClear(st).then(() => { if (!custom && !daily && L >= 0) maybeAskHome(st); }); // P64 → P80
   setTimeout(checkBadges, 800); // クリア画面のカードが出て0.8秒後にコレクションの演出（v47）
-  if (L === 2 && !custom && !daily) setTimeout(maybeAskHome, 1200);
   Snd.play('clear'); Snd.duck(true);
   if (isBest && prev) setTimeout(() => Snd.play('best'), 700);
   vib([20, 40, 20]);
@@ -1913,16 +1914,82 @@ async function demoEnd() {
 function stopDemo() { demo = null; $('game').classList.remove('playing'); $('playBar')?.remove(); }
 let getWearId = null;
 $('getb').querySelector('.gget').onclick = () => { if (getWearId && A.WEAR.now !== getWearId) toggleWear(getWearId); $('getb').hidden = true; els.forEach((e, id) => { e.innerHTML = A.penguin(s.pens.find(p => p.id === id).c); }); };
-// ---------- ホーム画面に追加のおさそい（P12）----------
-// 3面をはじめてクリアしたときに1回だけ。「あとで」なら7日は出さない。LINEの外・未対応・設定オフなら何もしない。
-function maybeAskHome() {
-  if (!HOME_SHORTCUT || !Line.canShortcut() || save.homeDone) return;
-  if (save.homeAsk && Date.now() - save.homeAsk < 7 * 86400e3) return;
-  save.homeAsk = Date.now(); persist();
-  $('homeAsk').hidden = false;
+// ---------- P80 ホーム画面に置く（案内と特典。もと P12）----------
+// 置いたかどうかはアプリから分からない（LIFF に調べる方法がない）ので、特典は「置いたアイコンからひらいたとき」に渡す。
+// アイコンのURLには ?home=1 が付いている（js/line.js の addShortcut）。LINE のメニューから自分で置いたアイコンには印がないので、案内のボタンから置いてもらう。
+// 特典: はじめて = おうちぼうし（ここだけの着せかえ）＋ヒント券3まい、毎日1回 = さかなコイン+3（tests/economy.mjs の「毎日」に入る）
+// save.hs = { ask: 自動で案内を出した回数, at: 最後に出した時刻, tap: 「置く」を押した, got: はじめてアイコンからひらいた日, day: 最後にボーナスを渡した日 }
+const ICON_COIN = 3, ICON_TICKET = 3;
+const HMOCK = params.get('homemock') === '1' && (BETA || /^(localhost|127\.0\.0\.1)$/.test(location.hostname));
+const hsOn = () => HMOCK || (HOME_SHORTCUT && Line.canShortcut());
+const hs = () => save.hs ||= {};
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+let hsFrom = '';
+const hsGifts = got => `<li><i>${A.wearIcon('yane')}</i><b>おうちぼうし</b><small>${got ? 'もらったよ' : 'ここだけの品'}</small></li>`
+  + `<li><i>${A.ticket()}</i><b>ヒント券 ${ICON_TICKET}まい</b><small>${got ? 'もらったよ' : 'はじめの1回'}</small></li>`
+  + `<li><i>${A.coin()}</i><b>コイン +${ICON_COIN}</b><small>毎日1回</small></li>`;
+// 文節（| の区切り）の途中では折らない
+const hsJa = (el, text) => { el.innerHTML = text.split('|').map(x => `<span>${esc(x)}</span>`).join(''); };
+function drawHomeAsk(state = 'ask') { // ask=案内 / wait=「置く」を押したあと / fail=ひらけなかった
+  const got = !!save.hs?.got;
+  $('hsT').textContent = state === 'wait' ? 'アイコンは置けた？' : state === 'fail' ? 'ひらけなかったみたい' : 'ホーム画面に置こう';
+  hsJa($('hsP'), state === 'wait' ? 'ホーム画面の|ペンギンから|ひらくと、|プレゼントが|とどくよ！' : state === 'fail' ? 'LINEを|新しくしてから、|もう一度|ためしてみてね' : got ? 'アイコンから|ひらくと、|毎日コインが|もらえるよ' : '1タップで|すぐあそべる！|アイコンから|ひらくと|プレゼントも');
+  $('hsGift').innerHTML = hsGifts(got);
+  const steps = IOS ? ['下の「置く」をおすと、|ブラウザがひらくよ', '共有ボタンから|「ホーム画面に追加」を|えらんで「追加」', 'ホーム画面の|ペンギンから|あそびにきてね']
+    : ['下の「置く」をおす', '出てきた画面で|「追加」をおす', 'ホーム画面の|ペンギンから|あそびにきてね'];
+  $('hsStep').innerHTML = steps.map(() => '<li><p></p></li>').join('');
+  $('hsStep').querySelectorAll('p').forEach((p, i) => hsJa(p, steps[i]));
+  $('homeYes').textContent = state === 'ask' ? '置く' : 'もう一度';
+  $('homeYes').classList.toggle('ghost', state === 'wait');
+  $('homeNo').textContent = state === 'ask' && hsFrom === 'auto' ? 'あとで' : 'とじる';
+  $('hsNote').textContent = hsFrom === 'auto' ? '⚙️せっていから いつでも置けるよ' : '';
+  $('hsMock').hidden = !HMOCK || state !== 'wait';
 }
-$('homeYes').onclick = async () => { $('homeAsk').hidden = true; if (await Line.addShortcut()) { save.homeDone = 1; persist(); } };
+function openHomeAsk(from) { hsFrom = from; drawHomeAsk(); $('homeAsk').hidden = false; Mx.track('home', { step: 'ask', from }); }
+// 自動で出すのは2回まで。1回目 = 3面クリア（チュートリアルの1つ。とばした人は10面から）、2回目 = 10面クリアのあとで、前から1日以上たっているとき
+async function maybeAskHome(st) {
+  if (!hsOn() || SHOW || save.hs?.got || (save.hs?.ask || 0) >= 2) return;
+  const n = mainClear(), h = save.hs || {};
+  if (h.ask ? n < 10 || Date.now() - h.at < 864e5 : n < (save.tut2?.all ? 10 : 3)) return;
+  await wait(1200);
+  while (document.querySelector('.coach, .cfx') || cfxOn) await wait(400); // コレクションの演出と吹き出しが先
+  if ($('over').hidden || CUR !== st || !$('homeAsk').hidden) return; // もう次へ進んでいたら、次のクリアで
+  Object.assign(hs(), { ask: (h.ask || 0) + 1, at: Date.now() }); persist();
+  openHomeAsk('auto');
+}
+$('homeYes').onclick = async () => {
+  const b = $('homeYes'); if (b.disabled) return;
+  b.disabled = true;
+  const ok = HMOCK || await Line.addShortcut();
+  b.disabled = false;
+  Mx.track('home', { step: ok ? 'add' : 'fail', from: hsFrom });
+  if (ok) { hs().tap = 1; persist(); }
+  drawHomeAsk(ok ? 'wait' : 'fail');
+};
 $('homeNo').onclick = () => { $('homeAsk').hidden = true; };
+$('setHome').onclick = () => { $('setSheet').hidden = true; openHomeAsk('settings'); };
+$('hsMock').onclick = () => { const q = new URLSearchParams(location.search); q.set('home', '1'); location.search = q; };
+// アイコンからひらいたとき（起動して LIFF の準備ができたら1回だけ呼ぶ）
+async function homeIconOpen() {
+  if (params.get('home') !== '1' || !hsOn() || SHOW) return;
+  const t = D.jstDate(), h = hs(), first = !h.got;
+  if (h.day === t) return; // きょうの分はもう渡した
+  h.day = t;
+  if (first) { h.got = t; save.own.yane = 1; save.wearNew = true; save.tickets = (save.tickets || 0) + ICON_TICKET; }
+  persist(); addCoins(ICON_COIN, 'icon'); drawTitleGoal();
+  Mx.track('home', { step: first ? 'first' : 'open' });
+  if (!first) { toastQ.push({ icon: '🏠', tier: 'silver', head: 'アイコンから ただいま！', name: 'きょうのボーナス', coin: ICON_COIN }); setTimeout(nextToast, 500); return; }
+  await wait(500);
+  while (document.querySelector('.coach, .cfx, .chdoor')) await wait(400);
+  openHomeGift();
+}
+function openHomeGift() {
+  $('hgPen').innerHTML = penguinWith('b', 'yane'); $('hgList').innerHTML = hsGifts(false);
+  $('homeGift').hidden = false; Snd.play('best'); vib(30);
+}
+const hgEnd = () => { $('homeGift').hidden = true; if (!$('title').hidden) tutTitle(); nextCfx(); };
+$('hgWear').onclick = () => { if (A.WEAR.now !== 'yane') toggleWear('yane'); hgEnd(); };
+$('hgClose').onclick = hgEnd;
 
 $('oRetry').onclick = () => $('over').classList.contains('endless') ? show('title') : start(L, L < 0 ? CUR : undefined);
 $('oNext').onclick = () => {
@@ -2091,7 +2158,7 @@ async function tutClear(st) {
 // タイトルにもどったとき（5・8・9・10面のクリアのあと）。1回に1つだけ
 async function tutTitle() {
   if (save.tut2?.all) return;
-  await wait(700); if ($('title').hidden || tutBusy) return;
+  await wait(700); if ($('title').hidden || tutBusy || !$('homeGift').hidden || !$('homeAsk').hidden) return;
   const done = i => !!STAGES[i] && starsOf(STAGES[i]) > 0;
   if (done(4) && tutOn('t5')) return tut('t5', { at: $('daily'), text: 'きょうの1問がひらいたよ！ 毎日1問、🔥つづけると記録がのびるよ', sub: 'ヒントは1日3回（やり直しでは戻らない）' }, 'title');
   if (done(7) && tutOn('t8')) return tut('t8', { at: $('ward'), text: '🐟コインが30たまると、きせかえと交換できるよ', sub: 'ヒント券とも交換できる', tap: true, doText: 'きせかえをおしてみよう' }, 'title');
@@ -2157,6 +2224,7 @@ const SHOWS = {
   emode: () => openEMode(), course: () => openEMode(true), recap: () => $('recap').onclick(), news: () => $('news').onclick(),
   zukan: () => openZukan('select'), menu: n => { start(n); $('gBack').onclick(); },
   game: n => start(n), clear: (n, stars) => showClear(n, stars), watch: n => showClear(n, 2).then(() => { start(n); playDemo(n, E.solveState(s)); }),
+  homeask: () => { hsFrom = 'auto'; drawHomeAsk(); $('homeAsk').hidden = false; }, homewait: () => { hsFrom = 'auto'; drawHomeAsk('wait'); $('homeAsk').hidden = false; }, homegift: () => openHomeGift(),
   watchask: n => showClear(n, 2).then(() => $('oWatch').onclick()),
 };
 function showScreen(name) {
@@ -2198,7 +2266,7 @@ const verText = line => `v${VERSION}${BETA ? ' / ベータ' : ''}${DEV ? ' / DEV
 $('ver').textContent = verText();
 $('play').disabled = true;
 let lineInfo;
-Line.initLine().then(line => { lineInfo = line; $('ver').textContent = verText(line); });
+const lineReady = Line.initLine().then(line => { lineInfo = line; $('ver').textContent = verText(line); });
 { // バージョン表示を3秒以内に7回たたくと「テスト端末」の印を付け外し（この端末の記録を集計から外す。加藤さん・家族の試し遊び用）。表示に「/ テスト端末」が出る
   let n = 0, tm = 0;
   $('ver').addEventListener('click', () => {
@@ -2226,6 +2294,7 @@ Line.initLine().then(line => { lineInfo = line; $('ver').textContent = verText(l
   drawTitle(); drawNews(); drawEvents(); drawRecap(); loadOpenEvents(); if (evNow()) setCh(evNow().key);
   if ($("game").hidden) tutTitle(); // P64 タイトルで出すコーチマーク（起動したとき）
   otoshidama();
+  lineReady.then(homeIconOpen); // P80 ホーム画面のアイコンからひらいた
   if (!VIA_LINK) setTimeout(checkBadges, 600); // 前から遊んでいた人のコレクションも、ここでさかのぼって達成（リンクから来たときは帯に重ねないよう、クリア時にまとめて）
   if (params.has('map')) start(0);
   else if (!VIA_LINK && await resumeGame()) { /* P34 続きから */ }

@@ -1889,3 +1889,29 @@ body.bigmark .pg .mkg,body.bigmark .cell .home .mkg{transform:scale(1.5)}
 /* 12/20: 🏠 の家の絵が幅375〜390で 12px につぶれていた（*{min-width:0} と button.sm の左右 padding）。絵はつぶさず、ボタンの padding は 0 */
 #game .bar .hbtn,#game .bar.fit4 .hbtn{padding:0}
 .hbtn svg{flex:none}
+
+/* ==== P80 ホーム画面に置く案内とプレゼント（既存 .over.homeask ＋ hs） ==== */
+.hs .card{max-height:calc(100% - 16px);overflow-y:auto;padding:16px 16px 14px;text-align:center}
+.hs h2{margin:0 0 4px}
+.hs .hslead{margin:0 0 10px;font-weight:800;font-size:14px;line-height:1.45;color:#0b2d5c}
+.hslead span,.hsstep span{display:inline-block}
+.hsgift{list-style:none;margin:0 0 10px;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.hsgift li{background:#fff6d6;border-radius:14px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
+.hsgift i{height:34px;display:flex;align-items:center;justify-content:center}.hsgift i svg{width:38px;height:32px}
+.hsgift b{font-size:12px;line-height:1.3;color:#0b2d5c;white-space:nowrap}
+.homeask .hsgift small{font-size:11px;white-space:nowrap}
+.hsstep{list-style:none;counter-reset:hs;margin:0 0 12px;padding:0;text-align:left;display:grid;gap:6px}
+.hsstep li{counter-increment:hs;display:flex;align-items:center;gap:8px}
+.hsstep li::before{content:counter(hs);flex:none;width:24px;height:24px;border-radius:50%;background:#0b2d5c;color:#fff;font:400 15px/24px "Lilita One";text-align:center}
+.hsstep p{margin:0;font-weight:800;font-size:13px;line-height:1.4;color:#0b2d5c}
+.hs .hsnote{margin:8px 0 0;font-weight:800;font-size:12px;color:#3a6aa3}.hs .hsnote:empty{display:none}
+.hspen{width:96px;height:96px;margin:14px auto 4px}.hspen svg{width:100%;height:100%;overflow:visible}
+#hsMock{margin-top:8px}#hsMock[hidden],#setHomeRow[hidden]{display:none}
+@media (max-width:340px){.hsgift b{font-size:11px;letter-spacing:-.04em}.hsgift{gap:4px}}
+@media (max-height:520px){ /* LINE の中の低い画面 */
+  .hs .card{padding:10px 14px 10px}.hs h2{font-size:19px;margin:0 0 2px}.hs .hslead{font-size:13px;margin:0 0 6px;line-height:1.35}
+  .hsgift{margin-bottom:6px}.hsgift li{padding:3px 2px}.hsgift i{height:28px}.hsgift i svg{height:26px}
+  .hsstep{gap:3px;margin-bottom:8px}.hsstep li::before{width:20px;height:20px;font-size:13px;line-height:20px}.hsstep p{font-size:12px;line-height:1.3}
+  .hs .row{gap:6px}.hs .row button{min-height:40px;padding-top:6px;padding-bottom:6px}.hs .hsnote{margin-top:5px;font-size:11px}
+  .hspen{width:80px;height:80px;margin-top:10px}
+}
