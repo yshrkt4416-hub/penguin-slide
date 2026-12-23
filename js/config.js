@@ -41,6 +41,8 @@ export const IAP = false;
 
 // P12「ホーム画面に追加」のおさそい。liff.createShortcutOnHomeScreen は認証済ミニアプリでのみ使えるため、
 // 認証が下りるまでは false のまま（true にしても LINE の外や未対応の端末では何も出ない）。
+// true にすると、案内（3面クリア・せってい・きせかえ）と、アイコンからひらいたときの特典がいっしょに出る。
+// 確認用: ベータか手元（localhost）で URL に ?homemock=1 を付けると、false のままでも案内と特典を試せる（アイコンは実際には置かれない）。
 export const HOME_SHORTCUT = false;
 
 // シェアのカード（Flex Message）の画像を置いている公開URL（GitHub Pages）。画像は https で外から見える場所に置く必要がある。

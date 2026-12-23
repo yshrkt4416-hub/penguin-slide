@@ -29,6 +29,7 @@ const WEEKLY = [...art.match(/export const WEEKLY = \[([\s\S]*?)\];/)[1].matchAl
 const TICKET_PRICE = num(/TICKET_PRICE = (\d+)/), TICKET_DAY = num(/TICKET_DAY = (\d+)/);
 const badges = [...app.matchAll(/\{ id: '(\w+)', name: '([^']+)', how: '([^']+)'.*?coin: (\d+)/g)].map(m => ({ id: m[1], name: m[2], coin: +m[4] }));
 const dailyCoin = num(/earned \+= 1; coins \+= (\d+);/);
+const iconCoin = num(/const ICON_COIN = (\d+)/); // P80 ホーム画面のアイコンからひらくと毎日1回
 // P79 初★3: 100面までは star3Coin、101面からは star3Coin2（app.js の「coins += L >= 100 ? a : b」）
 const s3m = app.match(/n === 3 && starsBefore < 3\) coins \+= (?:L >= (\d+) \? (\d+) : )?(\d+)/);
 if (!s3m) throw new Error('app.js から読めない: 初★3のコイン');
@@ -55,7 +56,7 @@ const weekCost = WEEKLY.map(w => w.reduce((a, id) => a + (WPRICE[id.split('@')[0
 
 if (asJson) {
   const weekAvg = weekCost.reduce((a, b) => a + b, 0) / weekCost.length;
-  console.log(JSON.stringify({ once: onceSum, onceParts: Object.fromEntries(once), wear: wearSum, home: homeSum, permanent: wearSum + homeSum, weekAvg, dailyWeek: dailyCoin * 7, dailyCoin, badges: badges.length, stages: stages.length }));
+  console.log(JSON.stringify({ once: onceSum, onceParts: Object.fromEntries(once), wear: wearSum, home: homeSum, permanent: wearSum + homeSum, weekAvg, dailyWeek: (dailyCoin + iconCoin) * 7, dailyCoin, badges: badges.length, stages: stages.length }));
   process.exit(0);
 }
 
@@ -97,6 +98,7 @@ p('| 項目 | 値 |'); p('|---|---|');
 for (const [k, v] of once) p(`| 一度きり: ${k} | ${v} |`);
 p(`| 一度きり 計 | **${onceSum}** |`);
 p(`| 毎日: きょうの1問 | +${dailyCoin}/日（+ヒント券1枚） |`);
+p(`| 毎日: ホーム画面のアイコンからひらく | +${iconCoin}/日（置いた人だけ） |`);
 p(`| 毎日: エンドレス | 5面ごと+${endlessCoin} |`);
 p(`| 常設の着せかえ ${shopWears.length}種 | ${wearSum}（${shopWears.map(w => w.name + w.price).join('・')}） |`);
 p(`| おうち ${homes.length}種 | ${homeSum}（${homes.map(h => h.name + h.price).join('・')}） |`);
