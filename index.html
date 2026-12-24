@@ -181,6 +181,17 @@
     </div>
   </div>
 
+  <!-- P81〜P84 また遊びたくなる流れのカード（きょうの1問の案内・手紙・おかえり・ちょい見せ。中身は js/app.js の noteCard） -->
+  <div class="over homeask hs ncard" id="noteCard" role="dialog" aria-labelledby="ncT" hidden>
+    <div class="card">
+      <h2 id="ncT"></h2>
+      <div class="ncart" id="ncArt"></div>
+      <p class="hslead" id="ncP"></p>
+      <div id="ncBody"></div>
+      <div class="row"><button type="button" id="ncYes"></button><div class="sub"><button type="button" class="ghost" id="ncNo"></button></div><button type="button" class="nchome" id="ncHome"></button></div>
+    </div>
+  </div>
+
   <!-- P36 おしらせ一覧 -->
   <div class="over homeask news" id="newsList" hidden>
     <div class="card"><h2>おしらせ</h2>
