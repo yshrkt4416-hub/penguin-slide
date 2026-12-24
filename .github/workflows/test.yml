@@ -137,6 +137,20 @@ jobs:
       - name: 案内が出る条件・特典・オフのとき・画面の大きさ
         run: node tests/homeicon.mjs
 
+  comeback:
+    name: また遊びたくなる流れ（初日〜翌日）
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: きょうの1問の案内・手紙・おかえり・ちょい見せ・もどすの合図
+        run: node tests/comeback.mjs
+
   homefit:
     name: ホーム1画面 12サイズ・文字1.3倍 ${{ matrix.shard }}/2
     runs-on: ubuntu-latest

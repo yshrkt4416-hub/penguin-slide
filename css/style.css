@@ -1915,3 +1915,20 @@ body.bigmark .pg .mkg,body.bigmark .cell .home .mkg{transform:scale(1.5)}
   .hs .row{gap:6px}.hs .row button{min-height:40px;padding-top:6px;padding-bottom:6px}.hs .hsnote{margin-top:5px;font-size:11px}
   .hspen{width:80px;height:80px;margin-top:10px}
 }
+
+/* ==== P81〜P86 また遊びたくなる流れ（v1.3.0） ==== */
+.ncard h2{font-size:22px;line-height:1.25}
+.ncart{display:flex;justify-content:center;align-items:flex-end;gap:8px;margin:8px 0 10px}.ncart:empty{display:none}
+.ncart svg{width:72px;height:72px;overflow:visible}.ncart svg.letter{width:108px;height:78px}
+.ncart .nctile{position:relative;width:64px;height:64px;border-radius:12px;background:#d8f1ff;display:block}.ncart .nctile svg{width:100%;height:100%}
+.ncart .nccal{padding:8px;border-radius:16px;background:#e6f3fc}.ncart .nccal svg{width:64px;height:64px;display:block}
+.ncard h2 span{display:inline-block}
+.ncart .ncsil{width:78px;height:64px;border-radius:14px;background:#e6f3fc;display:flex;align-items:center;justify-content:center}.ncart .ncsil svg{width:56px;height:44px;filter:brightness(0);opacity:.45}
+#ncBody small{display:block;margin:-2px 0 10px;font-weight:800;font-size:12px;color:#3a6aa3}
+.ncletter{margin:8px 0 10px;padding:14px 12px;border-radius:14px;background:#fff6d6;color:#0b2d5c;font-weight:800;font-size:14px;line-height:1.7;word-break:keep-all}
+.ncget{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 10px;color:#0b2d5c;font-size:15px;word-break:keep-all}.ncget svg{width:76px;height:76px;overflow:visible;flex:none}
+.ncard .sub:has(#ncNo[hidden]){display:none}.ncard .row [hidden]{display:none}
+.ncard button.nchome{background:none;box-shadow:none;color:#3a6aa3;font-size:14px;padding:6px;min-height:36px;text-decoration:underline}
+#ud.stuck{animation:udglow 1.2s ease-in-out infinite}#ud.stuck.nudge{animation:wig .5s ease-in-out 2}
+@keyframes udglow{50%{box-shadow:0 5px 0 #0b3f7a,0 0 0 6px rgba(255,255,255,.6)}}
+@media (max-height:520px){.ncart{margin:2px 0 6px}.ncart svg{width:52px;height:52px}.ncart svg.letter{width:80px;height:56px}.ncletter{padding:8px 10px;font-size:13px;line-height:1.5;margin:4px 0 6px}.ncget svg{width:54px;height:54px}.ncget{margin-bottom:6px}}
