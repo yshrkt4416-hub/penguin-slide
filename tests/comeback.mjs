@@ -5,7 +5,7 @@
 //   ・20面までは、解けなくなった手のすぐあとに「もどす」が光り、もどすと消える
 //   ・はじめてのホームにイベントの帯が出ない（3面クリアで出る）。クリア画面は「この章の★」
 //   ・カードがどの大きさでも画面に収まる
-//   node tests/comeback.mjs   （ONLY=flow / size / stuck でしぼる）
+//   node tests/comeback.mjs   （ONLY=flow / size / stuck / visit でしぼる）
 import { mkdirSync, readFileSync } from 'node:fs';
 import { serve, launch, step, SAVE_KEY, ROOT } from './lib.mjs';
 const OUT = new URL('../test-results/comeback/', import.meta.url); mkdirSync(OUT, { recursive: true });
@@ -85,6 +85,21 @@ job('flow', async () => { // 10面 → ちょい見せ → 第2章
   const n = await env({ save: c1 }); await n.go(); await n.win(9); await n.page.$eval('#oNext', b => b.click()); await n.page.waitForTimeout(800); ok(!await n.vis('noteCard'), '2回目は出ない'); await n.ctx.close();
   const g = await env({ save: at(9) }); await g.go(); await g.page.waitForTimeout(500); await g.page.evaluate(() => { document.getElementById('ncYes').click(); }); // ホームの封
   ok((await g.save()).mail?.at === DAY1, '9面までの人もホームで封の手紙'); await g.ctx.close();
+});
+job('visit', async () => { // 「おかえり！」は開いた直後だけ（加藤さん 12/25）
+  const home = async p => { await p.$eval('#gHome', b => b.click()); await p.waitForTimeout(500); await p.$eval('#ghYes', b => b.click()); await p.waitForTimeout(2500); };
+  let e = await env({ save: { ...at(6), note: { day: 1 }, mail: { at: DAY1 } } }), p = e.page; await e.go(); // 遊んでいる途中に0時をまたぐ
+  await p.evaluate(() => PS.start(6)); await p.waitForTimeout(1500); await p.clock.setSystemTime(new Date('2027-01-13T00:02:00+09:00')); await home(p);
+  ok(await e.vis('title') && !await e.vis('noteCard'), '遊んでいる途中に0時をまたいでホームに戻っても、おかえりは出ない');
+  const away = async () => { await p.evaluate(() => { const v = h => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); document.dispatchEvent(new Event('visibilitychange')); }; v(true); window.__back = () => v(false); }); };
+  await e.go(); ok(await e.card(/おかえり/), 'そのあと開きなおすと出る'); await e.ctx.close();
+  e = await env({ save: { ...at(6), first: '20270105', note: { day: 1 }, mail: { got: '20270106' } } }); p = e.page; await e.go(); // 途中の面から再開 → ホーム
+  await p.evaluate(() => PS.start(6)); await p.waitForTimeout(1200); await p.evaluate(k => { const s = JSON.parse(localStorage.getItem(k)); delete s.mail; localStorage.setItem(k, JSON.stringify(s)); }, SAVE_KEY);
+  await e.go(); ok(await e.vis('game'), '途中の面から再開'); await home(p); ok(await e.vis('title') && !await e.vis('noteCard'), '再開したあとホームに戻っても、おかえりは出ない');
+  await e.go(); ok(await e.card(/おかえり/), '次に開いたときに出る'); await e.ctx.close();
+  e = await env({ save: { ...at(6), note: { day: 1 }, mail: { at: DAY1 } } }); p = e.page; await e.go(); await p.evaluate(() => PS.start(6)); await p.waitForTimeout(1200); await home(p); // 閉じずに裏に残して翌朝もどる
+  await away(); await p.clock.setSystemTime(new Date('2027-01-13T08:00:00+09:00')); await p.evaluate(() => window.__back()); ok(await e.card(/おかえり/), '閉じずに翌朝もどってきたときは出る');
+  ok(!e.errors.length, 'エラーなし ' + (e.errors[0] || '')); await e.ctx.close();
 });
 job('stuck', async () => { // 4面のわな: 2手進めてピンクを先に入れると詰む
   const e = await env({ save: { ...at(3), mail: { at: DAY1 } } }), p = e.page; await e.go();
