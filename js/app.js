@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing, fillOperator } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '1.3.0';
+const VERSION = '1.3.1';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -1095,7 +1095,7 @@ function pulseNests() {
 function start(i, stage) {
   // P77 章のとびら: 第2章から、その章のはじめの面を初めて遊ぶときだけ
   if (!stage && i > 0 && i % 10 === 0 && !SHOW && !demo && !window.__noTut && STAGES[i] && !starsOf(STAGES[i]) && !save.door?.[chapOf(i)]) { (save.door ||= {})[chapOf(i)] = 1; persist(); stopDemo(); chapDoor(chapOf(i)).then(() => start(i)); return; } // 検査（__noTut）では出さない
-  stopDemo();
+  stopDemo(); visit.fresh = false;
   const st = stage || STAGES[i];
   L = stage ? -1 : i; CUR = st; show('game');
   if (L >= 0) { save.lastCh = chapOf(L); save.lastSt = st.id; persist(); }
@@ -2015,8 +2015,17 @@ function noteCard({ title, art = '', lead = '', body = '', yes, no = '', home = 
   });
 }
 const dailyEver = () => Object.values(save.daily).some(d => d.stars);
-const mailSeal = () => !save.mail && save.first === D.jstDate() && mainClear() >= 5; // 封の手紙を見せる（はじめて遊んだ日だけ）
-const mailOpen = () => { const t = D.jstDate(); return !save.mail?.got && !!save.first && save.first < t && (save.mail?.at || '') < t && (mainClear() > 0 || dailyEver()); };
+// 「おかえり！」は、アプリを開いた直後（まだどの面も始めていない）だけ。遊んでいる途中に0時をまたいだり、途中の面から再開してホームに戻っても出さず、次に開いたときに出す。
+// LINE の中では閉じずに裏に残ることがあるので、30分以上はなれて日付が変わっていたら、開きなおしたとみなす。
+let visit = { day: D.jstDate(), fresh: true }, awayAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { awayAt = Date.now(); return; }
+  if (!awayAt || Date.now() - awayAt < 18e5 || visit.day === D.jstDate()) return;
+  visit = { day: D.jstDate(), fresh: true };
+  if (!$('title').hidden && noteOk() && mailOpen()) { drawTitle(); titleNotes(); }
+});
+const mailSeal = () => !save.mail && save.first === visit.day && mainClear() >= 5; // 封の手紙を見せる（はじめて遊んだ日だけ）
+const mailOpen = () => { const t = visit.day; return visit.fresh && !save.mail?.got && !!save.first && save.first < t && (save.mail?.at || '') < t && (mainClear() > 0 || dailyEver()); };
 async function sealCard() {
   save.mail = { at: D.jstDate() }; persist(); drawTag();
   await noteCard({ title: 'あしたの|おたのしみ', art: `${A.letter()}<span class="ncsil">${A.wearIcon('kaban')}</span>`, lead: 'ペンギンから|てがみが|とどいたよ。|あしたに|なったら|ひらけるよ！', body: '<small>いつ来ても だいじょうぶ。まってるね</small>', yes: 'たのしみ！' });
@@ -2059,7 +2068,7 @@ async function welcomeBack() {
 }
 // タイトルのひとこと: 封の手紙があるあいだは、手紙のことを知らせる
 const TAG = $('title').querySelector('.tag').textContent;
-function drawTag() { $('title').querySelector('.tag').textContent = save.mail?.at && !save.mail.got ? (save.mail.at < D.jstDate() ? 'てがみが とどいているよ' : 'あした てがみが ひらけるよ') : TAG; }
+function drawTag() { $('title').querySelector('.tag').textContent = save.mail?.at && !save.mail.got ? (save.mail.at < visit.day ? 'てがみが とどいているよ' : 'あした てがみが ひらけるよ') : TAG; }
 // P84 ちょい見せ
 const sneakReady = () => noteOk() && L === 9 && !!CUR && CUR === STAGES[9] && !save.note?.sneak && STAGES.length > 30 && !starsOf(STAGES[30]);
 const sneakNext = () => { L = 9; if (unlocked(10)) start(10); else show('select'); };
