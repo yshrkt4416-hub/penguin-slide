@@ -615,3 +615,23 @@ export const chest = () => `<svg viewBox="0 0 48 40" aria-hidden="true">
   <path d="M4 16 H44 V20 H4Z M20 6.6 H28 V36 H20Z" fill="#e0a400"/><rect x="21" y="18" width="6" height="7" rx="1.5" fill="#fff6d6"/>
   <path d="M10 26 H16 M32 26 H38" stroke="#8f5f30" stroke-width="2"/>
  </svg>`;
+
+// ==== P80 ホーム画面のアイコンからひらくともらえる「おうちぼうし」（id: yane）: 雪のつもった小さなおうち。4色とピンクは使わない ====
+WEAR_SVG.yane = `<g class="wear">
+    <path d="M58 -14 H65 V2 H58Z" fill="#8f5534"/><path d="M56 -17 H67 V-12 H56Z" fill="#fff"/>
+    <path d="M32 6 H68 V24 Q50 18 32 24Z" fill="#fff6d6"/><path d="M54 6 H68 V24 Q61 21.5 54 21Z" fill="#ead9ae"/>
+    <path d="M45 21.2 V13 C45 7.5 55 7.5 55 13 V21.2 Q50 20.6 45 21.2Z" fill="#6b3d24"/>
+    <path d="M24 9 L50 -14 L76 9 L70 13 L50 -4 L30 13Z" fill="#9a5b38"/><path d="M50 -14 L76 9 L70 13 L50 -4Z" fill="#7a4326"/>
+    <path d="M50 -17 L68 -1 C64 3 61 -1 58 1 C55 3 53 -4 50 -3 C47 -4 45 3 42 1 C39 -1 36 3 32 -1Z" fill="#fff"/>
+  </g>`;
+WEAR_VB.yane = '22 -18 56 44';
+
+// ==== P82 ペンギンのてがみ: 封をした手紙 A.letter() と、手紙といっしょにとどく「ゆうびんかばん」（id: kaban）。4色とピンクは使わない ====
+export const letter = () => `<svg viewBox="0 0 100 72" class="letter" aria-hidden="true"><rect x="4" y="6" width="92" height="62" rx="9" fill="#fff6d6"/><path d="M4 60 L38 34 H62 L96 60 V59 Q96 68 87 68 H13 Q4 68 4 59Z" fill="#ead9ae"/><path d="M6 11 Q8 6 13 6 H87 Q92 6 94 11 L55 42 Q50 46 45 42Z" fill="#fffdf2" stroke="#ead9ae" stroke-width="2.5"/><circle cx="50" cy="42" r="11" fill="#16a58d"/><path d="M50 35 l2.1 4.5 4.9.6 -3.6 3.4 .9 4.9 -4.3-2.4 -4.3 2.4 .9-4.9 -3.6-3.4 4.9-.6Z" fill="#fff"/></svg>`;
+WEAR_SVG.kaban = `<g class="wear">
+    <path d="M27 47 Q52 55 76 72" fill="none" stroke="#6b3d24" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M66 70 H92 V84 Q92 90 86 90 H72 Q66 90 66 84Z" fill="#9a5b38"/><path d="M84 70 H92 V84 Q92 90 86 90 H82 Q85 80 84 70Z" fill="#7a4326"/>
+    <path d="M71 64 H87 V74 H71Z" fill="#fffdf2"/><path d="M71 64 L79 70 L87 64" fill="none" stroke="#c9b98a" stroke-width="1.8"/>
+    <path d="M64 70 H94 V75 Q94 81 88 81 H70 Q64 81 64 75Z" fill="#b5804a"/><rect x="76" y="77" width="6" height="7" rx="2" fill="#fff6d6"/>
+  </g>`;
+WEAR_VB.kaban = '20 42 78 52';

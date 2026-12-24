@@ -11,7 +11,7 @@ import { mkdirSync } from 'node:fs';
 import { serve, launch, swipe, step } from './lib.mjs';
 
 // 出るはずの吹き出し（save.tut2 のキー）。チュートリアルを変えたらここも変える
-const EXPECTED = ['s1c', 's2a', 's2b', 's3a', 's3b', 's4a', 's5a', 's6a', 's7c', 't5', 't8', 't9', 't10'];
+const EXPECTED = ['s1c', 's2a', 's2b', 's3a', 's3b', 's4a', 's5a', 's6a', 's7c', 't8', 't9', 't10'];
 const SIZES = [[340, 640], [360, 460]];
 const FKEY = 'penguin-slide-fresh';
 const OUT = new URL('../test-results/tutorial/', import.meta.url);
@@ -71,8 +71,18 @@ for (const [w, h] of SIZES) {
     for (let n = 1; n <= 10; n++) {
       await handle(`game${n}`); await playToClear(`game${n}`); await handle(`game${n}-clear`); await page.waitForTimeout(900); if (await noCfx()) await handle(`game${n}-clear`);
       if (await page.$eval('#oTicket', e => !e.hidden && /\+1/.test(e.textContent))) tickets++;
-      if ([5, 8, 9, 10].includes(n)) { // えらぶ → もどる でタイトルへ
-        await page.$eval('#oSel', e => e.click()); await page.waitForTimeout(1000); await page.$eval('#selBack', e => e.click()); await handle(`title${n}`);
+      if (n === 5) { // P81 5面は「きょうの1問」の案内のカード（t5 の代わり）。つづきへ で6面へ
+        await page.waitForFunction(() => !document.getElementById('noteCard').hidden, null, { timeout: 6000 }).catch(() => {});
+        if (!/きょうの1問/.test(await page.textContent('#ncT'))) fails.push(`${sz}: 5面クリアで「きょうの1問」の案内が出ない`);
+        await page.waitForTimeout(400); await mclick(page, '#ncNo'); await page.waitForTimeout(2400);
+      } else if ([8, 9, 10].includes(n)) { // えらぶ → もどる でタイトルへ
+        await page.$eval('#oSel', e => e.click()); await page.waitForTimeout(1000); await page.$eval('#selBack', e => e.click());
+        if (n === 8) { // P82 はじめてのホームでは封の手紙。閉じて開きなおすと、いつもの吹き出し
+          await page.waitForTimeout(1500); if (!/おたのしみ/.test(await page.textContent('#ncT'))) fails.push(`${sz}: ホームで封の手紙が出ない`);
+          if (await shownNow(page)) fails.push(`${sz}: 封の手紙と吹き出しが重なる`);
+          await mclick(page, '#ncYes'); await page.waitForTimeout(300); await page.goto(srv.url + '?fresh=1&nosw', { waitUntil: 'networkidle' });
+        }
+        await handle(`title${n}`);
         if (n < 10) { if (!await page.$eval('#title', e => !e.hidden)) await page.goto(srv.url + '?fresh=1&nosw', { waitUntil: 'networkidle' }); await page.waitForTimeout(800); await handle(`title${n}b`); await page.$eval('#play', e => e.click()); await page.waitForTimeout(2400); }
       } else if (n < 10) { await page.$eval('#oNext', e => e.click()); await page.waitForTimeout(2400); }
     }

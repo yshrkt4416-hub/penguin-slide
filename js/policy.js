@@ -6,6 +6,20 @@ const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 // 運営者名（config.js OPERATOR.name）。空なら「運営者」。審査はポリシーの事業者名＝プロバイダー名の一致を見る
 export const operatorMissing = () => !OPERATOR.name;
 
+// 運営者・お問い合わせの行（ABOUT 画面と privacy.html の両方で使う）。空の項目は出さない。https:// の問い合わせ先はリンクにする
+export function fillOperator(dl) {
+  dl.innerHTML = '';
+  for (const [k, v] of [['運営者', OPERATOR.name], ['お問い合わせ', OPERATOR.contact]]) {
+    if (!v) continue;
+    const dt = document.createElement('dt'), dd = document.createElement('dd');
+    dt.textContent = k;
+    if (/^https:\/\//.test(v)) { const a = document.createElement('a'); a.href = v; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'お問い合わせフォーム'; dd.append(a); }
+    else dd.textContent = v;
+    dl.append(dt, dd);
+  }
+  dl.hidden = !dl.children.length;
+}
+
 export function policyHTML() {
   const sends = !!((RANK_URL && RANK_URL !== 'mock') || METRICS_URL); // サーバーに送るものがあるときは「送られることはありません」を出さない
   const p = [
@@ -19,7 +33,7 @@ export function policyHTML() {
   // TODO（IAP をオンにするとき）: 下の文を「購入の確認のため、購入記録（商品・日時・LINEのユーザー識別子）を運営者のサーバーで扱います」をふくむ文に切り替える。
   if (IAP) p.push('このアプリには有料のアイテムがあります。購入の手続きは決済事業者を通じて行われ、運営者はカード番号などの決済情報を受け取りません。');
   else if (ADS) p.push('現在、アプリ内での購入はありません。導入する場合は、このページを更新してからお知らせします。');
-  if (METRICS_URL) p.push('遊びやすさを良くするため、起動したこと（その日はじめての起動か、はじめて遊んだ日から何日目か）、ホーム画面で押したボタン、面の開始・クリア・途中でやめたときの手数と時間、ヒント・コインの使い方、クリアした面の数、シェアボタンを押したかどうかを、運営者の集計表（Google LLC の Google Apps Script 上）に送ります。LINEのお名前やユーザーIDは送らず、送った情報からあなたを特定することはしません。通信の仕組み上、IPアドレスなどがGoogleに届きますが、運営者は記録しません。');
+  if (METRICS_URL) p.push('遊びやすさを良くするため、起動したこと（その日はじめての起動か、はじめて遊んだ日から何日目か）、ホーム画面で押したボタン、面の開始・クリア・途中でやめたときの手数と時間、ヒント・コインの使い方、クリアした面の数、シェアボタンを押したかどうか、「ホーム画面に置く」案内の表示と操作・ホーム画面のアイコンから開いたことを、運営者の集計表（Google LLC の Google Apps Script 上）に送ります。LINEのお名前やユーザーIDは送らず、送った情報からあなたを特定することはしません。通信の仕組み上、IPアドレスなどがGoogleに届きますが、運営者は記録しません。');
   p.push('<b>外部送信について</b> このアプリを開くと、LINEミニアプリとして動かすために、LINEヤフー株式会社の LIFF SDK が読み込まれ、端末やLINEの利用環境の情報がLINEヤフーに送られます。送られた情報は LINEヤフーのプライバシーポリシーに従って扱われます。');
   p.push('LINEミニアプリとしての利用には、LINEヤフー株式会社のプライバシーポリシーも適用されます。<br><a href="https://www.lycorp.co.jp/ja/company/privacypolicy/" target="_blank" rel="noopener">LINEヤフー プライバシーポリシー</a>');
   return p.map(t => `<p>${t}</p>`).join('');

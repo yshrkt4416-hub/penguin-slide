@@ -1889,3 +1889,46 @@ body.bigmark .pg .mkg,body.bigmark .cell .home .mkg{transform:scale(1.5)}
 /* 12/20: 🏠 の家の絵が幅375〜390で 12px につぶれていた（*{min-width:0} と button.sm の左右 padding）。絵はつぶさず、ボタンの padding は 0 */
 #game .bar .hbtn,#game .bar.fit4 .hbtn{padding:0}
 .hbtn svg{flex:none}
+
+/* ==== P80 ホーム画面に置く案内とプレゼント（既存 .over.homeask ＋ hs） ==== */
+.hs .card{max-height:calc(100% - 16px);overflow-y:auto;padding:16px 16px 14px;text-align:center}
+.hs h2{margin:0 0 4px}
+.hs .hslead{margin:0 0 10px;font-weight:800;font-size:14px;line-height:1.45;color:#0b2d5c}
+.hslead span,.hsstep span{display:inline-block}
+.hsgift{list-style:none;margin:0 0 10px;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.hsgift li{background:#fff6d6;border-radius:14px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
+.hsgift i{height:34px;display:flex;align-items:center;justify-content:center}.hsgift i svg{width:38px;height:32px}
+.hsgift b{font-size:12px;line-height:1.3;color:#0b2d5c;white-space:nowrap}
+.homeask .hsgift small{font-size:11px;white-space:nowrap}
+.hsstep{list-style:none;counter-reset:hs;margin:0 0 12px;padding:0;text-align:left;display:grid;gap:6px}
+.hsstep li{counter-increment:hs;display:flex;align-items:center;gap:8px}
+.hsstep li::before{content:counter(hs);flex:none;width:24px;height:24px;border-radius:50%;background:#0b2d5c;color:#fff;font:400 15px/24px "Lilita One";text-align:center}
+.hsstep p{margin:0;font-weight:800;font-size:13px;line-height:1.4;color:#0b2d5c}
+.hs .hsnote{margin:8px 0 0;font-weight:800;font-size:12px;color:#3a6aa3}.hs .hsnote:empty{display:none}
+.hspen{width:96px;height:96px;margin:14px auto 4px}.hspen svg{width:100%;height:100%;overflow:visible}
+#hsMock{margin-top:8px}#hsMock[hidden],#setHomeRow[hidden]{display:none}
+@media (max-width:340px){.hsgift b{font-size:11px;letter-spacing:-.04em}.hsgift{gap:4px}}
+@media (max-height:520px){ /* LINE の中の低い画面 */
+  .hs .card{padding:10px 14px 10px}.hs h2{font-size:19px;margin:0 0 2px}.hs .hslead{font-size:13px;margin:0 0 6px;line-height:1.35}
+  .hsgift{margin-bottom:6px}.hsgift li{padding:3px 2px}.hsgift i{height:28px}.hsgift i svg{height:26px}
+  .hsstep{gap:3px;margin-bottom:8px}.hsstep li::before{width:20px;height:20px;font-size:13px;line-height:20px}.hsstep p{font-size:12px;line-height:1.3}
+  .hs .row{gap:6px}.hs .row button{min-height:40px;padding-top:6px;padding-bottom:6px}.hs .hsnote{margin-top:5px;font-size:11px}
+  .hspen{width:80px;height:80px;margin-top:10px}
+}
+
+/* ==== P81〜P86 また遊びたくなる流れ（v1.3.0） ==== */
+.ncard h2{font-size:22px;line-height:1.25}
+.ncart{display:flex;justify-content:center;align-items:flex-end;gap:8px;margin:8px 0 10px}.ncart:empty{display:none}
+.ncart svg{width:72px;height:72px;overflow:visible}.ncart svg.letter{width:108px;height:78px}
+.ncart .nctile{position:relative;width:64px;height:64px;border-radius:12px;background:#d8f1ff;display:block}.ncart .nctile svg{width:100%;height:100%}
+.ncart .nccal{padding:8px;border-radius:16px;background:#e6f3fc}.ncart .nccal svg{width:64px;height:64px;display:block}
+.ncard h2 span{display:inline-block}
+.ncart .ncsil{width:78px;height:64px;border-radius:14px;background:#e6f3fc;display:flex;align-items:center;justify-content:center}.ncart .ncsil svg{width:56px;height:44px;filter:brightness(0);opacity:.45}
+#ncBody small{display:block;margin:-2px 0 10px;font-weight:800;font-size:12px;color:#3a6aa3}
+.ncletter{margin:8px 0 10px;padding:14px 12px;border-radius:14px;background:#fff6d6;color:#0b2d5c;font-weight:800;font-size:14px;line-height:1.7;word-break:keep-all}
+.ncget{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 10px;color:#0b2d5c;font-size:15px;word-break:keep-all}.ncget svg{width:76px;height:76px;overflow:visible;flex:none}
+.ncard .sub:has(#ncNo[hidden]){display:none}.ncard .row [hidden]{display:none}
+.ncard button.nchome{background:none;box-shadow:none;color:#3a6aa3;font-size:14px;padding:6px;min-height:36px;text-decoration:underline}
+#ud.stuck{animation:udglow 1.2s ease-in-out infinite}#ud.stuck.nudge{animation:wig .5s ease-in-out 2}
+@keyframes udglow{50%{box-shadow:0 5px 0 #0b3f7a,0 0 0 6px rgba(255,255,255,.6)}}
+@media (max-height:520px){.ncart{margin:2px 0 6px}.ncart svg{width:52px;height:52px}.ncart svg.letter{width:80px;height:56px}.ncletter{padding:8px 10px;font-size:13px;line-height:1.5;margin:4px 0 6px}.ncget svg{width:54px;height:54px}.ncget{margin-bottom:6px}}

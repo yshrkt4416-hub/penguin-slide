@@ -57,9 +57,10 @@ export async function shareResult(text, query = '', card = null) {
 export function close() { if (inLine()) liff.closeWindow(); }
 
 // ホーム画面にショートカットを置く（認証済ミニアプリのみ。使えないときは false）
-export const canShortcut = () => inLine() && typeof liff?.createShortcutOnHomeScreen === 'function';
+// ?home=1 は「アイコンからひらいた」の印。置いたかどうかを LIFF から知る方法はないので、この印で特典を渡す（js/app.js の P80）
+export const canShortcut = () => inLine() && typeof liff?.createShortcutOnHomeScreen === 'function' && !!liff.isApiAvailable?.('createShortcutOnHomeScreen');
 export async function addShortcut() {
   if (!canShortcut()) return false;
-  try { await liff.createShortcutOnHomeScreen({ url: `https://miniapp.line.me/${LIFF_ID}` }); return true; }
+  try { await liff.createShortcutOnHomeScreen({ url: `https://miniapp.line.me/${LIFF_ID}?home=1` }); return true; }
   catch (e) { console.warn('[line] shortcut failed', e); return false; }
 }
