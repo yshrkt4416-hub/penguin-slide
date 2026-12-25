@@ -2536,7 +2536,8 @@ function chapDoor(c) {
     const d = document.createElement('div'); d.className = 'chdoor'; d.dataset.ch = c;
     d.innerHTML = `<div class="cd-in">${chArt(c)}<small>第${c}章</small><h2>${CHAPTERS[c - 1] || ''}</h2><p></p><button type="button" class="cd-go">はじめる</button></div>`;
     setJa(d.querySelector('p'), CH_POEM[c] || ''); $('app').appendChild(d);
-    d.querySelector('.cd-go').onclick = () => { d.remove(); ok(); };
+    const t0 = performance.now(); // 「はじめる」はクリア画面の「つぎへ」と同じ場所。二度押しで絵を見ずに飛ばないよう、出てから0.4秒は押しても無視
+    d.querySelector('.cd-go').onclick = () => { if (performance.now() - t0 < 400) return; d.remove(); ok(); };
   });
 }
 
