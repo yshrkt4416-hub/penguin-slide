@@ -43,7 +43,7 @@ for (const [name, data] of Object.entries(SAVES)) {
       const total = +(await page.textContent('#starTotal'));
       if (total !== expTotal) issues.push(`★の合計 ${total}≠${expTotal}`);
       // 章ごとに面ボタンの解放を確かめる
-      const tabs = await page.$$eval('#ctabs button', bs => bs.map(b => ({ ch: +b.dataset.ch, open: !b.disabled })));
+      const tabs = await page.$$eval('#ctabs button', bs => bs.map(b => ({ ch: +b.dataset.ch, open: !b.classList.contains('lock') }))); // カギの章タブは disabled ではなく .lock（P-5 押すとカギのカードまでスクロール）
       for (const t of tabs.length ? tabs : [{ ch: 1, open: true }]) {
         if (t.open !== expOpen((t.ch - 1) * 10)) issues.push(`第${t.ch}章タブ 解放${t.open}≠${expOpen((t.ch - 1) * 10)}`);
         if (!t.open) continue;
