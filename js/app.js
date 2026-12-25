@@ -206,6 +206,7 @@ function streakNow() { const k = save.streak, t = D.jstDate(); return k.last ===
 function streakBrokeNotice() {
   const k = save.streak;
   if (!k.last || k.n < 2 || streakNow() || k.told === k.last) return;
+  if (otoshiDue()) return; // お年玉（+30）が出る起動では重ねない。told を付けないので、次の起動で出る
   k.told = k.last; persist();
   const o = document.createElement('p'); o.className = 'soff';
   o.innerHTML = `<b>🔥${k.n}日の記録がとぎれちゃった…</b><span>きょうからまた！</span>`;
@@ -223,8 +224,10 @@ function dailyOf(ymd) {
 }
 async function startDaily(ymd = D.jstDate()) {
   const b = $('daily'); b.disabled = true; b.classList.add('wait');
+  const day0 = D.jstDate(); // 面を開いた日（押したときの日付）。その日のうちに始めた面は、0時を過ぎてクリアしても「その日の分」（end で見る）
   const st = await dailyOf(ymd);
   b.disabled = false; b.classList.remove('wait');
+  st.day0 = day0; // 「さいしょから」「もう一度」は同じ st で start するので、開いた日はそのまま
   start(-1, st);
 }
 // P39 カレンダー: きょうと過去6日。過去の日は🔥に数えない・はじめてのクリアでコイン+5（券はなし）・ヒントは日付ごと3回
@@ -257,9 +260,9 @@ $('calClose').onclick = () => { $('calSheet').hidden = true; };
 $('calPlay').onclick = async () => {
   const b = $('calPlay'); if (b.disabled) return;
   b.disabled = true; b.classList.add('wait');
-  const st = await dailyOf(calSel);
+  const day0 = D.jstDate(), st = await dailyOf(calSel);
   b.disabled = false; b.classList.remove('wait');
-  $('calSheet').hidden = true; start(-1, st);
+  $('calSheet').hidden = true; st.day0 = day0; start(-1, st); // day0: 面を開いた日（startDaily と同じ）
 };
 $('daily').onclick = () => openCal();
 
@@ -298,10 +301,11 @@ $('rcClose').onclick = () => { $('recapSheet').hidden = true; };
 $('rcShare').onclick = async () => {
   const d = recapData();
   Mx.track('share', { kind: 'recap' });
-  const text = `🐧 ${RECAP.year} ことしのペンギン\nクリアした面 ${d.clear}・あつめた★ ${d.stars}・さいこう連続 🔥${d.streak}日・とった魚 ${d.fish}ひき`;
+  // 0 の項目（🔥0日・魚0ひき など）は文にもカードにも入れない。副題は年が明けてから送っても合うように年の数字で言う
+  const text = `🐧 ${RECAP.year} ことしのペンギン\n${[[d.clear, `クリアした面 ${d.clear}`], [d.stars, `あつめた★ ${d.stars}`], [d.streak, `さいこう連続 🔥${d.streak}日`], [d.fish, `とった魚 ${d.fish}ひき`]].filter(x => x[0]).map(x => x[1]).join('・')}`.trim();
   const r = await Line.shareAnywhere(text, '', {
-    image: 'recap', title: `${RECAP.year} ことしのペンギン`, sub: 'ことしもたくさんおうちに帰ったよ！',
-    rows: [['クリアした面', `${d.clear}面`], ['あつめた★', `${d.stars}`], ['さいこう連続', `🔥${d.streak}日`], ['とった魚', `${d.fish}ひき`], ...(d.hard ? [['手こずった面', `STAGE ${d.hard.n}`]] : [])],
+    image: 'recap', title: `${RECAP.year} ことしのペンギン`, sub: `${RECAP.year}年も たくさん おうちに帰ったよ！`,
+    rows: [...(d.clear ? [['クリアした面', `${d.clear}面`]] : []), ...(d.stars ? [['あつめた★', `${d.stars}`]] : []), ...(d.streak ? [['さいこう連続', `🔥${d.streak}日`]] : []), ...(d.fish ? [['とった魚', `${d.fish}ひき`]] : []), ...(d.hard ? [['手こずった面', `STAGE ${d.hard.n}`]] : [])],
   });
   if (r === 'copied') { $('rcShare').textContent = 'コピーしたよ！'; setTimeout(() => { $('rcShare').textContent = 'LINEでシェア'; }, 1500); }
 };
@@ -348,11 +352,13 @@ async function startEvent(ev, k) {
 for (const ev of EVENTS) if (evBtn(ev)) evBtn(ev).onclick = () => startEvent(ev);
 const loadOpenEvents = () => Promise.all(EVENTS.filter(evOn).map(loadEvent)).then(drawEvents);
 // P35 お年玉: 1/1〜1/3（JST）に起動した人に1回だけ +30コイン（?event=newyear でも確認できる）
+let otoshiNow = false; // この起動でお年玉を渡した
+const otoshiDue = () => { const t = D.jstDate(); return otoshiNow || (t.slice(4) >= '0101' && t.slice(4) <= '0103' && save.otoshi !== t.slice(0, 4)); }; // この起動でお年玉が出るか（渡す前でも後でも同じ答え）
 function otoshidama() {
   const t = D.jstDate(), y = t.slice(0, 4);
   const real = t.slice(4) >= '0101' && t.slice(4) <= '0103', check = params.get('event') === 'newyear';
   if (!real && !check) return;
-  if (real) { if (save.otoshi === y) return; save.otoshi = y; addCoins(30, 'otoshidama'); persist(); } // ?event=newyear（期間外）は帯の見た目だけ確認（コインは渡さない）
+  if (real) { if (save.otoshi === y) return; save.otoshi = y; otoshiNow = true; addCoins(30, 'otoshidama'); persist(); } // ?event=newyear（期間外）は帯の見た目だけ確認（コインは渡さない）
   toastQ.push({ ny: true, head: 'お年玉', name: 'あけましておめでとう！', coin: 30 }); setTimeout(nextToast, 500);
 }
 
@@ -385,7 +391,7 @@ function openEMode(old = false) {
   const t = D.jstDate(), cb = courseBest(), played = save.course?.d === t, rb = save.endless.best || 0;
   $('eMode').querySelector('h2').textContent = old ? 'そのコースはおわったよ' : 'どこまでもペンギン';
   $('eRandBtn').style.display = old ? 'none' : ''; // button.emb は display:flex なので hidden では消えない
-  $('eModeClose').textContent = old ? 'タイトルへ' : 'とじる';
+  $('eModeClose').textContent = old ? 'ホームへ' : 'とじる';
   $('eCourseBtn').innerHTML = `<i>${A.calIcon(+t.slice(6))}</i><span><b>${old ? 'きょうのコースへ' : 'きょうのコース'}</b><small>みんな同じ面・${D.label(t)}</small></span>${played && cb ? `<em>きょう ${cb}面</em>` : ''}`;
   $('eCourseBtn').classList.toggle('new', !played);
   $('eRandBtn').innerHTML = `<i>🎲</i><span><b>いつものランダム</b><small>毎回ちがう面</small></span>${rb ? `<em>さいこう ${rb}面</em>` : ''}`;
@@ -737,7 +743,7 @@ const BADGES = [
   { id: 'late3', name: 'とりかえし名人', how: 'すぎた日の1問を3問クリア', icon: '⏪', tier: 'bronze', coin: 5, ok: () => Object.values(save.daily).filter(d => d?.late && d.stars).length >= 3 },
   { id: 'course10', name: 'きょうのコース10', how: 'きょうのコースで10面', icon: '🏁', tier: 'silver', coin: 5, ok: () => Math.max(save.courseMax || 0, save.course?.best || 0) >= 10 },
   { id: 'xmas5', name: 'クリスマスのおくりもの', how: 'クリスマスの5面をクリア', icon: '🎁', tier: 'bronze', coin: 5, ok: () => Object.keys(save.xmas || {}).length >= 5 },
-  { id: 'ny5', name: 'あけましておめでとう', how: 'おしょうがつ5面をクリア', icon: '🎍', tier: 'bronze', coin: 5, ok: () => Object.keys(save.newyear || {}).length >= 5 },
+  { id: 'ny5', name: 'あけましておめでとう', how: '<span class="nw">おしょうがつの</span>5面をクリア', icon: '🎍', tier: 'bronze', coin: 5, ok: () => Object.keys(save.newyear || {}).length >= 5 },
   { id: 'all3', name: 'ぜんぶ★3', how: '本編をぜんぶ★3', icon: '👑', tier: 'gold', coin: 45, ok: () => STAGES.length >= 100 && STAGES.every(st => starsOf(st) === 3) },
   { id: 'home1', name: 'おうちもち', how: 'おうちの見た目を1つ持つ', icon: '🏡', tier: 'bronze', coin: 5, ok: () => HOMES.some(h => save.own[h.id]) },
 ];
@@ -1315,7 +1321,7 @@ const RESUME_KEY = key('penguin-slide-resume-v1');
 function resumeRef(st) {
   if (!st || st.endless || st.from || st.practice || st.id === 'custom') return null;
   if (st.moved) return { moved: { map: st.map, opt: st.opt, edge: st.edge, ymd: st.moved } };
-  if (st.daily) return { daily: st.daily };
+  if (st.daily) return { daily: st.daily, d0: st.day0 }; // d0: 面を開いた日（0時をまたいで戻っても引きつぐ）
   if (st.ev) return { ev: st.ev, evn: st.evn };
   return L >= 0 && st.id ? { st: st.id, v: st.v || 0 } : null;
 }
@@ -1348,7 +1354,7 @@ async function resumeGame() {
   try {
     if (r.st) { i = STAGES.findIndex(x => x.id === r.st); if (i < 0 || !(DEV || unlocked(i)) || (r.v || 0) !== (STAGES[i].v || 0)) return clearResume(), false; } // 盤面が差し替わっていたら最初から
     else if (r.moved) { st = movedStageOf(r.moved); if (E.check(st).length) return clearResume(), false; }
-    else if (D.isYmd(r.daily) && r.daily <= D.jstDate()) st = await dailyOf(r.daily);
+    else if (D.isYmd(r.daily) && r.daily <= D.jstDate()) { st = await dailyOf(r.daily); st.day0 = D.isYmd(r.d0) && r.d0 <= D.jstDate() ? r.d0 : D.jstDate(); }
     else if (EV[r.ev]) st = (await loadEvent(EV[r.ev]))[r.evn - 1];
     else return clearResume(), false;
   } catch (e) { console.warn('[resume]', e); return false; }
@@ -1775,9 +1781,12 @@ async function end() {
     const prevStars = dsave.stars || 0;
     if (n > prevStars) dsave.stars = n;
     if (isBest) dsave.best = Math.round(ms);
-    if (st.daily === D.jstDate()) {
+    // その日のうちに始めて0時を過ぎてからクリアした面（開いた日 day0 が面の日付と同じで、いまがその次の日）は「その日の分」として数える。
+    // 0時を過ぎてから開いた前の日の分・2日以上たった分・もう新しい日の1問をクリアした後は、下の「過去の日」あつかい
+    const late = st.day0 === st.daily && st.daily === D.prevDay(D.jstDate()) && !(save.streak.last > st.daily);
+    if (st.daily === D.jstDate() || late) {
       if (save.streak.last !== st.daily) { earned += 1; coins += 10; } bumpStreak(st.daily);
-      $('oStreak').innerHTML = `<b>🔥${streakNow()}日連続</b><small>あしたは🔥${streakNow() + 1}日目。あたらしい1問がとどくよ</small>`;
+      $('oStreak').innerHTML = `<b>🔥${streakNow()}日連続</b><small>${late ? `きょうの1問で🔥${streakNow() + 1}日目になるよ` : `あしたは🔥${streakNow() + 1}日目。あたらしい1問がとどくよ`}</small>`; // late: もう日付が変わっているので「あしたは」と言わない（320px でも1行の長さに）
       planMoved(st);
     } else { // P39 過去の日: 🔥は数えない。カレンダーの7日のうち、その日付をはじめてクリアしたときだけコイン+5（ヒント券はなし）
       if (!prevStars && inCal(st.daily)) { coins += 5; dsave.late = 1; } // P44 とりかえし名人で数える
@@ -1857,7 +1866,7 @@ async function end() {
   $('oNext').textContent = all ? (endlessOpen() ? 'どこまでもペンギンへ' : '★をあつめなおす') : endless ? 'つぎの面へ' : daily ? (ns >= 0 ? `つづきの STAGE ${ns + 1} へ` : endlessOpen() ? 'どこまでもペンギンへ' : 'ステージをえらぶ') : 'つぎへ';
   if (gate) $('oNext').textContent = '★をあつめる';
   if (st.moved) { $('oNext').hidden = false; $('oNext').textContent = todayDone() ? (ns >= 0 ? `つづきの STAGE ${ns + 1} へ` : 'ステージをえらぶ') : 'きょうの1問へ'; }
-  if (xmas) $('oNext').textContent = st.evn < 5 ? `つぎの面へ（${st.evn + 1}/5）` : 'タイトルへ';
+  if (xmas) $('oNext').textContent = st.evn < 5 ? `つぎの面へ（${st.evn + 1}/5）` : 'ホームへ';
   $('oSel').textContent = daily || endless || xmas || st.moved ? 'もどる' : 'えらぶ';
   drawNextCh(!custom && !daily && !all && L >= 0 && (L % 10 === 9 || L === STAGES.length - 1) ? chapOf(L) + 1 : 0);
   $('oNext').classList.toggle('long', daily || all || !!st.moved);

@@ -70,6 +70,58 @@ job('flow', async () => { // 初日: 4面まで遊んだ人 → 5面 → きょ�
     ok(!n.errors.length, 'エラーなし ' + (n.errors[0] || '')); await n.ctx.close();
   }
 });
+job('midnight', async () => { // 0時またぎ: その日のうちに始めたきょうの1問は、0時を過ぎてクリアしても「その日の分」。0時を過ぎてから開いた前の日の分は過去の日あつかい
+  const base = { ...at(40), first: '20261220', lastOpen: '20261231', mail: { at: '20261220', got: '20261221' }, own: { kaban: 1 }, back: '20261231', streak: { last: '20261230', n: 5, best: 5 }, daily: { 20261230: { stars: 3 } } };
+  const at2358 = async () => { const e = await env({ save: base, day: '2026-12-31' }); await e.page.clock.setSystemTime(new Date('2026-12-31T23:58:00+09:00')); await e.go(); return e; };
+  const openDaily = async (e, d) => { // ホームの「きょうの1問」→ カレンダーで日付をえらんで「あそぶ」。面が出るまで待つ（混んでいると面を作るのに時間がかかる）
+    await e.page.evaluate(() => document.getElementById('daily').click()); await e.page.waitForFunction(() => !document.getElementById('calSheet').hidden, null, { timeout: 10000 }).catch(() => {}); await e.page.waitForTimeout(300);
+    await e.page.evaluate(d => document.querySelector(`#cweek .cd[data-d="${d}"]`).click(), d); await e.page.waitForFunction(() => !document.getElementById('calPlay').disabled, null, { timeout: 10000 }).catch(() => {}); await e.page.waitForTimeout(300);
+    await e.page.evaluate(() => document.getElementById('calPlay').click());
+    await e.page.waitForFunction(d => PS.cur?.daily === d && !!PS.s && !document.getElementById('game').hidden, d, { timeout: 20000 }).catch(() => {});
+    await e.page.waitForTimeout(3000); await e.pops();
+    return e.page.evaluate(() => PS.cur?.daily);
+  };
+  const over = e => e.page.evaluate(() => ({ streak: document.getElementById('oStreak').textContent.replace(/\s+/g, ' '), coin: document.getElementById('oCoin').hidden ? '' : document.getElementById('oCoin').textContent.replace(/\s+/g, ' ').trim(), ticket: document.getElementById('oTicket').hidden ? '' : document.getElementById('oTicket').textContent.trim(), now: new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 16) }));
+  // ① 🔥5日の人が 12/31 23:58 に始めて、1/1 0:01 すぎにクリア
+  let e = await at2358(), p = e.page;
+  ok(await openDaily(e, '20261231') === '20261231', '12/31 23:58 にきょうの1問を始める');
+  const s0 = await e.save(); await p.clock.runFor(180000); await e.solve(); await e.pops();
+  let o = await over(e), s = await e.save();
+  ok(o.now.startsWith('2027-01-01T00:0'), `クリアしたのは 1/1 の0時すぎ（${o.now}）`);
+  ok(s.streak.last === '20261231' && s.streak.n === 6, `0時をまたいでも🔥がつながる（5日→6日） ${JSON.stringify(s.streak)}`);
+  ok(/\+10/.test(o.coin) && /\+1/.test(o.ticket) && (s.tickets || 0) === (s0.tickets || 0) + 1 && !s.daily['20261231'].late, `コイン+10・ヒント券+1 は「その日の分」 ${o.coin} / ${o.ticket}`);
+  ok(/🔥6日連続/.test(o.streak) && /きょうの1問で🔥7日目になるよ/.test(o.streak) && !/あした/.test(o.streak.replace(/あした、この面の.*/, '')), `0時をすぎたら「あしたは」と言わない: ${o.streak}`); await e.shot('m1-late');
+  // ② そのまま 1/1 のきょうの1問をクリア → 🔥+1
+  await p.$eval('#oSel', b => b.click()); await p.waitForTimeout(800);
+  ok(await e.vis('title') && /🔥\s*6/.test(await p.textContent('#daily')), `ホームの「きょうの1問」は🔥6日のまま: ${(await p.textContent('#daily')).replace(/\s+/g, ' ').trim()}`);
+  ok(await openDaily(e, '20270101') === '20270101', '1/1 のきょうの1問を始める'); await e.solve(); await e.pops();
+  o = await over(e); s = await e.save();
+  ok(s.streak.last === '20270101' && s.streak.n === 7 && s.streak.best === 7, `つぎの日の1問で🔥が+1（7日） ${JSON.stringify(s.streak)}`);
+  ok(/🔥7日連続.*あしたは🔥8日目/.test(o.streak) && /\+10/.test(o.coin), `ふだんの文のまま: ${o.streak}`);
+  ok(!e.errors.length, 'エラーなし ' + (e.errors[0] || '')); await e.ctx.close();
+  // ③ 0時を過ぎてから開いた前の日の分は、今までどおり過去の日あつかい（🔥は数えない・コイン+5・券なし）
+  e = await env({ save: base, day: '2027-01-01' }); p = e.page; await p.clock.setSystemTime(new Date('2027-01-01T00:01:00+09:00')); await e.go();
+  ok(await openDaily(e, '20261231') === '20261231', '1/1 0:01 に 12/31 の1問を開く'); await e.solve(); await e.pops();
+  o = await over(e); s = await e.save();
+  ok(s.streak.last === '20261230' && s.streak.n === 5 && s.daily['20261231'].late === 1 && /\+5/.test(o.coin) && !o.ticket, `0時を過ぎてから開いた分は過去の日あつかい ${JSON.stringify(s.streak)} ${o.coin}`);
+  ok(/12\/31の1問 クリア！/.test(o.streak) && /🔥をはじめよう/.test(o.streak), `過去の日の文: ${o.streak}`);
+  ok(!e.errors.length, 'エラーなし ' + (e.errors[0] || '')); await e.ctx.close();
+  // ④ 途中で閉じて 0時すぎに開きなおしても（つづきから）、始めた日を引きつぐ
+  e = await at2358(); p = e.page; ok(await openDaily(e, '20261231') === '20261231', '12/31 23:58 に始めて、1手だけ動かす');
+  const m = await p.evaluate(async () => { const E = await import('./js/engine.js'); const r = (PS.s && E.solveState(PS.s) || [])[0]; return r && [r.id, r.dir]; }); if (m) await step(p, ...m); await p.waitForTimeout(600);
+  await p.clock.runFor(180000); await e.go(); await p.waitForFunction(() => PS.cur?.daily === '20261231' && PS.s?.moves === 1, null, { timeout: 20000 }).catch(() => {}); await p.waitForTimeout(2500);
+  ok(await p.evaluate(() => PS.cur?.daily === '20261231' && PS.s?.moves === 1 && !document.getElementById('game').hidden), '0時すぎに開きなおすと、12/31 の1問の つづきから');
+  await e.solve(); await e.pops(); o = await over(e); s = await e.save();
+  ok(s.streak.last === '20261231' && s.streak.n === 6 && /\+10/.test(o.coin), `つづきからでも🔥がつながる ${JSON.stringify(s.streak)} ${o.coin}`);
+  ok(!e.errors.length, 'エラーなし ' + (e.errors[0] || '')); await e.ctx.close();
+  // お年玉（1/1〜1/3）が出る起動では「🔥n日の記録がとぎれちゃった…」を重ねない。次の起動で出る
+  e = await env({ save: { ...base, lastOpen: '20261228', streak: { last: '20261228', n: 5, best: 5 } }, day: '2027-01-01' }); p = e.page;
+  await e.ctx.addInitScript(() => { window.__soff = ''; new MutationObserver(() => { const o = document.querySelector('.soff'); if (o) window.__soff = o.textContent; }).observe(document, { childList: true, subtree: true }); }); // 知らせは4秒で消えるので、出た文を覚えておく
+  const boot = async () => { await e.go(); await p.waitForFunction(k => JSON.parse(localStorage.getItem(k) || '{}').otoshi === '2027', SAVE_KEY, { timeout: 10000 }).catch(() => {}); await p.waitForTimeout(600); return [await e.save(), await p.evaluate(() => window.__soff)]; };
+  let [s1, soff] = await boot(); ok(s1.otoshi === '2027' && s1.coins.free >= 80 && !soff && !s1.streak.told, `お年玉（+30）の起動では「とぎれちゃった」を出さない ${JSON.stringify(s1.streak)} ${soff}`);
+  [s1, soff] = await boot(); ok(/🔥5日の記録がとぎれちゃった/.test(soff) && s1.streak.told === '20261228', `次の起動で「🔥5日の記録がとぎれちゃった…」 ${soff}`);
+  ok(!e.errors.length, 'エラーなし ' + (e.errors[0] || '')); await e.ctx.close();
+});
 job('flow', async () => { // 封を見ないでやめた人・少しだけ遊んだ人・リンクから・まだ遊んでいない人
   let n = await env({ save: at(2), day: '2027-01-14' }); await n.go(); ok(await n.card(/おかえり/), '2面でやめた人にも、べつの日に手紙');
   await n.page.click('#ncYes'); await n.page.waitForTimeout(200); await n.page.click('#ncNo'); await n.page.waitForTimeout(200);
