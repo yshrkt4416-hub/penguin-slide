@@ -289,7 +289,9 @@ button.hintb.glow{animation:hbglow 1.4s ease-in-out infinite}
 .band.in{animation:bdrop .45s cubic-bezier(.3,1.6,.5,1)}
 @keyframes bdrop{from{transform:translateY(-24px) scale(.9);opacity:0}}
 .btop{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
-.bst{font:400 18px "Lilita One";color:var(--b);letter-spacing:1px}
+.bst{font:400 18px "Lilita One","M PLUS Rounded 1c",sans-serif;color:var(--b);letter-spacing:1px}
+/* R-2 帯の先頭に日本語が入るとき（おしょうがつ 1/5・おためし・れんしゅう・12/26の面）: Lilita One に日本語が無く細い別の書体になるので、和文の太字で。app.js showIntro が .ja を付ける */
+.bst.ja{font:800 15px/1.35 "M PLUS Rounded 1c",sans-serif;letter-spacing:0}
 .bname{font-weight:800;font-size:14px;color:#3a6aa3}
 .bbest{font-weight:800;font-size:12px;color:#3a6aa3;background:#eef7ff;border-radius:999px;padding:0 8px}
 .bopt{font-weight:800;font-size:13px;color:#0b2d5c;background:#fff3c4;border-radius:999px;padding:0 10px 1px}
@@ -483,6 +485,8 @@ body:has(#app[data-ch="4"]){background:#13235e}
 .goal em{font:400 22px "Lilita One";font-style:normal;color:#ffb000;margin-left:4px;text-shadow:0 2px 0 #d39a00}
 .gbar{position:absolute;left:64px;right:14px;bottom:6px;height:6px;border-radius:3px;background:#e6eef7;overflow:hidden}
 .gbar i{display:block;height:100%;border-radius:3px;background:#ffc61a}
+/* 下の行の文字と進みバーが重ならないように、バーのぶん下をあける（もらった後 .got はバーがないのでそのまま） */
+.goal:not(.got){padding:4px 12px 14px 8px}.goal:not(.got) .gbar{bottom:5px;height:5px}
 .goal.got{background:#e6fbf6;box-shadow:0 5px 0 #16a58d}
 .goal.got .gbar{display:none}
 .goal .gget{min-height:36px;padding:2px 14px;font-size:14px;background:#16a58d;box-shadow:0 4px 0 #0c7563}
@@ -520,6 +524,8 @@ button.daily[hidden]{display:none}
 .btop{flex-wrap:nowrap}
 .bname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .bbest,.bopt,.bst{flex:none}
+/* 「最速」の札を省いても面の名前が入りきらないとき（js の fitBest）は、379px 以下と同じように折り返す */
+.btop.wrap{flex-wrap:wrap}.btop.wrap .bname{white-space:normal;overflow:visible;text-overflow:clip}
 /* ==== デザイン係 v7（2026-12-18 18:20）: エンドレスのライフ制。v6 の後ろに追記 ==== */
 
 /* ---- ライフ表示（エンドレスの帯 .btop の右端） ----
@@ -563,6 +569,20 @@ button.daily[hidden]{display:none}
 .enew[hidden]{display:none}
 .ebest{font-weight:800;color:#3a6aa3;margin:0 0 14px!important}
 .lives[hidden],#quit[hidden]{display:none}
+/* どこまでもペンギンは下のボタンが4つ（もどす・さいしょから・おわる・ヒント）。同じ幅に分けると「さいしょから」の文字が切れるので、
+   文字の長さに合わせて分ける。ヒントは右上の残り回数の丸と字が重ならないよう、💡をしまって右の余白を広くとる
+   （幅330px以下はもともと💡だけ）。2026-12-26、320〜480px で検査: tests/hudfit.mjs */
+#game.endless .bottom{gap:8px}
+#game.endless .bottom button{flex:1 1 auto;padding-left:6px;padding-right:6px;font-size:15px}
+#game.endless .bottom button.hintb{padding-right:20px}
+@media (min-width:331px){#game.endless .bottom button.hintb .hi{display:none}}
+@media (max-width:374px){#game.endless .bottom{gap:6px}#game.endless .bottom button{font-size:13.5px;padding-left:5px;padding-right:5px}#game.endless .bottom button.hintb{padding-right:20px}}
+/* ふつうの面: 幅375〜399px（iPhone SE・mini など）は「さいしょから」が右のふちに寄るので、字を少し小さく・左右の余白をつめる */
+@media (min-width:375px) and (max-width:399px){.bottom button{font-size:15px;padding-left:6px;padding-right:6px}}
+/* ヒントの右上の丸と「ヒント」の字: ふつうは字を少し左へ（丸と「ト」が近い）。ヒント券の数の丸（🎟3）は幅が広く字の上にかぶるので、
+   券のときは💡をしまい、丸の左に字を置く。ボタンの余白ではなく字の右のすきまで寄せる（余白で寄せるとボタンの幅の分け方が変わり、となりの字が切れる）。
+   幅330px以下は💡だけなので今のまま */
+@media (min-width:331px){.bottom button.hintb .ht{margin-right:6px}.bottom button.hintb.ticket .ht{margin-right:26px}.bottom button.hintb.ticket .hi{display:none}}
 .homeask h2{font:800 22px "M PLUS Rounded 1c",sans-serif;color:#0b2d5c}
 /* ==== デザイン係 v6（2026-12-18 18:15）: v5 の後ろに追記 ==== */
 
@@ -756,7 +776,7 @@ button.xmasb.done small{background:#fff;color:#178a5e;box-shadow:0 2px 0 #0e5e3f
 #shop{overflow-y:auto}
 #shop .items{flex:none;overflow:visible;padding-top:14px}
 /* ゲットの帯: 長い名前でも切れないように */
-.getb p{min-width:0}.getb p b{white-space:normal;line-height:1.25;font-size:15px}
+.getb p{min-width:0}.getb p b{white-space:normal;line-height:1.25;font-size:15px;word-break:keep-all;overflow-wrap:break-word} /* R-3 折れるのは「を」の後（app.js の <wbr>）だけ。「…ゲッ／ト！」にしない */
 /* 第6章 こどもペンギン（試作）: 小さめ、触っても動かない */
 .pg.kid{z-index:2;scale:.62;translate:0 9%}
 .pg.kid .heart,.pg.kid .wear{display:none}
@@ -1154,6 +1174,7 @@ body:has(#app[data-ch="8"]){background:#2b1d74}
 .cinfo .cnote{grid-column:1;font-size:11.5px;color:#3a6aa3}
 .cinfo .cplay{grid-column:2;grid-row:1/3;min-height:44px;padding:6px 16px;background:#14b85a;box-shadow:0 5px 0 #0d7f3e}
 .cinfo .cplay.ghost{background:#fff;color:#0b2d5c;box-shadow:0 5px 0 #8cc9ec}
+.cinfo .cplay.wait{animation:blink .8s ease-in-out infinite} /* 盤面を作っている最中（下の .cnote に「面を よういしているよ…」） */
 @media (max-width:374px){.cweek{gap:3px}.cd b{width:24px;height:24px;font-size:11px}.cd.done b{font-size:10.5px}.cd .lv{width:18px}.cd small{font-size:10px}}
 /* お正月・クリスマスのボタンが出ている間は、高さ760px以下でバージョン表記を消して説明の下を少し詰める（デザイン係の見回り 01:35。帯はイベント中は出さない） */
 @media (max-height:760px){
@@ -1259,7 +1280,7 @@ button.emb i svg.cal{width:30px;height:30px}
    ・ギミックの絵: 2 ゆきやま=A.penguin('b') / 3 うみのきわ=海の絵がなければ A.penguin('g') / 4 ひびわれこおり=A.crack(1) / 5 さかなのうみ=A.fish()
      6 こどもペンギン=A.penguin('r')（小さく2匹でもよい）/ 7 ごちゃまぜ=A.crack(2) / 8 おやこでつるつる=A.crack(1) / 9 くるくるこおり=A.turn('>')
      （その章で初めて出るマスを1枚。無い章はペンギン1匹）
-   ・最終章: <div class="nextch soon"><span class="ncv"><span class="ncg">🛠</span></span><p><small>つぎの章</small><b>新しい章は準備中！</b></p></div> */
+   ・最終章: <div class="nextch soon"><span class="ncv"><span class="ncg">🛠</span></span><p><small>さいごの章 クリア！</small><b>つぎの章を おたのしみに！</b></p></div> */
 .nextch{display:flex;align-items:center;gap:10px;margin:2px 0 10px;padding:6px;border-radius:16px;background:#eef5fc;text-align:left}
 .nextch .ncv{flex:none;width:64px;height:64px;border-radius:12px;position:relative;overflow:hidden;
   background:linear-gradient(180deg,var(--a,#5fd3ff),var(--b,#b8f0ff) 62%,var(--c,#0a63c9) 62.5%)}
@@ -1317,6 +1338,7 @@ button.watch[hidden]{display:none}
 }
 /* エンジニア係: じっせきの条件が1字だけ次の行に落ちないように（テスト係 #46） */
 .bi small{display:block;text-wrap:balance;word-break:normal;overflow-wrap:normal}
+.bi small .nw{white-space:nowrap}  /* 「おしょうがつの／5面をクリア」: 行のあたまが「の」にならないように */
 
 /* ==== デザイン係 v29 P45「ことしのペンギン」: style.css の末尾に追記 ==== */
 /* 1) タイトルの入口（12/29〜1/3、?event=recap。.menu の一番上。お正月ボタンがあるときはその下）
@@ -1383,6 +1405,14 @@ button.recapb[hidden]{display:none}
 #title{justify-content:safe center;overflow-y:auto;overscroll-behavior:contain}
 @media (max-height:700px){#title .ver{display:none}#title .menu{margin-bottom:22px}}
 #title button b{text-wrap:balance}
+/* R-1 イベントの帯（.xmasb .nyb .evb）: 「ペンギンのお／しょうがつ」「クリ／ア！」と語の途中で折れないように。
+   題は 15px。折れるのは app.js drawEvents が入れる <wbr>（「ペンギンの」の後）だけ（n/5 のときは1行に入る。クリア後は丸が広いので2行）。
+   text-wrap を知らないブラウザでも同じになるよう white-space:normal と書く（上の balance は nowrap を打ち消すので、nowrap にはたよらない）。
+   進み具合の丸 .xp は1行。「クリア！」は和文の太字で（Lilita One に日本語が無く、細い別の書体になっていた）。 */
+#title button:is(.xmasb,.nyb,.evb){max-width:100%}
+#title button:is(.xmasb,.nyb,.evb) b{font-size:15px;white-space:normal;word-break:keep-all;overflow-wrap:normal}
+#title button:is(.xmasb,.nyb,.evb) .xp{flex:none;white-space:nowrap}
+#title button:is(.xmasb,.nyb,.evb).done .xp{font:800 13px "M PLUS Rounded 1c",sans-serif}
 @media (max-width:339px){#title .menu2 button b{font-size:13px;white-space:nowrap}}
 
 /* ==== デザイン係 v31 P48 ルールずかん: style.css の末尾に追記 ==== */
@@ -2001,5 +2031,17 @@ body.bigmark .pg .mkg,body.bigmark .cell .home .mkg{transform:scale(1.5)}
   #over button.watch{min-height:38px;margin-bottom:4px}#over .getb{margin:2px 0 4px;padding:3px 8px}#over .getb .gp{width:38px;height:38px}
   #over .card .row .sub button{min-height:38px}#over .card .row #oNext{min-height:46px}
 }
+/* 低い画面: カードは上のバーのすぐ下まで使う（盤は tuck で、帯は covered で消えている）。それでも入りきらないときは js の fitCard が かざりから順に省く（.fc1→.fc4） */
+@media (max-height:700px){#over .card{max-height:calc(100% - var(--ctop,52px) - 6px)}}
+#over .card.fc1 .res .rtime,#over .card.fc1 .vilt{display:none}
+#over .card.fc1 .nextch .ncv{width:40px;height:40px}#over .card.fc1 .nextch .ncg{left:6px;top:6px;width:28px;height:28px}
+#over .card.fc2 .vil{display:none}
+#over .card.fc3 .nextch{display:none}
+#over .card.fc4{padding-top:8px}#over .card.fc4 h2{font-size:19px}
+#over .card.fc4 .st{font-size:24px;margin:0 0 2px}#over .card.fc4 .st i:nth-child(2){font-size:28px;transform:translateY(-2px)}
+#over .card.fc4 :is(#opp,#o3){margin-bottom:2px;font-size:13px}#over .card.fc4 .getb{margin:2px 0 4px;padding:3px 8px}#over .card.fc4 .getb .gp{width:38px;height:38px}
+/* それでも入りきらないとき: ボタンの段の上を白くぼかして、文字がぷつっと切れて見えないように（下にスクロールできる合図） */
+#over .card.more .row{margin-top:12px}
+#over .card.more .row::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:14px;background:linear-gradient(rgba(255,255,255,0),#fff);pointer-events:none}
 @media (prefers-reduced-motion:reduce){#over .card,.rays,.vil i.now{animation:none}#board{transition:none}}
 @media (max-width:340px){#over .getb small{font-size:11px;letter-spacing:-.03em;white-space:nowrap}}

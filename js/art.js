@@ -315,8 +315,8 @@ export const wearName = (id, names) => { const [b, p] = id.split('@'); return (p
 export const WEEKLY = [
   ['muffler@enji', 'hat@lime'],     // 1: えんじのマフラー / わかくさのニットぼう
   ['glasses@brown', 'ribbon@mint'], // 2: ちゃいろのめがね / ミントのリボン
-  ['santa@green', 'cape@enji'],     // 3: ふかみどりのサンタぼうし / えんじのマント
-  ['crown@silver', 'phones@mint'],  // 4: ぎんのおうかん / ミントのヘッドホン
+  ['crown@silver', 'phones@mint'],  // 3: ぎんのおうかん / ミントのヘッドホン（12/28 の週。お正月の週にサンタぼうしが並ばないよう 4 と入れかえた）
+  ['santa@green', 'cape@enji'],     // 4: ふかみどりのサンタぼうし / えんじのマント
   ['muffler@purple', 'hat@navy'],   // 5
   ['glasses@wine', 'ribbon@enji'],  // 6
   ['santa@navy', 'cape@green'],     // 7

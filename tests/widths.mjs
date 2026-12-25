@@ -77,15 +77,46 @@ async function check(page, root, label, key) {
   console.log(`${issues.length ? 'NG' : 'OK'}  ${key}${k && issues.length === 0 ? '（既知あり）' : ''}${issues.length ? '\n    ' + issues.join('\n    ') : ''}`);
   if (issues.length) fails.push(key);
 }
-async function pageAt(w, h, when, save) {
+async function pageAt(w, h, when, save, q = '') {
   const r = await open({ viewport: { width: w, height: h }, screen: { width: w, height: h }, deviceScaleFactor: 1 });
   await r.page.addInitScript(t => { const off = t - Date.now(); const O = Date; class F extends O { constructor(...a) { if (a.length) super(...a); else super(O.now() + off); } static now() { return O.now() + off; } } window.Date = F; }, new Date(when).getTime());
   if (save) await r.page.addInitScript(([k, v]) => { if (!sessionStorage.seeded) { localStorage.setItem(k, v); sessionStorage.seeded = 1; } }, [SAVE_KEY, JSON.stringify(save)]);
-  await r.page.goto(srv.url, { waitUntil: 'networkidle' }); await r.page.waitForTimeout(1500);
+  await r.page.goto(srv.url + q, { waitUntil: 'networkidle' }); await r.page.waitForTimeout(1500);
   await r.page.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove()));
   errorsSeen = r.errors; return r;
 }
 const home = async page => { await page.goto(srv.url, { waitUntil: 'networkidle' }); await page.waitForTimeout(1200); await page.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove())); };
+// イベントの帯（R-1）: 題（b）は n/5 のとき1行、クリア後に折れるなら「ペンギンの」の後だけ。丸（.xp）は1行で、赤い札（small）とも題とも重ならない。ホームは縦にスクロールしない
+const EVKEYS = ['xmas', 'newyear', 'setsubun', 'valentine', 'hina', 'white'];
+const evBand = (page, key, n) => page.evaluate(([key, n]) => {
+  const b = document.getElementById(key), t = b.querySelector('b'), xp = b.querySelector('.xp'), sm = b.querySelector('small'), xf = b.querySelector('.xf'), out = [];
+  const R = e => e.getBoundingClientRect(), rg = document.createRange();
+  const lines = el => { const o = []; let last = null; const wk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); for (let nd = wk.nextNode(); nd; nd = wk.nextNode()) for (let i = 0; i < nd.length; i++) { rg.setStart(nd, i); rg.setEnd(nd, i + 1); const top = Math.round(rg.getBoundingClientRect().top); if (last === null || Math.abs(top - last) > 3) { o.push(''); last = top; } o[o.length - 1] += nd.data[i]; } return o; };
+  const box = el => { rg.selectNodeContents(el); const rs = [...rg.getClientRects()].filter(r => r.width > 0); return { left: Math.min(...rs.map(r => r.left)), right: Math.max(...rs.map(r => r.right)), top: Math.min(...rs.map(r => r.top)), bottom: Math.max(...rs.map(r => r.bottom)) }; };
+  const hit = (p, q) => Math.min(p.right, q.right) - Math.max(p.left, q.left) > 0.5 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 0.5;
+  const tl = lines(t), xl = lines(xp), tb = box(t), br = R(b), tt = document.getElementById('title');
+  if (xl.join('') !== (n >= 5 ? 'クリア！' : `${n}/5`)) out.push(`丸が「${xl.join('')}」（${n}/5 のはず）`);
+  if (n < 5 ? tl.length !== 1 : !(tl.length === 1 || (tl.length === 2 && tl[0] === 'ペンギンの'))) out.push(`題が「${tl.join('／')}」と折れる`);
+  if (xl.length !== 1) out.push(`丸が「${xl.join('／')}」と折れる`);
+  if (hit(R(xp), R(sm))) out.push('丸と札（small）が重なる');
+  if (hit(tb, R(xp))) out.push('題と丸が重なる');
+  if (hit(tb, R(sm))) out.push('題と札（small）が重なる');
+  if (xf && R(xf).width && hit(tb, R(xf))) out.push('題と絵が重なる');
+  if (tb.left < br.left + 2 || tb.right > br.right - 2 || tb.top < br.top || tb.bottom > br.bottom || R(xp).right > br.right - 2) out.push('題か丸が帯からはみ出す');
+  if (br.left < 0 || br.right > innerWidth) out.push('帯が画面からはみ出す');
+  if (tt.scrollHeight > tt.clientHeight) out.push(`ホームが縦にスクロールする (${tt.scrollHeight}>${tt.clientHeight})`);
+  return out;
+}, [key, n]);
+// ごほうびの札（R-3）: 「○○をゲット！」が折れるなら「を」の後だけ。「つける」と重ならない
+const getbLines = page => page.evaluate(() => {
+  const g = document.getElementById('getb'); if (g.hidden) return ['#getb が出ていない'];
+  const b = g.querySelector('b'), rg = document.createRange(), o = []; let last = null;
+  const wk = document.createTreeWalker(b, NodeFilter.SHOW_TEXT); for (let nd = wk.nextNode(); nd; nd = wk.nextNode()) for (let i = 0; i < nd.length; i++) { rg.setStart(nd, i); rg.setEnd(nd, i + 1); const top = Math.round(rg.getBoundingClientRect().top); if (last === null || Math.abs(top - last) > 3) { o.push(''); last = top; } o[o.length - 1] += nd.data[i]; }
+  rg.selectNodeContents(b); const right = Math.max(...[...rg.getClientRects()].map(r => r.right)), out = [];
+  if (!(o.length === 1 || (o.length === 2 && o[0].endsWith('を') && o[1] === 'ゲット！'))) out.push(`#getb が「${o.join('／')}」と折れる`);
+  if (right > g.querySelector('.gget').getBoundingClientRect().left - 1) out.push(`#getb「${o.join('')}」が「つける」にかかる`);
+  return out;
+});
 
 try {
   for (const [w, h] of SIZES) {
@@ -102,6 +133,15 @@ try {
       if (dn === 'newyear' && await page.$eval('#recap', e => !e.hidden).catch(() => false)) { await page.$eval('#recap', e => e.click()); await page.waitForTimeout(500); await check(page, 'recapSheet', 'recap', `${sz}/recap@${dn}`); }
       if (dn === 'plain') {
         await page.$eval('#pick', e => e.click()); await page.waitForTimeout(600); await check(page, 'select', 'select', `${sz}/select`);
+        // えらぶ画面の「マフラーまで あと★n」カード（★20 まだの人）: 文字の矩形と進みバー .gbar が重ならない
+        { const g = await pageAt(w, h, when, { tut: 1, dailyOpen: 1, nohintMig: 1, first: '20261201', stars: { [ids[0]]: 3, [ids[1]]: 2, [ids[2]]: 3 } });
+          await g.page.$eval('#pick', e => e.click()); await g.page.waitForTimeout(600); await g.page.evaluate(() => document.fonts.ready);
+          const hit = await g.page.evaluate(() => { const goal = document.querySelector('#wearbar .goal:not(.got)'), bar = goal?.querySelector('.gbar'); if (!goal || !bar || !bar.getBoundingClientRect().height) return ['「あと★n」のカードが出ていない'];
+            const b = bar.getBoundingClientRect(), out = [], rg = document.createRange(), wk = document.createTreeWalker(goal.querySelector('p'), NodeFilter.SHOW_TEXT);
+            for (let n = wk.nextNode(); n; n = wk.nextNode()) { if (!n.textContent.trim()) continue; rg.selectNodeContents(n); for (const q of rg.getClientRects()) if (Math.min(q.bottom, b.bottom) - Math.max(q.top, b.top) > 0.5 && Math.min(q.right, b.right) - Math.max(q.left, b.left) > 0.5) out.push(`「${n.textContent.trim().slice(0, 12)}」(${Math.round(q.top)}〜${Math.round(q.bottom)}px) と .gbar (${Math.round(b.top)}〜${Math.round(b.bottom)}px) が重なる`); }
+            return out; });
+          console.log(`${hit.length ? 'NG' : 'OK'}  ${sz}/select-goal${hit.length ? '\n    ' + hit.join('\n    ') : ''}`); if (hit.length) fails.push(`${sz}/select-goal`);
+          await g.ctx.close(); }
         for (const [btn, root] of [['#bdgBtn', 'badges'], ['#aboutBtn', 'about'], ['#daily', 'calSheet'], ['#tSet', 'setSheet'], ['#endless', 'eMode']]) {
           await home(page);
           const ok = await page.$eval(btn, e => { if (e.hidden) return false; e.click(); return true; }).catch(() => false);
@@ -138,6 +178,29 @@ try {
       await page.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove()));
       await check(page, 'over', 'clear', `${sz}/clear-wear-ticket-star2`);
       if (errors.length) fails.push(`${sz}@heavy エラー ${errors[0]}`); await ctx.close(); }
+    // イベントの帯（R-1）: 全部のキー × 0/5・3/5・クリア後。お正月とクリスマス（ごほうびの名前がいちばん長い）は、つづけて5面目をクリアして #getb（R-3）も見る
+    for (const key of EVKEYS) {
+      const { page, ctx, errors } = await pageAt(w, h, DATES.plain, VET, '?event=' + key);
+      const evIds = await page.evaluate(async key => (await (await fetch(`stages/${key}.json`)).json()).stages.map(s => s.id), key);
+      const issues = [];
+      for (const n of [0, 3, 5]) {
+        if (n) { await page.evaluate(([key, evIds, n]) => { PS.save[key] = Object.fromEntries(evIds.slice(0, n).map(i => [i, 3])); document.getElementById('pick').click(); }, [key, evIds, n]); await page.waitForTimeout(400); await page.$eval('#selBack', e => e.click()); await page.waitForTimeout(900); }
+        await page.evaluate(() => document.fonts.ready); await page.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove()));
+        issues.push(...(await evBand(page, key, n)).map(i => `${n}/5: ${i}`));
+        if (n === 5) await page.screenshot({ path: new URL(`${sz}_band-${key}-done.png`, OUT).pathname });
+      }
+      if (key === 'newyear' || key === 'xmas') {
+        await page.evaluate(([key, evIds]) => { PS.save[key] = Object.fromEntries(evIds.slice(0, 4).map(i => [i, 3])); document.getElementById(key).click(); }, [key, evIds]); await page.waitForTimeout(2900);
+        const path = await page.evaluate(async () => (await import('./js/engine.js')).solveState(PS.s).map(m => [m.id, m.dir]));
+        for (const [p, d] of path) { await step(page, p, d); await settle(page); }
+        await page.waitForFunction(() => !document.getElementById('over').hidden, null, { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(2600);
+        issues.push(...await getbLines(page));
+        await page.screenshot({ path: new URL(`${sz}_getb-${key}.png`, OUT).pathname });
+      }
+      console.log(`${issues.length ? 'NG' : 'OK'}  ${sz}/band-${key}${issues.length ? '\n    ' + issues.join('\n    ') : ''}`);
+      if (issues.length) fails.push(`${sz}/band-${key}`);
+      if (errors.length) fails.push(`${sz}@band-${key} エラー ${errors[0]}`); await ctx.close();
+    }
   }
 } catch (e) { fails.push('例外: ' + e.message.split('\n')[0]); console.error(e); }
 

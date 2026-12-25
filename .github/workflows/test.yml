@@ -31,6 +31,9 @@ jobs:
         run: node tests/bfs.mjs
       - name: 矢印の氷のループ検査（P43、矢印のある面だけ）
         run: node tests/data/loopcheck.mjs --repo .
+      - name: 面づくり（きょうの1問は配った盤面のまま・どこまでもペンギンは1面1.5秒以内）
+        if: always()
+        run: node tests/gentime.mjs
       - name: さかなコインの収支の基準（一度きり÷常設 35〜50%、毎日÷週替わり 30〜50%）
         if: always()
         run: node tests/economy.mjs
@@ -200,6 +203,9 @@ jobs:
       - name: 上バーの「手数 / 最短」などが320〜480pxで重ならない
         if: matrix.shard == 1
         run: node tests/hudfit.mjs
+      - name: クリア画面のカードで文字が切れない（章の最後の面・低い画面）
+        if: matrix.shard == 1
+        run: node tests/clearfit.mjs
 
   tutorial:
     name: チュートリアル（はじめての人として1〜10面）
