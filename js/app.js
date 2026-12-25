@@ -491,6 +491,7 @@ let ghClock = false;
 $('gHome').onclick = () => {
   if (busy || justWon()) return;
   if (demo) return show('title'); // 最短の手順の再生中はそのまま
+  if (!s.moves && !hintCount && !CUR?.endless && !CUR?.moved && !CUR?.sneak && !CUR?.ev && !CUR?.from) return show('title'); // まだ1手も動かしていない（ヒントも使っていない）ふつうの面は、なくすものがないので聞かない。どこまでも・岩がうごいた面・ちょい見せ・イベント面・ともだちの問題は今までどおり聞く
   ghClock = clock.on; pauseClock();
   $('ghSub').textContent = CUR?.endless ? 'ここまでの記録で おわりになるよ' : CUR?.daily ? 'あとで また ちょうせんできるよ' : 'いまの面は、さいしょからになるよ';
   $('goHomeAsk').hidden = false;
@@ -1459,7 +1460,7 @@ function setJa(el, text) { // text の中の | はそこで折ってよい印（
   for (const { segment, isWordLike } of SEG.segment(text)) {
     // 助詞・記号などは前の語にくっつける
     if (cur && /[！。、？]$/.test(cur) && !/^[！。、？）」]/.test(segment)) { parts.push(cur); cur = ''; }
-    if (cur && (isWordLike && /^[\p{Script=Han}\p{Script=Katakana}A-Za-z0-9🌊🧊❄🕳🏁🔥]/u.test(segment) || /^[「（]/.test(segment)) && !/[「（]$/.test(cur)) { parts.push(cur); cur = ''; }
+    if (cur && (isWordLike && /^[\p{Script=Han}\p{Script=Katakana}A-Za-z0-9🌊🧊❄🕳🏁🔥]/u.test(segment) || /^[「（]/.test(segment)) && !/[「（]$/.test(cur) && !(/[0-9]$/.test(cur) && /^\p{Script=Han}/u.test(segment))) { parts.push(cur); cur = ''; } // 数字のすぐ後ろの漢字（1問・3回・10面）では折らない
     cur += segment;
   }
   if (cur) parts.push(cur);
@@ -1936,7 +1937,7 @@ async function end() {
   $('oRetry').textContent = d3 ? '順番を変えて もう一度' : 'もう一度';
   const missed = d3 && L >= 0 && !custom ? noteMiss(st, d3) : 0; // この面で最短を逃した回数
   if (n === 3 && save.near?.id === st.id) { delete save.near; persist(); }
-  $('oWatch').hidden = missed < 2; // P46 最短の手順（ヒント券）は、わかれ道のヒントと同じく2回目から
+  $('oWatch').hidden = missed < 2 || (!(save.tickets > 0) && !starsOf(STAGES[6])); // P46 最短の手順（ヒント券）は、わかれ道のヒントと同じく2回目から。はじめての人（券0で7面がまだ）には出さない＝押しても「ヒント券がないよ」で行き止まりになる
   $('oRetry').classList.toggle('push', !!d3);
   $('oShare').hidden = !(found && !st.moved && Line.canShare()) && !daily && !st.from; // 本編の挑戦状は、最短を見つけたうれしい瞬間だけ。デイリーと友だちの問題は LINE の外でも（共有シート／コピー）
   $('oShare').textContent = daily ? '結果をシェア（ネタバレなし）' : st.from ? 'クリアしたよ！と返信' : 'ともだちに挑戦状をおくる';
@@ -2454,14 +2455,14 @@ $('setTut').onclick = () => { save.tut2 = save.tut2?.gift ? { gift: 1 } : {}; pe
 // 進み具合は save.tut2 = { ステップ名: 1 }。「とばす」で { all: 1 }（せっていの「もういちど見る」で消える）。
 // 前から遊んでいる人（本編10面以上クリア）には出さない。1面の指ガイド（save.tut）は今のまま。
 // 指す場所が見つからないときは、そのステップは出さずに済みにする（止まらない）。
-function coach({ at, text, sub = '', step = '', tap = false, doText = '' }) {
+function coach({ at, text, sub = '', step = '', tap = false, doText = '', okToo = false }) { // okToo: 押してもらう吹き出しにも OK を出す（押さずに閉じられる）
   return new Promise(done => {
     const els = (Array.isArray(at) ? at : [at]).filter(Boolean).slice(0, 2);
     const rs = els.map(e => { const r = e.getBoundingClientRect(), p = 8; return { x: r.left - p, y: r.top - p, w: r.width + p * 2, h: r.height + p * 2 }; });
     const W = innerWidth, H = innerHeight, o = document.createElement('div'); o.className = 'coach';
     o.innerHTML = `<svg class="cm-dim" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><mask id="cmMask"><rect width="${W}" height="${H}" fill="#fff"/>${rs.map(r => `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="18" fill="#000"/>`).join('')}</mask></defs><rect class="fill" width="${W}" height="${H}" mask="url(#cmMask)"/></svg>`
       + rs.map(r => `<i class="cm-ring" style="left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px"></i>`).join('')
-      + `<div class="cm-box">${step ? `<span class="cm-step">${step}</span>` : ''}<p class="cm-t"></p>${tap ? `<p class="cm-do">${doText || 'おしてみよう'}</p>` : '<button type="button" class="cm-ok">OK</button>'}<button type="button" class="cm-skip">チュートリアルをとばす</button></div>`;
+      + `<div class="cm-box">${step ? `<span class="cm-step">${step}</span>` : ''}<p class="cm-t"></p>${tap ? `<p class="cm-do">${doText || 'おしてみよう'}</p>${okToo ? '<button type="button" class="cm-ok">OK</button>' : ''}` : '<button type="button" class="cm-ok">OK</button>'}<button type="button" class="cm-skip">チュートリアルをとばす</button></div>`;
     const t = o.querySelector('.cm-t'); setJa(t, text); if (sub) t.insertAdjacentHTML('beforeend', `<small>${esc(sub)}</small>`);
     document.body.appendChild(o);
     // 吹き出しの位置: 1つ目の場所が上半分なら下へ、下半分なら上へ。しっぽは場所の真ん中に向ける
@@ -2500,12 +2501,12 @@ async function tutTitle() {
   await wait(700); if ($('title').hidden || tutBusy || !$('homeGift').hidden || !$('homeAsk').hidden || !$('noteCard').hidden) return;
   const done = i => !!STAGES[i] && starsOf(STAGES[i]) > 0;
   if (done(4) && tutOn('t5')) (save.note ||= {}).day = 1; // ここで知らせるので、クリア画面の案内（P81）は出さない
-  if (done(4) && tutOn('t5')) return tut('t5', { at: $('daily'), text: 'きょうの1問がひらいたよ！ 毎日1問、🔥つづけると記録がのびるよ', sub: 'ヒントは1日3回（やり直しでは戻らない）' }, 'title');
-  if (done(7) && tutOn('t8')) return tut('t8', { at: $('ward'), text: '🐟コインが30たまると、きせかえと交換できるよ', sub: 'ヒント券とも交換できる', tap: true, doText: 'きせかえをおしてみよう' }, 'title');
-  if (done(8) && tutOn('t9')) return tut('t9', { at: [$('tSet'), $('bdgBtn')], text: '🏅コレクション・⚙️せっていはここだよ。📖ずかんはせっていからも開けるよ' }, 'title');
+  if (done(4) && tutOn('t5')) return tut('t5', { at: $('daily'), text: 'きょうの1問が|ひらいたよ！|毎日1問、|🔥つづけると|記録が|のびるよ', sub: 'ヒントは1日3回（やり直しでは戻らない）' }, 'title');
+  if (done(7) && tutOn('t8')) return tut('t8', { at: $('ward'), text: '🐟コインが30たまると、きせかえと交換できるよ', sub: 'ヒント券とも交換できる', tap: true, doText: 'きせかえをおしてみよう', okToo: true }, 'title');
+  if (done(8) && tutOn('t9')) return tut('t9', { at: [$('tSet'), $('bdgBtn')], text: '🏅コレクション・|⚙️せっていは|ここだよ。|📖ずかんは|せっていからも|開けるよ' }, 'title');
   if (done(9) && tutOn('t10')) return shown($('tgoal')) // ★の目標がまだあれば目標を、もうもらっていれば「ステージをえらぶ」を指す
-    ? tut('t10', { at: $('tgoal'), text: '第1章クリア！ ★をあつめるとマフラーがもらえるよ' }, 'title')
-    : tut('t10', { at: $('pick'), text: '第1章クリア！ 前の面にもどって★3をねらえるよ' }, 'title');
+    ? tut('t10', { at: $('tgoal'), text: '第1章クリア！|★を|あつめると|マフラーが|もらえるよ' }, 'title')
+    : tut('t10', { at: $('pick'), text: STAGES.slice(0, 10).every(st => starsOf(st) > 2) ? '第1章クリア！|ここから|すきな面を|えらべるよ' : '第1章クリア！|前の面に|もどって|★3を|ねらえるよ' }, 'title'); // 第1章がぜんぶ★3の人に「★3をねらえるよ」とは言わない
 }
 
 // ==== デザイン係 v44 P77 章のカードと章のとびら: js/app.js に追記 ====
