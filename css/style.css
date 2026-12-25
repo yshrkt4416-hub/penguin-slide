@@ -569,6 +569,20 @@ button.daily[hidden]{display:none}
 .enew[hidden]{display:none}
 .ebest{font-weight:800;color:#3a6aa3;margin:0 0 14px!important}
 .lives[hidden],#quit[hidden]{display:none}
+/* どこまでもペンギンは下のボタンが4つ（もどす・さいしょから・おわる・ヒント）。同じ幅に分けると「さいしょから」の文字が切れるので、
+   文字の長さに合わせて分ける。ヒントは右上の残り回数の丸と字が重ならないよう、💡をしまって右の余白を広くとる
+   （幅330px以下はもともと💡だけ）。2026-12-26、320〜480px で検査: tests/hudfit.mjs */
+#game.endless .bottom{gap:8px}
+#game.endless .bottom button{flex:1 1 auto;padding-left:6px;padding-right:6px;font-size:15px}
+#game.endless .bottom button.hintb{padding-right:20px}
+@media (min-width:331px){#game.endless .bottom button.hintb .hi{display:none}}
+@media (max-width:374px){#game.endless .bottom{gap:6px}#game.endless .bottom button{font-size:13.5px;padding-left:5px;padding-right:5px}#game.endless .bottom button.hintb{padding-right:20px}}
+/* ふつうの面: 幅375〜399px（iPhone SE・mini など）は「さいしょから」が右のふちに寄るので、字を少し小さく・左右の余白をつめる */
+@media (min-width:375px) and (max-width:399px){.bottom button{font-size:15px;padding-left:6px;padding-right:6px}}
+/* ヒントの右上の丸と「ヒント」の字: ふつうは字を少し左へ（丸と「ト」が近い）。ヒント券の数の丸（🎟3）は幅が広く字の上にかぶるので、
+   券のときは💡をしまい、丸の左に字を置く。ボタンの余白ではなく字の右のすきまで寄せる（余白で寄せるとボタンの幅の分け方が変わり、となりの字が切れる）。
+   幅330px以下は💡だけなので今のまま */
+@media (min-width:331px){.bottom button.hintb .ht{margin-right:6px}.bottom button.hintb.ticket .ht{margin-right:26px}.bottom button.hintb.ticket .hi{display:none}}
 .homeask h2{font:800 22px "M PLUS Rounded 1c",sans-serif;color:#0b2d5c}
 /* ==== デザイン係 v6（2026-12-18 18:15）: v5 の後ろに追記 ==== */
 
