@@ -292,7 +292,7 @@ $('recap').onclick = () => {
   $('rcHero').innerHTML = ['b', 'r', 'y', 'g'].map(c => `<div>${c === 'r' && A.WEAR.now ? penguinWith('r', A.WEAR.now) : A.penguin(c)}</div>`).join('');
   const tile = (icon, v, label) => `<div class="rs${v ? '' : ' zero'}"><i>${icon}</i><b>${v}</b><small>${label}</small></div>`;
   const h = d.hard;
-  $('rcGrid').innerHTML = tile('🏁', d.clear, 'クリアした面') + tile('⭐', d.stars, 'あつめた★') + tile('🔥', d.streak, 'さいこう連続') + tile('🐟', d.fish, 'とった魚') +
+  $('rcGrid').innerHTML = tile('🏁', d.clear, 'クリアした面') + tile('⭐', d.stars, 'あつめた★') + tile('🔥', d.streak, 'さいこう連続') + tile('🐟', d.fish, 'とったさかな') +
     `<div class="rs wide"><i>🧗</i><p>${h ? `<small>いちばん手こずった面</small><b></b><em>${h.mv ? `${h.mv}手（最短 ${h.opt}手）` : `${'★'.repeat(h.stars)}（最短 ${h.opt}手）`}</em>` : '<small>いちばん手こずった面</small><b class="none">まだないよ。まずは1面から！</b>'}</p></div>`;
   if (h) $('rcGrid').querySelector('.wide b').textContent = `STAGE ${h.n}${h.name ? ' ' + h.name : ''}`;
   $('recapSheet').hidden = false;
@@ -302,10 +302,10 @@ $('rcShare').onclick = async () => {
   const d = recapData();
   Mx.track('share', { kind: 'recap' });
   // 0 の項目（🔥0日・魚0ひき など）は文にもカードにも入れない。副題は年が明けてから送っても合うように年の数字で言う
-  const text = `🐧 ${RECAP.year} ことしのペンギン\n${[[d.clear, `クリアした面 ${d.clear}`], [d.stars, `あつめた★ ${d.stars}`], [d.streak, `さいこう連続 🔥${d.streak}日`], [d.fish, `とった魚 ${d.fish}ひき`]].filter(x => x[0]).map(x => x[1]).join('・')}`.trim();
+  const text = `🐧 ${RECAP.year} ことしのペンギン\n${[[d.clear, `クリアした面 ${d.clear}`], [d.stars, `あつめた★ ${d.stars}`], [d.streak, `さいこう連続 🔥${d.streak}日`], [d.fish, `とったさかな ${d.fish}ひき`]].filter(x => x[0]).map(x => x[1]).join('・')}`.trim();
   const r = await Line.shareAnywhere(text, '', {
     image: 'recap', title: `${RECAP.year} ことしのペンギン`, sub: `${RECAP.year}年も たくさん おうちに帰ったよ！`,
-    rows: [...(d.clear ? [['クリアした面', `${d.clear}面`]] : []), ...(d.stars ? [['あつめた★', `${d.stars}`]] : []), ...(d.streak ? [['さいこう連続', `🔥${d.streak}日`]] : []), ...(d.fish ? [['とった魚', `${d.fish}ひき`]] : []), ...(d.hard ? [['手こずった面', `STAGE ${d.hard.n}`]] : [])],
+    rows: [...(d.clear ? [['クリアした面', `${d.clear}面`]] : []), ...(d.stars ? [['あつめた★', `${d.stars}`]] : []), ...(d.streak ? [['さいこう連続', `🔥${d.streak}日`]] : []), ...(d.fish ? [['とったさかな', `${d.fish}ひき`]] : []), ...(d.hard ? [['手こずった面', `STAGE ${d.hard.n}`]] : [])],
   });
   if (r === 'copied') { $('rcShare').textContent = 'コピーしたよ！'; setTimeout(() => { $('rcShare').textContent = 'LINEでシェア'; }, 1500); }
 };
@@ -535,7 +535,7 @@ function endlessOver() {
   $('oNext').textContent = go1 ? '1面からあそぶ' : 'もう一度'; $('oNext').classList.toggle('long', go1);
   $('oRetry').hidden = false; $('oRetry').textContent = 'もどる';
   $('oSel').hidden = true;
-  $('oShare').hidden = false; $('oShare').textContent = Line.canShare() ? 'LINEで自慢する' : '結果をシェア';
+  $('oShare').hidden = false; $('oShare').textContent = Line.canShare() ? 'LINEでじまんする' : '結果をシェア';
   const text = course ? `🐧きょうのコース ${D.label(course)} ${got}面までいった！ おなじコースで勝負しよう` : `🐧どこまでもペンギン ${got}面までいった！${best && got ? ' さいこう記録！' : ''} 🏆さいこう${save.endless.best}面`;
   $('oShare').onclick = async () => {
     Mx.track('share', { kind: 'endless' });
@@ -597,7 +597,7 @@ const WEARS = [
   { id: 'hachimaki', name: 'きんのはちまき', price: 150, after: 30 },
   { id: 'kaban', name: 'ゆうびんかばん', need: () => !!save.own.kaban, how: 'べつの日にあそびにくると、てがみといっしょにとどくよ' }, // P82 遊べばもらえる（買えない・期限なし）
   { id: 'yane', name: 'おうちぼうし', need: () => !!save.own.yane, how: 'ホーム画面のアイコンからひらくともらえるよ', hs: true }, // P80 遊べばもらえる（買えない）
-  { id: 'antlers', name: 'トナカイのつの', need: () => !!save.own.antlers, how: 'クリスマスの5面で', ev: 'xmas' }, // 限定（買えない）
+  { id: 'antlers', name: 'トナカイのつの', need: () => !!save.own.antlers, how: 'クリスマスの5面を12/25までにクリアするともらえるよ', ev: 'xmas' }, // 限定（買えない）
   { id: 'mochi', name: 'おもちぼうし', need: () => !!save.own.mochi, how: 'おしょうがつの5面を1/7までにクリアするともらえるよ', ev: 'newyear' }, // P35 限定（買えない）
   { id: 'oni', name: 'おにのつの', need: () => !!save.own.oni, how: 'せつぶんの5面を2/3までにクリアするともらえるよ', ev: 'setsubun' }, // P51 遊べばもらえる（買えない）
   { id: 'choco', name: 'チョコリボン', need: () => !!save.own.choco, how: 'バレンタインの5面を2/14までにクリアするともらえるよ', ev: 'valentine' }, // P51
@@ -659,8 +659,7 @@ const NEWS = [
   { id: 'n2', date: '20261220', to: '20261225', ev: 'xmas', text: 'ペンギンのクリスマスがはじまったよ！ とくべつな5面は12/25まで', band: 'クリスマスのとくべつ面！', go: 'xmas' },
   // 章が増えた知らせは30日で消す（to を付ける）
   { id: 'n3r', date: '20261231', to: '20270103', text: '「2026 ことしのペンギン」で1年をふりかえろう！ シェアもできるよ', band: 'ことしのペンギンを見よう', go: 'recap' },
-  { id: 'n8', date: '20261220', to: '20270120', text: '第30章「みんなのおうち」まで、ぜんぶで300面になったよ！4章ごとにお店に新しい着せかえとおうちも出るよ', band: '第30章まで300面に！', go: 'select' },
-  { id: 'n7', date: '20261219', to: '20270117', text: '第10章「ワープのあな」まで、ぜんぶで100面になったよ！', band: '第10章まで100面に！', go: 'select' },
+  { id: 'n8', date: '20261220', to: '20270120', text: '第30章「みんなのおうち」まで、ぜんぶで300面になったよ！ 4章ごとに、きせかえに新しい品とおうちも出るよ', band: '第30章まで300面に！', go: 'select' },
 ];
 const newsOpen = () => DEV || mainClear() >= 5; // P64 5面クリアから（きょうの1問と同時）
 // 週替わりのおしらせは毎週月曜に自動で作る（その週の7日間だけ。12/21 からの週ごと）
@@ -728,7 +727,7 @@ const BADGES = [
   { id: 'first', name: 'はじめてのおかえり', how: '1面をクリア', icon: '🏠', tier: 'bronze', coin: 10, ok: () => mainClear() >= 1 },
   { id: 'nohint10', name: 'じぶんの力で', how: 'ヒントなしで10面クリア', icon: '💡', tier: 'bronze', coin: 20, ok: () => noHintCount() >= 10 },
   { id: 'star30', name: '★あつめ名人', how: '★3を30面', icon: '⭐', tier: 'silver', coin: 50, ok: () => STAGES.filter(st => starsOf(st) === 3).length >= 30 },
-  { id: 'ch1', name: 'こおりのはら制覇', how: '第1章をぜんぶクリア', icon: '🧊', tier: 'bronze', coin: 20, ok: () => chapDone(1) },
+  { id: 'ch1', name: 'こおりのはらマスター', how: '第1章をぜんぶクリア', icon: '🧊', tier: 'bronze', coin: 20, ok: () => chapDone(1) },
   { id: 'clear30', name: 'ぜんぶおうちへ', how: '30面クリア', icon: '🐧', tier: 'silver', coin: 30, ok: () => mainClear() >= 30 },
   { id: 'ch4', name: 'ひびにまけない', how: '第4章をぜんぶクリア', icon: '💥', tier: 'silver', coin: 30, ok: () => chapDone(4) },
   { id: 'fish5', name: 'さかなハンター', how: 'さかなコンプリートを5面', icon: '🐟', tier: 'silver', coin: 30, ok: () => Object.keys(save.fcomp).length >= 5 },
@@ -827,7 +826,7 @@ function edJudge(map) {
   if (pens.some(c => !homes.includes(c))) return { ng: 'まだあそべないよ', why: 'おうちがないペンギンがいるよ' };
   if (homes.some(c => !pens.includes(c))) return { ng: 'まだあそべないよ', why: 'ペンギンがいないおうちがあるよ' };
   const path = E.solveState(E.load({ map }), 300000);
-  if (!path) return { ng: '解けないよ', why: 'おうちに入れないペンギンがいるよ' };
+  if (!path) return { ng: 'とけないよ', why: 'おうちに入れないペンギンがいるよ' };
   if (path.length <= 2) return { ng: 'かんたんすぎるよ', why: '最短3手以上にしてね', opt: path.length };
   if (path.length >= 20) return { ng: 'むずかしすぎるよ', why: '最短19手までにしてね', opt: path.length };
   return { opt: path.length };
@@ -857,7 +856,7 @@ function edDraw() {
   $('pal').innerHTML = TOOLS.map(t => `<button type="button" class="tool${t === '.' ? ' erase' : ''}${/[RBYG]/.test(t) && flat.includes(t) ? ' used' : ''}" data-t="${t}" aria-pressed="${ed.tool === t}" aria-label="${t === '#' ? '岩' : t === '.' ? 'けす' : A.NAME[t.toLowerCase()] + (t === t.toUpperCase() ? 'のペンギン' : 'のおうち')}">${t === '#' ? '<i class="rk"></i>' : t === '.' ? '<span>けす</span>' : t === t.toUpperCase() ? A.penguin(t.toLowerCase()) : A.home(t)}</button>`).join('');
   for (const b of $('edSz').children) b.setAttribute('aria-pressed', +b.dataset.n === n);
   $('eChk').hidden = !edOk; $('edSend').disabled = !edOk || !!edOk.ng;
-  if (edOk) { $('eChk').className = 'echk ' + (edOk.ng ? 'ng' : 'ok'); $('eChk').innerHTML = edOk.ng ? `${edOk.ng}<small></small>` : `解けた！最短<b>${edOk.opt}</b>手`; if (edOk.ng) $('eChk').querySelector('small').textContent = edOk.why; }
+  if (edOk) { $('eChk').className = 'echk ' + (edOk.ng ? 'ng' : 'ok'); $('eChk').innerHTML = edOk.ng ? `${edOk.ng}<small></small>` : `とけた！最短<b>${edOk.opt}</b>手`; if (edOk.ng) $('eChk').querySelector('small').textContent = edOk.why; }
 }
 function edMine() {
   const mine = save.mine || [];
@@ -907,7 +906,7 @@ $('edSend').onclick = async () => {
   const n = (map.join('').match(/[RBYG]/g) || []).length;
   Mx.track('share', { kind: 'make' });
   const r = await Line.shareAnywhere(`🐧 PENGUIN SLIDE! ${name}さんの問題（最短${edOk.opt}手）\nとけるかな？`, `?q=${qEncode(map)}&by=${encodeURIComponent(name)}`, {
-    image: 'stage', title: `${name}さんの問題`, sub: `最短 ${edOk.opt} 手でとけるかな？`, button: 'ときにいく',
+    image: 'stage', title: `${name}さんの問題`, sub: `最短${edOk.opt}手でとけるかな？`, button: 'ときにいく',
     rows: [['大きさ', `${map[0].length}×${map.length}`], ['ペンギン', `${n}わ`]],
   });
   if (r === 'copied') { $('edSend').textContent = 'コピーしたよ！'; setTimeout(() => { $('edSend').textContent = '出題する'; }, 1500); }
@@ -936,7 +935,7 @@ function drawShop() {
     const btn = on ? `<button type="button" class="eq ghost" ${eq}="${w.id}">はずす</button>`
       : have ? `<button type="button" class="eq" ${eq}="${w.id}">つける</button>`
       : w.price ? `<button type="button" class="buy" data-buy="${w.id}"${can ? '' : ' disabled'}>${A.coin()}${w.price}</button>`
-      : `<p class="note">${w.ev ? (evOn(EV[w.ev]) ? w.how : EV[w.ev].limited) : w.how}${w.id === 'muffler' ? `<br><small>こおりのはら ★${chapStars(1)}/20</small>` : w.ev && evOn(EV[w.ev]) && w.id === 'antlers' ? `<br><small>${EV[w.ev].until}</small>` : ''}</p>${w.hs ? '<button type="button" class="eq" data-hs="1">おきかた</button>' : ''}`;
+      : `<p class="note">${w.ev ? (evOn(EV[w.ev]) ? w.how : EV[w.ev].limited) : w.how}${w.id === 'muffler' ? `<br><small>こおりのはら ★${chapStars(1)}/20</small>` : ''}</p>${w.hs ? '<button type="button" class="eq" data-hs="1">おきかた</button>' : ''}`;
     return `<div class="item ${cls}${have ? ' got' : ''}"><div class="ip">${pic}</div><b>${w.name.replace("の", "の<wbr>").replace(/([ぁ-ん])([ァ-ヶ])/u, "$1<wbr>$2")}</b>${btn}</div>`;
   };
   const wk = weekNow(), weekIds = A.WEEKLY[wk.n].filter(id => A.hasWear(id));
@@ -1626,9 +1625,9 @@ function markLines(marks) {
   if (marks.length > 30) rows[2] += '…';
   return rows.join('\n');
 }
-// 例: 🐧きょうのペンギン 12/18 ⭐⭐⭐ 9手(最短9) 🔥3日 💡0 ／ 🟩🟩⬜🟩…
+// 例: 🐧きょうの1問 12/18 ⭐⭐⭐ 9手（最短9手） 🔥3日 💡0 ／ 🟩🟩⬜🟩…
 function dailyShareText(st, n) {
-  return `🐧きょうのペンギン ${D.label(st.daily)} ${'⭐'.repeat(n)} ${s.moves}手(最短${s.opt})${streakNow() ? ` 🔥${streakNow()}日` : ''} 💡${hintCount}\n${markLines(moveMarks())}`;
+  return `🐧きょうの1問 ${D.label(st.daily)} ${'⭐'.repeat(n)} ${s.moves}手（最短${s.opt}手）${streakNow() ? ` 🔥${streakNow()}日` : ''} 💡${hintCount}\n${markLines(moveMarks())}`;
 }
 
 // アニメ中に来た操作は順番にためておき（10手まで）、終わったらすぐ次を実行。ためている間は演出を短くする。
@@ -1897,13 +1896,13 @@ async function end() {
     $('oVs').innerHTML = `<small>ともだち ${ch.m}手・${Rank.fmt(ch.t)}</small><b>${win ? 'あなたの勝ち！🎉' : s.moves === ch.m && Math.round(ms) === ch.t ? 'ひきわけ！' : 'おしい！もう一度？'}</b>`;
     $('oVs').classList.toggle('win', win);
   }
-  const where = daily ? `きょうの1問(${D.label(st.daily)})` : `ステージ${L + 1}`;
+  const where = daily ? `きょうの1問（${D.label(st.daily)}）` : `ステージ${L + 1}`;
   $('oShare').onclick = async () => {
     Mx.track('share', { kind: mKind(st) });
     if (daily) {
       const marks = markLines(moveMarks()).split('\n');
       const r = await Line.shareAnywhere(dailyShareText(st, n), shareQuery(st, s.moves, ms), {
-        image: 'daily', title: `きょうのペンギン ${D.label(st.daily)}`, sub: `${'⭐'.repeat(n)} ${s.moves}手（最短${s.opt}）${streakNow() ? ` 🔥${streakNow()}日` : ''}`,
+        image: 'daily', title: `きょうの1問 ${D.label(st.daily)}`, sub: `${'⭐'.repeat(n)} ${s.moves}手（最短${s.opt}手）${streakNow() ? ` 🔥${streakNow()}日` : ''}`,
         rows: [['1手ずつ', marks.join('\n')], ['ヒント', `💡${hintCount}`]],
       });
       if (r === 'copied') { $('oShare').textContent = 'コピーしたよ！'; setTimeout(() => { $('oShare').textContent = '結果をシェア（ネタバレなし）'; }, 1500); }
@@ -2023,7 +2022,7 @@ function drawNextCh(c) {
   if (!c) return;
   const soon = c > CHAPTERS.length || c > Math.ceil(STAGES.length / 10);
   const html = soon
-    ? `<div class="nextch soon"><span class="ncv"><span class="ncg">🛠</span></span><p><small>つぎの章</small><b>新しい章は準備中！</b></p></div>`
+    ? `<div class="nextch soon"><span class="ncv"><span class="ncg">🛠</span></span><p><small>つぎの章</small><b>つぎの章を おたのしみに！</b></p></div>`
     : `<div class="nextch" data-ch="${c}"><span class="ncv"><span class="ncg">${(NEXT_ART[c] || NEXT_ART[2])()}</span></span><p><small>つぎは 第${c}章</small><b>${CHAPTERS[c - 1]}！</b></p></div>`;
   $('over').querySelector('.res').insertAdjacentHTML('beforebegin', html);
 }
@@ -2034,7 +2033,7 @@ $('oWatch').onclick = () => {
   const has = (save.tickets || 0) > 0;
   $('wAskT').textContent = has ? '最短の手順を見る？' : 'ヒント券がないよ';
   $('wAskP').innerHTML = has ? `ヒント券を1まい使うよ<br><small>もっている ${save.tickets}まい</small>` : 'さかなコインで交換できるよ<br><small>章クリアやきょうの1問でももらえるよ</small>';
-  $('wYes').textContent = has ? '1まい使って見る' : 'ショップへ';
+  $('wYes').textContent = has ? '1まい使って見る' : 'きせかえへ';
   $('watchAsk').dataset.has = has ? '1' : '';
   $('watchAsk').hidden = false;
 };
