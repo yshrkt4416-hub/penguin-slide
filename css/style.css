@@ -1932,3 +1932,74 @@ body.bigmark .pg .mkg,body.bigmark .cell .home .mkg{transform:scale(1.5)}
 #ud.stuck{animation:udglow 1.2s ease-in-out infinite}#ud.stuck.nudge{animation:wig .5s ease-in-out 2}
 @keyframes udglow{50%{box-shadow:0 5px 0 #0b3f7a,0 0 0 6px rgba(255,255,255,.6)}}
 @media (max-height:520px){.ncart{margin:2px 0 6px}.ncart svg{width:52px;height:52px}.ncart svg.letter{width:80px;height:56px}.ncletter{padding:8px 10px;font-size:13px;line-height:1.5;margin:4px 0 6px}.ncget svg{width:54px;height:54px}.ncget{margin-bottom:6px}}
+
+/* ==== 「すべる・ひらめく・また来る」（v1.4.0） ==== */
+/* クリア画面は下から出る。いちばん下の同じ場所がいつも「つぎへ」（親指が動かない）。中身が多いときは上だけスクロールし、ボタンは残る */
+#over{align-items:flex-end;padding:0;background:linear-gradient(transparent 20%,rgba(8,40,90,.35))}
+#over .card{width:100%;max-width:480px;max-height:80%;padding:14px 20px 0;border-radius:28px 28px 0 0;box-shadow:none;animation:sheet .28s cubic-bezier(.2,.9,.3,1)}
+@keyframes sheet{from{transform:translateY(60%)}}
+#over .card h2{font:800 25px/1.15 "M PLUS Rounded 1c",sans-serif;color:#0b3f7a;margin:0}
+#over.all .card h2{font:400 36px/1.05 "Lilita One";color:var(--r)}
+#over .card .st{font-size:42px;line-height:1;margin:2px 0 4px}
+#over .card .st i:nth-child(2){font-size:50px;transform:translateY(-4px)}
+#over #opp{margin:0 0 6px;font-size:15px}
+#over #o3{margin:0 0 6px}
+#over .res{background:none;padding:0;margin:0 0 6px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 12px}
+#over .res>p{margin:0!important}
+#over .res>p[hidden],#over .rrank:empty{display:none}
+#over .res .rtime b{font-size:18px}
+#over .res :is(.rstreak,.rvs,.rrank,.rtot){flex-basis:100%}
+#over .res :is(.rcoin,.rticket){font-size:13px}
+#over .res .rcoin b{font-size:18px}
+#over .res>:is(.rcoin,.rticket){flex:0 0 auto}
+#over .nextch{margin:0 0 8px;padding:4px 10px;width:100%}
+#over button.watch{margin:0 0 8px}
+#over .share{margin:0 0 10px}
+#over .card .row{position:sticky;bottom:0;z-index:2;gap:10px;background:#fff;margin:0 -20px;padding:4px 20px calc(16px + env(safe-area-inset-bottom))}
+#over .card .row #oNext{order:5;min-height:60px}
+#over .card .row .sub{order:1}
+#over .card .row .onx{order:0;margin:0}
+#over #oRetry{min-height:44px;white-space:nowrap}
+#over #oRetry.push{flex:2.6;font-size:15px;background:#0b3f7a;color:#fff;box-shadow:0 4px 0 #072a52}
+.pnext{color:#d23b6e!important;font-size:13px!important;margin-top:2px}
+/* はじめての★3だけ: 金色の題字と、盤の後ろの光 */
+#over.found .card h2{color:#c97700;animation:foundin .5s cubic-bezier(.3,1.8,.5,1)}
+@keyframes foundin{from{transform:scale(.3)}}
+.rays{position:absolute;inset:-40px;z-index:0;pointer-events:none;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,206,60,.65) 0 10deg,transparent 10deg 20deg);-webkit-mask:radial-gradient(circle,#000 0 35%,transparent 68%);mask:radial-gradient(circle,#000 0 35%,transparent 68%);animation:raysin .4s ease-out backwards}
+@keyframes raysin{from{opacity:0;transform:scale(.4)}}
+#board{z-index:1;transform-origin:50% 0;transition:transform .25s ease-out,opacity .2s}
+#board.tuck{opacity:0}
+#area:has(#board.tuck) .rays{display:none}
+#game.covered .band{visibility:hidden}
+/* 村のあかり: 章の10軒。クリアした面の家があかるくなる */
+#over .res .rtot{flex-wrap:wrap;gap:0 4px}
+.vil{flex:0 0 100%;display:flex;justify-content:center;gap:2px;margin-bottom:2px}
+.vil i{flex:0 1 28px;aspect-ratio:1;filter:grayscale(1);opacity:.45}
+.vil i svg{display:block;width:100%;height:100%}
+.vil i.on{filter:drop-shadow(0 0 4px #ffc61a);opacity:1}
+.vil i.now{animation:lit .6s .9s cubic-bezier(.3,1.8,.5,1) backwards}
+@keyframes lit{from{transform:scale(.4);filter:grayscale(1);opacity:.35}}
+.res .rtot .vilt{flex:0 0 100%;text-align:center;color:#0b2d5c;font-size:13px}
+/* はじめての1面: 帯のロゴと、下の「このアプリについて」 */
+.bst.blogo{font-size:22px;color:#e0336a;letter-spacing:.5px}
+#hAbout{background:none;box-shadow:none;border:0;padding:4px 8px;min-height:32px;color:#0b3f7a;font:800 12px "M PLUS Rounded 1c",sans-serif;text-decoration:underline}
+#game .hintmsg.top{z-index:9}
+.minimap{display:block;width:min(150px,42vw);max-height:26vh;margin:0 auto 12px}
+@media (max-height:620px){
+  #over .card{padding-top:10px}
+  #over .card h2{font-size:21px}
+  #over .card .st{font-size:30px}#over .card .st i:nth-child(2){font-size:36px}
+  #over .card .row{gap:8px;padding-bottom:12px}#over .card .row #oNext{min-height:52px}
+  #over .res .rtot small:not(.vilt){display:inline}#over .res .rtot b::before{content:none}
+  .vil i{flex-basis:22px}
+}
+@media (max-height:520px){
+  #over .card{max-height:88%}
+  #over .res .rtime,.res .rtot .vilt{display:none}
+  #over .card .st{font-size:26px}#over .card .st i:nth-child(2){font-size:32px}
+  #over #opp,#over #o3{margin-bottom:3px;font-size:13px}
+  #over button.watch{min-height:38px;margin-bottom:4px}#over .getb{margin:2px 0 4px;padding:3px 8px}#over .getb .gp{width:38px;height:38px}
+  #over .card .row .sub button{min-height:38px}#over .card .row #oNext{min-height:46px}
+}
+@media (prefers-reduced-motion:reduce){#over .card,.rays,.vil i.now{animation:none}#board{transition:none}}
+@media (max-width:340px){#over .getb small{font-size:11px;letter-spacing:-.03em;white-space:nowrap}}
