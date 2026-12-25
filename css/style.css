@@ -1280,7 +1280,7 @@ button.emb i svg.cal{width:30px;height:30px}
    ・ギミックの絵: 2 ゆきやま=A.penguin('b') / 3 うみのきわ=海の絵がなければ A.penguin('g') / 4 ひびわれこおり=A.crack(1) / 5 さかなのうみ=A.fish()
      6 こどもペンギン=A.penguin('r')（小さく2匹でもよい）/ 7 ごちゃまぜ=A.crack(2) / 8 おやこでつるつる=A.crack(1) / 9 くるくるこおり=A.turn('>')
      （その章で初めて出るマスを1枚。無い章はペンギン1匹）
-   ・最終章: <div class="nextch soon"><span class="ncv"><span class="ncg">🛠</span></span><p><small>つぎの章</small><b>新しい章は準備中！</b></p></div> */
+   ・最終章: <div class="nextch soon"><span class="ncv"><span class="ncg">🛠</span></span><p><small>さいごの章 クリア！</small><b>つぎの章を おたのしみに！</b></p></div> */
 .nextch{display:flex;align-items:center;gap:10px;margin:2px 0 10px;padding:6px;border-radius:16px;background:#eef5fc;text-align:left}
 .nextch .ncv{flex:none;width:64px;height:64px;border-radius:12px;position:relative;overflow:hidden;
   background:linear-gradient(180deg,var(--a,#5fd3ff),var(--b,#b8f0ff) 62%,var(--c,#0a63c9) 62.5%)}

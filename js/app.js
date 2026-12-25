@@ -2060,7 +2060,7 @@ function drawNextCh(c) {
   if (!c) return;
   const soon = c > CHAPTERS.length || c > Math.ceil(STAGES.length / 10);
   const html = soon
-    ? `<div class="nextch soon"><span class="ncv"><span class="ncg">🛠</span></span><p><small>つぎの章</small><b>つぎの章を おたのしみに！</b></p></div>`
+    ? `<div class="nextch soon"><span class="ncv"><span class="ncg">🛠</span></span><p><small>さいごの章 クリア！</small><b>つぎの章を おたのしみに！</b></p></div>`
     : `<div class="nextch" data-ch="${c}"><span class="ncv"><span class="ncg">${(NEXT_ART[c] || NEXT_ART[2])()}</span></span><p><small>つぎは 第${c}章</small><b>${CHAPTERS[c - 1]}！</b></p></div>`;
   $('over').querySelector('.res').insertAdjacentHTML('beforebegin', html);
 }
