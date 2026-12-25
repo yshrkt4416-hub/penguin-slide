@@ -132,6 +132,8 @@ function dailyStageOld(ymd) {
 // きのうの面の岩が1つうごく: クリアした面の岩を1つだけ2マス以内で動かし、同じ解き方では解けない別の面を作る。
 // 気軽に1回すべれるように最短4〜MOVED_MAX手の中から、6手にいちばん近いものを選ぶ。budget ms で見つからなければ null（そのときは予告も出さない）。
 export const MOVED_MAX = 8;
+// 土曜などのむずかしい日は 4〜8手の面が作れない → 予備として「4手〜min(元の最短, MOVED_ALT_MAX)手」でいちばん短い面を採る（9手以上のときは おかえりカードに最短手数を添える）
+export const MOVED_ALT_MAX = 10;
 export function movedStage(st, budget = 5000) {
   const t0 = Date.now(), path = E.solveState(E.load(st)), rnd = rng(+(st.daily || 1) * 7 + 5);
   if (!path) return null;
@@ -139,18 +141,19 @@ export function movedStage(st, budget = 5000) {
   st.map.forEach((row, r) => [...row].forEach((ch, j) => { if (ch === '#') rocks.push([r, j]); else if (ch === '.') free.push([r, j]); }));
   for (const a of rocks) for (const b of free) if (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) <= 2) pairs.push([a, b]);
   for (let i = pairs.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [pairs[i], pairs[j]] = [pairs[j], pairs[i]]; }
-  let best = null;
+  let best = null, alt = null; const cap = Math.min(path.length, MOVED_ALT_MAX);
   for (const [a, b] of pairs) {
     if (Date.now() - t0 > budget) break;
     const g = st.map.map(row => [...row]); g[a[0]][a[1]] = '.'; g[b[0]][b[1]] = '#';
     const next = { map: g.map(row => row.join('')), ...(st.edge ? { edge: st.edge } : {}) }, s = E.load(next);
     if (path.every(m => E.slide(s, m.id, m.dir)) && E.won(s)) continue; // きのうと同じ手順で解けてしまう
     const opt = E.solve(next);
+    if (opt > MOVED_MAX && opt <= cap && (!alt || opt < alt.opt)) alt = { ...next, opt, to: b };
     if (opt < 4 || opt > MOVED_MAX || (best && Math.abs(opt - 6) >= Math.abs(best.opt - 6))) continue;
     best = { ...next, opt, to: b };
     if (opt === 6) break;
   }
-  return best;
+  return best || alt;
 }
 
 // どこまでもペンギン: 1面目から3匹・最短8手前後。5面ごとに一段むずかしく（上限 4匹・最短14手）。
@@ -168,15 +171,19 @@ export function endlessParams(k) {
 // P55（データ係 p53-p55）: 11面目（k=10）から3面に1回 矢印2枚（11,14,17…面目、海の面は除く）、21面目から6面に1回 ワープ1組（21,27,33…面目。その面はひびなし）。子は出さない。
 // きょうのコースは日付シードで全員同じ。ENDLESS_FROM より前の日のコースは今までの条件（ext=false）。
 export const ENDLESS_FROM = '20261221';
-export function endlessParamsExt(k) {
+// 4匹の矢印・ひびの面は面づくりが重い（1面に数秒〜数十秒かかり、次の面が出てこない）ので、3匹 7×6 にする（最短は9〜11手のまま）。
+// ENDLESS_LIGHT_FROM より前の日のコースは今までの盤面のまま（light=false。配った盤面を変えない）。ランダムはいつも light。
+export const ENDLESS_LIGHT_FROM = '20261227';
+export function endlessParamsExt(k, light = true) {
   const o = endlessParams(k);
   // 矢印・ワープの面は「使う」面だけ残すので探すのに時間がかかる → 割れる氷の面と同じく最短は9手までにおさえる
   if (k >= 10 && k % 3 === 1 && !o.sea) Object.assign(o, { arrows: 2, min: Math.min(o.min, 9), max: Math.min(o.min, 9) + 2 });
   if (k >= 20 && (k - 20) % 6 === 0) Object.assign(o, { warps: 1, crack: 0, min: Math.min(o.min, 9), max: Math.min(o.min, 9) + 2 });
+  if (light && o.pens === 4 && (o.arrows || o.crack)) Object.assign(o, { pens: 3, R: 7 });
   return o;
 }
-export function endlessStage(k, seed, ext = true) {
-  const o = ext ? endlessParamsExt(k) : endlessParams(k);
+export function endlessStage(k, seed, ext = true, light = true) {
+  const o = ext ? endlessParamsExt(k, light) : endlessParams(k);
   let st = null, s = seed;
   while (!st) st = generate(s++, o, 2000, true);
   return { id: 'e', endless: k + 1, name: `${k + 1}面目`, map: st.map, opt: st.opt, ...(o.sea ? { edge: 'sea' } : {}) };
