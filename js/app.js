@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing, fillOperator } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '1.4.0';
+const VERSION = '1.4.1';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -218,9 +218,33 @@ const dailyCache = {};
 // P53: 木・金のデイリーには矢印・ワープが入る（12/24 から）。シェアで比べられるよう、章を解放していない人にも同じ盤面（企画係）。はじめての人には帯でルール
 function dailyOf(ymd) {
   if (dailyCache[ymd]) return Promise.resolve(dailyCache[ymd]);
+  const kept = ymd === D.jstDate() && dailyKept(ymd); if (kept) return Promise.resolve(dailyCache[ymd] = kept);
+  if (dailyMaking[ymd]) return dailyMaking[ymd]; // 作っている最中なら、できるのを待つ（2回作らない）
   const p = worker ? new Promise(ok => { const n = ++wn; waiting.set(n, ok); worker.postMessage({ n, kind: 'daily', ymd }); }).then(st => st || D.dailyStage(ymd))
     : Promise.resolve(D.dailyStage(ymd));
-  return p.then(st => (dailyCache[ymd] = st));
+  return (dailyMaking[ymd] = p.then(st => { delete dailyMaking[ymd]; dailyKeep(st); return (dailyCache[ymd] = st); }));
+}
+// きょうの盤面を「その日の分だけ」端末にしまい、開くたびに作り直さない（木〜日は作るのに数秒かかる）。しまうのは盤面だけ（日付・盤・最短・海）。
+// 読むときは日付と盤の形を確かめ、こわれていたら作り直す。過去の日はしまわない（今までどおり作る）。日がかわったら新しい日の分で上書き
+const DAILY_KEY = key('penguin-slide-daily-v1'), dailyMaking = {};
+function dailyKept(ymd) {
+  try {
+    const v = JSON.parse(localStorage.getItem(DAILY_KEY) || 'null');
+    if (!v || v.ymd !== ymd || !Array.isArray(v.map) || !v.map.every(r => typeof r === 'string') || !Number.isInteger(v.opt) || v.opt < 1) return null;
+    const st = { id: 'd' + ymd, daily: ymd, name: `きょうの1問 ${D.label(ymd)}`, map: v.map, opt: v.opt, ...(v.edge === 'sea' ? { edge: 'sea' } : {}) };
+    return E.check(st).length ? null : st;
+  } catch (e) { return null; }
+}
+function dailyKeep(st) {
+  if (SHOW || st.daily !== D.jstDate()) return;
+  try { localStorage.setItem(DAILY_KEY, JSON.stringify({ ymd: st.daily, map: st.map, opt: st.opt, ...(st.edge ? { edge: st.edge } : {}) })); } catch (e) {}
+}
+// 起動して落ちついたあと、きょうの盤面を先に作っておく（ヒント用の Worker をふさがないよう使い捨ての Worker で。Worker が使えない端末では先作りしない）
+function dailyWarm() {
+  const ymd = D.jstDate();
+  if (!worker || !save.dailyOpen || dailyCache[ymd] || dailyMaking[ymd]) return;
+  const kept = dailyKept(ymd); if (kept) { dailyCache[ymd] = kept; return; }
+  dailyMaking[ymd] = stageAside({ kind: 'daily', ymd }, () => D.dailyStage(ymd)).then(st => { delete dailyMaking[ymd]; dailyKeep(st); return (dailyCache[ymd] = st); });
 }
 async function startDaily(ymd = D.jstDate()) {
   const b = $('daily'); b.disabled = true; b.classList.add('wait');
@@ -260,6 +284,7 @@ $('calClose').onclick = () => { $('calSheet').hidden = true; };
 $('calPlay').onclick = async () => {
   const b = $('calPlay'); if (b.disabled) return;
   b.disabled = true; b.classList.add('wait');
+  if (!dailyCache[calSel]) $('calNote').textContent = '面を よういしているよ…'; // 作っている最中だとわかるように（できたらシートごと閉じる）
   const day0 = D.jstDate(), st = await dailyOf(calSel);
   b.disabled = false; b.classList.remove('wait');
   $('calSheet').hidden = true; st.day0 = day0; start(-1, st); // day0: 面を開いた日（startDaily と同じ）
@@ -375,13 +400,17 @@ const courseSeed = (ymd, k) => Math.floor(D.rngOf(+ymd * 131 + k * 7919 + 3)() *
 const courseBest = () => save.course?.d === D.jstDate() ? save.course.best || 0 : 0;
 function endlessOf(k) {
   const seed = run?.course ? courseSeed(run.course, k) : Math.floor(Math.random() * 1e9), ext = !run?.course || run.course >= D.ENDLESS_FROM; // P55 矢印・ワープも出る
-  return worker ? new Promise(ok => { const n = ++wn; waiting.set(n, ok); worker.postMessage({ n, kind: 'endless', k, seed, ext }); }).then(st => st || D.endlessStage(k, seed, ext))
-    : Promise.resolve(D.endlessStage(k, seed, ext));
+  const light = !run?.course || run.course >= D.ENDLESS_LIGHT_FROM; // 矢印・ひびの面は3匹（その日より前のコースは今までの盤面のまま）
+  // ヒント用の Worker をふさがないよう、使い捨ての Worker で作る（次の面づくりの間もヒントがすぐ返る）
+  return stageAside({ kind: 'endless', k, seed, ext, light }, () => D.endlessStage(k, seed, ext, light));
 }
 async function startEndless(k = 0, course = null) {
   const b = $('endless'); b.disabled = true; b.classList.add('wait');
   if (k === 0) { run = { k: 0, course, lives: LIVES, over: false, best0: course ? courseBest() : save.endless.best || 0 }; run.next = endlessOf(0); }
+  // クリアしたのに次の面がまだできていないときは、盤の上に1行出す（できたら消す）
+  const tm = k > 0 ? setTimeout(() => { if (run && !run.over && !$('game').hidden) { hintMsg('つぎの面を よういしているよ…', true); boardEl.querySelector('.hintmsg.top')?.classList.add('nextwait'); } }, 300) : 0;
   const st = await run.next;
+  clearTimeout(tm); boardEl.querySelector('.hintmsg.nextwait')?.remove();
   b.disabled = false; b.classList.remove('wait');
   run.k = k; run.next = endlessOf(k + 1); // 次の面を先に作っておく
   start(-1, st);
@@ -1441,6 +1470,15 @@ function aside(msg, done) {
   w.postMessage({ n: 0, ...msg });
   return () => w.terminate();
 }
+// 面づくり（どこまでもの次の面・きょうの1問の先作り）も使い捨ての Worker で。Worker が使えない環境ではその場で計算（calc）
+function stageAside(msg, calc) {
+  return new Promise(ok => {
+    let w; try { w = new Worker(new URL('./solver-worker.js', import.meta.url), { type: 'module' }); } catch { return ok(calc()); }
+    w.onerror = () => { w.terminate(); ok(calc()); };
+    w.onmessage = e => { w.terminate(); ok(e.data.stage || calc()); };
+    w.postMessage({ n: 0, ...msg });
+  });
+}
 function solveAsync(state) {
   if (!worker) return Promise.resolve(E.solveState(state));
   return new Promise(ok => { const n = ++wn; waiting.set(n, ok); worker.postMessage({ n, s: plain(state) }); })
@@ -2265,7 +2303,7 @@ async function backCard(title = 'おかえり！') {
   save.back = visit.day; if (mv) delete save.moved; else delete save.near;
   persist();
   const when = (mv ? mv.ymd : nr.day) === D.prevDay(visit.day) ? 'きのう' : 'このまえ';
-  const lead = mv ? `${when}の1問、|岩が1つ|うごいたよ` : nr.k ? `${when}の|おしい面。|${nr.k === 1 ? 'あと1手で|★3だったよ' : `あと${nr.k}手|ちぢむ道が|あるよ`}` : `${when}|とちゅうだった面。|つづきを|すべろう`;
+  const lead = mv ? `${when}の1問、|岩が1つ|うごいたよ${mv.opt >= 9 ? `|（最短${mv.opt}手）` : ''}` : nr.k ? `${when}の|おしい面。|${nr.k === 1 ? 'あと1手で|★3だったよ' : `あと${nr.k}手|ちぢむ道が|あるよ`}` : `${when}|とちゅうだった面。|つづきを|すべろう`;
   const go = ns >= 0 && ns !== nr?.i ? `つづきから STAGE ${ns + 1}` : '';
   Mx.track('back', { step: 'show', kind: mv ? 'moved' : 'near' });
   const r = await noteCard({ title, art: '', lead, body: A.miniMap(mv ? mv.map : STAGES[nr.i].map, mv?.to), yes: mv ? 'すべってみる' : nr.k ? 'もう一度 すべる' : `STAGE ${nr.i + 1} へ`, no: go, home: 'ホームへ' });
@@ -2598,6 +2636,7 @@ const lineReady = Line.initLine().then(line => { lineInfo = line; $('ver').textC
   }
   if ($("game").hidden && !VIA_LINK && !debut) titleNotes(); // P64 タイトルで出すコーチマーク・カード（起動したとき）。途中から再開したとき（読みこみを待つ面も）は出さないよう、再開のあとで決める
   if (SHOW) showScreen(SHOW);
+  setTimeout(() => (window.requestIdleCallback || setTimeout)(dailyWarm), 1500); // きょうの1問の盤面を、ひまな時に先に作っておく
   regSW();
   window.PS = { E, STAGES, start, go, save, get cur() { return CUR; }, get s() { return s; }, reset: () => { localStorage.removeItem(SAVE_KEY); location.reload(); }, cfxNow: () => checkBadges() }; // コンソールからいじる用（cfxNow: 検査でコレクションの演出をすぐ出して閉じる）
 })();

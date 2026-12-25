@@ -31,6 +31,9 @@ jobs:
         run: node tests/bfs.mjs
       - name: 矢印の氷のループ検査（P43、矢印のある面だけ）
         run: node tests/data/loopcheck.mjs --repo .
+      - name: 面づくり（きょうの1問は配った盤面のまま・どこまでもペンギンは1面1.5秒以内）
+        if: always()
+        run: node tests/gentime.mjs
       - name: さかなコインの収支の基準（一度きり÷常設 35〜50%、毎日÷週替わり 30〜50%）
         if: always()
         run: node tests/economy.mjs

@@ -9,7 +9,7 @@
 //   ・最短を逃すと1回目は「あとn手 ちぢむ道」、2回目は「n手目が わかれ道」→ わかれ道からやり直せる（1面に1回）
 //   ・差し替えた面は、前の盤面の最速タイムと途中の手順を引きつがない（★は残る）。リンクの記録も比べない
 //   ・カードがどの大きさでも画面に収まる
-//   node tests/comeback.mjs   （ONLY=flow / size / stuck / visit / back / fork / board でしぼる）
+//   node tests/comeback.mjs   （ONLY=flow / midnight / size / stuck / visit / cache / back / fork / board / race でしぼる）
 import { mkdirSync, readFileSync } from 'node:fs';
 import { serve, launch, step, SAVE_KEY, ROOT } from './lib.mjs';
 const OUT = new URL('../test-results/comeback/', import.meta.url); mkdirSync(OUT, { recursive: true });
@@ -196,6 +196,53 @@ job('visit', async () => { // 「おかえり！」は開いた直後だけ（�
   e = await env({ save: { ...at(6), note: { day: 1 }, mail: { at: DAY1 } } }); p = e.page; await e.go(); await p.evaluate(() => PS.start(6)); await p.waitForTimeout(1200); await home(p); // 閉じずに裏に残して翌朝もどる
   await away(); await p.clock.setSystemTime(new Date('2027-01-13T08:00:00+09:00')); await p.evaluate(() => window.__back()); ok(await e.card(/おかえり/), '閉じずに翌朝もどってきたときは出る');
   ok(!e.errors.length, 'エラーなし ' + (e.errors[0] || '')); await e.ctx.close();
+});
+job('cache', async () => { // きょうの盤面の先作り・しまいこみと、どこまでもの次の面づくり（幅320）
+  const DK = SAVE_KEY.replace('save-v1', 'daily-v1'), kept = p => p.evaluate(k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, DK);
+  const put = (p, v) => p.evaluate(([k, v]) => localStorage.setItem(k, v), [DK, typeof v === 'string' ? v : JSON.stringify(v)]);
+  const opt = async p => { await p.evaluate(() => document.getElementById('daily').click()); await p.waitForTimeout(150); return +(/最短 (\d+)手/.exec(await p.textContent('#calDay')) || [])[1]; };
+  let slow = 0;
+  let e = await env({ save: { ...at(30), note: { day: 1 }, mail: { at: DAY1 } }, day: '2027-01-14', size: [320, 640] }), p = e.page; // 1/14(木)=矢印の日
+  await p.route('**/solver-worker.js', async r => { if (slow) await new Promise(f => setTimeout(f, slow)); r.fallback(); });
+  await e.go(); await p.waitForFunction(k => !!localStorage.getItem(k), DK, { timeout: 15000 }).catch(() => {});
+  const k1 = await kept(p), len = JSON.stringify(k1 || '').length;
+  ok(k1?.ymd === '20270114' && Array.isArray(k1.map) && k1.opt > 0 && Object.keys(k1).every(x => ['ymd', 'map', 'opt', 'edge'].includes(x)) && len <= 250, `起動して数秒で、きょうの盤面がしまわれている（盤だけ・${len}字）`);
+  await put(p, { ...k1, opt: k1.opt + 1 }); await e.go();
+  ok(await opt(p) === k1.opt + 1, 'しまった盤面があれば作り直さない（しまってある方が出る）');
+  for (const [v, m] of [['{{', '読めない'], [{ ...k1, map: ['###', '#'] }, '盤の形がおかしい'], [{ ...k1, ymd: '20270113' }, 'きのうの分']]) {
+    await put(p, v); await e.go(); await p.waitForTimeout(1500);
+    ok(await opt(p) === k1.opt && JSON.stringify(await kept(p)) === JSON.stringify(k1), `しまった盤面が「${m}」ときは作り直して入れかえる`);
+  }
+  const w = await p.evaluate(() => { document.querySelector('.cd[data-d="20270110"]').click(); const b = document.getElementById('calPlay'); b.click(); // 過去の日（まだ作っていない）を押したすぐあと
+    const n = document.getElementById('calNote'), r = n.getBoundingClientRect(), q = b.getBoundingClientRect();
+    return { text: n.textContent, wait: b.classList.contains('wait') && b.disabled, fit: n.scrollWidth <= n.clientWidth + 1 && r.left >= 0 && r.right <= innerWidth && r.width > 0 && (r.right <= q.left + 1 || r.bottom <= q.top + 1 || r.top >= q.bottom - 1) }; });
+  ok(w.wait && w.text === '面を よういしているよ…' && w.fit, `盤面を作っているあいだは「${w.text}」（幅320でボタンにかぶらない）`);
+  await p.waitForFunction(() => PS.cur?.daily === '20270110', null, { timeout: 15000 }).catch(() => {});
+  ok(await p.evaluate(() => PS.cur?.daily) === '20270110' && (await kept(p))?.ymd === '20270114', '過去の日は今までどおり作る（しまうのは きょうの分だけ）');
+  ok(!e.errors.length, 'エラーなし ' + (e.errors[0] || '')); await e.ctx.close();
+  e = await env({ save: { ...at(30), note: { day: 1 }, mail: { at: DAY1 } }, day: '2027-01-14', size: [320, 640] }); p = e.page; // どこまでも（きょうのコース）
+  await p.route('**/solver-worker.js', async r => { if (slow) await new Promise(f => setTimeout(f, slow)); r.fallback(); });
+  await e.go(); await p.evaluate(() => document.getElementById('endless').click()); await p.waitForTimeout(300); await p.evaluate(() => document.getElementById('eCourseBtn').click());
+  const face = n => p.waitForFunction(n => PS.cur?.endless === n, n, { timeout: 30000 }).then(() => p.waitForTimeout(2500)).catch(() => {});
+  await face(1); slow = 14000; await e.solve(); await face(2); // ここから先の Worker（3面目づくり）はわざと遅らせる
+  const t0 = Date.now(); await p.evaluate(() => document.getElementById('hb').click());
+  await p.waitForFunction(() => /すべらせよう/.test(document.querySelector('.hintmsg')?.textContent || ''), null, { timeout: 4000 }).catch(() => {});
+  ok(/すべらせよう/.test(await p.evaluate(() => document.querySelector('.hintmsg')?.textContent || '')), `次の面を作っているあいだもヒントがすぐ返る（${Date.now() - t0}ms）`);
+  await e.solve(); await p.waitForSelector('.hintmsg.nextwait', { timeout: 6000 }).catch(() => {});
+  const line = await p.evaluate(() => { const m = document.querySelector('.hintmsg.nextwait'); if (!m) return null; const r = m.getBoundingClientRect(), b = m.parentElement.getBoundingClientRect();
+    return { text: m.textContent, fit: m.scrollWidth <= m.clientWidth + 1 && r.left >= Math.max(0, b.left) && r.right <= Math.min(innerWidth, b.right) && r.height < 40 }; });
+  ok(line && line.text === 'つぎの面を よういしているよ…' && line.fit, `クリアしても次の面がまだのときは「${line?.text}」が盤の上に1行（幅320ではみ出さない）`); await e.shot('11-nextwait');
+  slow = 0; await face(3);
+  ok(await p.evaluate(() => PS.cur?.endless === 3 && !document.querySelector('.hintmsg.nextwait')), '次の面ができたら消えて、3面目がはじまる');
+  ok(!e.errors.length, 'エラーなし ' + (e.errors[0] || '')); await e.ctx.close();
+  for (const opt of [10, 8]) { // 9手以上の「岩がうごいた面」は、おかえりカードに（最短n手）を添える（幅320で切れない・かぶらない）
+    e = await env({ save: { ...at(6), note: { day: 1 }, mail: { got: DAY1 }, moved: { ymd: DAY1, map: ['....#', '...R.', '...bB', '#....', 'r.#..'], opt, to: [3, 0] } }, day: '2027-01-13', size: [320, 640] }); p = e.page; await e.go();
+    const shown = await e.card(/おかえり/), t = await p.textContent('#ncP');
+    const fit = await p.evaluate(() => { const n = document.getElementById('ncP'), r = n.getBoundingClientRect(), b = document.getElementById('ncBody').getBoundingClientRect();
+      return n.scrollWidth <= n.clientWidth + 1 && n.scrollHeight <= n.clientHeight + 1 && r.left >= 0 && r.right <= innerWidth && r.bottom <= b.top + 1; });
+    ok(shown && /岩が1つうごいたよ/.test(t) && (opt >= 9 ? t.endsWith(`（最短${opt}手）`) : !/最短/.test(t)) && fit, `岩がうごいた面が最短${opt}手のとき、おかえりカードは「${t}」（幅320で切れない）`);
+    if (opt >= 9) await e.shot('11-moved-opt'); await e.ctx.close();
+  }
 });
 job('stuck', async () => { // 4面のわな: 2手進めてピンクを先に入れると詰む
   const e = await env({ save: { ...at(3), mail: { at: DAY1 } } }), p = e.page; await e.go();
