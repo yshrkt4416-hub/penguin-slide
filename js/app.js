@@ -422,10 +422,11 @@ $('aboutBtn').onclick = () => {
 let aboutFrom = 'title'; // はじめての人は1面の下のリンクからひらく → 1面にもどる
 $('aboutBack').onclick = () => { if (aboutFrom === 'game') start(0); else show('title'); aboutFrom = 'title'; };
 // P48 ≡ はメニュー（つづける／ずかん／もどる）。開いている間はタイマーを止める。
+const justWon = () => !!s && E.won(s) && !demo; // クリアが決まったあと（クリア画面が出るまでの間も）は、もどす・さいしょから・家・≡ を受けつけない
 const leaveGame = () => { if (CUR?.sneak) return show('select'); if (CUR?.practice) return openZukan(prFrom); if (CUR?.endless) return endlessOver(); show(STAGES.length === 1 || CUR?.daily || CUR?.ev || CUR?.moved ? 'title' : 'select'); };
 let menuClock = false;
 $('gBack').onclick = () => {
-  if (busy) return;
+  if (busy || justWon()) return;
   if (demo) return leaveGame(); // 最短の手順の再生中はそのまま戻る
   menuClock = clock.on; pauseClock();
   $('gmLeave').textContent = CUR?.sneak ? 'やめる' : CUR?.practice ? 'れんしゅうをやめる' : CUR?.endless ? 'おわる' : STAGES.length === 1 || CUR?.daily || CUR?.ev || CUR?.moved ? 'タイトルへ' : 'えらぶ';
@@ -442,7 +443,7 @@ $('gHome').innerHTML = A.houseIcon();
 $('ghArt').innerHTML = A.goHomeArt() + `<span class="ghp">${A.penguin('b')}</span>`;
 let ghClock = false;
 $('gHome').onclick = () => {
-  if (busy) return;
+  if (busy || justWon()) return;
   if (demo) return show('title'); // 最短の手順の再生中はそのまま
   ghClock = clock.on; pauseClock();
   $('ghSub').textContent = CUR?.endless ? 'ここまでの記録で おわりになるよ' : CUR?.daily ? 'あとで また ちょうせんできるよ' : 'いまの面は、さいしょからになるよ';
@@ -1121,6 +1122,7 @@ function start(i, stage) {
   // P77 章のとびら: 第2章から、その章のはじめの面を初めて遊ぶときだけ
   if (!stage && i > 0 && i % 10 === 0 && !SHOW && !demo && !window.__noTut && STAGES[i] && !starsOf(STAGES[i]) && !save.door?.[chapOf(i)]) { (save.door ||= {})[chapOf(i)] = 1; persist(); stopDemo(); chapDoor(chapOf(i)).then(() => start(i)); return; } // 検査（__noTut）では出さない
   stopDemo(); visit.fresh = false;
+  if (!stage && i === 9 && noteOk() && !save.note?.sneak && STAGES.length > 30 && !starsOf(STAGES[30])) loadPractice().catch(() => { }); // P84 ちょい見せの面を先に読んでおく（「つぎへ」ですぐカードが出るように）
   const st = stage || STAGES[i];
   L = stage ? -1 : i; CUR = st; show('game');
   if (L >= 0) { save.lastCh = chapOf(L); save.lastSt = st.id; persist(); }
@@ -1171,7 +1173,9 @@ function layout() {
   grid.style.gridTemplateColumns = `repeat(${s.C}, ${cs}px)`;
   place(); showArrows(); liftBoard();
 }
-new ResizeObserver(() => { if (!busy) layout(); }).observe($('area'));
+let relay = false; // すべっている間に大きさが変わったら、止まってから合わせ直す
+new ResizeObserver(() => { if (busy) relay = true; else layout(); }).observe($('area'));
+const relayout = () => { if (relay) { relay = false; layout(); } };
 
 const pos = (r, j) => ({ x: pad + cs * (j + .5), y: pad + cs * (r + .5) });
 const put = (e, p) => { e.style.left = p.x + 'px'; e.style.top = p.y + 'px'; };
@@ -1277,7 +1281,7 @@ function hud() {
   $('hb').classList.toggle('zero', !left); $('hb').classList.toggle('ticket', !free && !!left);
 }
 $('rs').onclick = () => {
-  if (busy) return;
+  if (busy || justWon()) return;
   if (CUR?.endless && s.moves > 0) { if (loseLife()) return void setTimeout(endlessOver, 700); }
   const keep = elapsed(), was = keep > 0; start(L, L < 0 ? CUR : undefined); clock.acc = keep; if (was) startClock(); }; // 最初からでもタイムは続く
 // 動いている間（おうちに入る演出など）に押された「戻す」は、終わってからやる
@@ -1285,7 +1289,7 @@ let undoQueued = false;
 const UNDO_ENDLESS = 3; // エンドレスの「戻す」は1面3回まで（ライフ制が効くように）
 const undoLeft = () => run && CUR?.endless ? Math.max(0, UNDO_ENDLESS - (run.undo?.[CUR.endless] || 0)) : Infinity;
 function drawUndo() { $('ud').textContent = undoLeft() === Infinity ? 'もどす' : `もどす ${undoLeft()}`; }
-$('ud').onclick = () => { if (busy) { if (hist.length && undoLeft() > 0) { undoQueued = true; queue = []; } return; } if (!hist.length) return;
+$('ud').onclick = () => { if (justWon()) return; if (busy) { if (hist.length && undoLeft() > 0) { undoQueued = true; queue = []; } return; } if (!hist.length) return;
   if (undoLeft() <= 0) { Snd.play('nope'); hintMsg('この面はもうもどせないよ', true); setTimeout(() => boardEl.querySelector('.hintmsg.top')?.remove(), 2500); return; }
   if (CUR?.endless) { run.undo = run.undo || {}; run.undo[CUR.endless] = (run.undo[CUR.endless] || 0) + 1; drawUndo(); }
   clearHint(); s = hist.pop(); sel = null; moveLog.pop(); moveSeq.pop(); saveResume(); Snd.play('undo'); place(); markHomes(); paintIce(); paintFish(); hud(); showArrows(); afterMove(); };
@@ -1652,7 +1656,7 @@ async function go(id, dir, auto) {
     put(e, pts[0]);
     await e.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1 }, { transform: 'none', opacity: 1 }], { duration: sp(300), easing: 'ease-out' }).finished;
     e.getAnimations().forEach(a => a.cancel());
-    busy = false; hud(); showArrows();
+    busy = false; hud(); showArrows(); relayout();
     if (CUR.endless && loseLife()) { queue = []; pop('🐧 -1', off, 'bad'); setTimeout(endlessOver, 700); return; }
     if (CUR.endless) pop('🐧 -1', pts[0], 'bad');
     afterMove(); flushQueue();
@@ -1705,7 +1709,7 @@ async function go(id, dir, auto) {
       { duration: sp(180) }).finished;
   }
   if (kidDone) await kidDone;
-  busy = false; hud(); showArrows(); paintIce();
+  busy = false; hud(); showArrows(); paintIce(); relayout();
   if (E.won(s)) { queue = []; end(); } else { afterMove(); flushQueue(); }
 }
 
@@ -2237,10 +2241,14 @@ function drawTag() { $('title').querySelector('.tag').textContent = save.mail?.a
 // P84 ちょい見せ
 const sneakReady = () => noteOk() && L === 9 && !!CUR && CUR === STAGES[9] && !save.note?.sneak && STAGES.length > 30 && !starsOf(STAGES[30]);
 const sneakNext = () => { L = 9; if (unlocked(10)) start(10); else show('select'); };
+let nextBusy = false; // ちょい見せの面を読みこむ間は「つぎへ」を受けつけない（二度押しで先へ進まないように）
 async function sneakOffer() {
-  (save.note ||= {}).sneak = 1; persist();
-  const pr = await loadPractice().then(l => l.find(p => p.k === 'sneak'), () => null);
+  let pr = null;
+  nextBusy = true;
+  try { pr = (await loadPractice()).find(p => p.k === 'sneak'); } catch { /* 読めなかったら、そのまま次の面へ */ } finally { nextBusy = false; }
+  if ($('over').hidden || !sneakReady()) return; // 待つ間にほかへ進んでいたら、つぎの機会に
   if (!pr) return sneakNext();
+  (save.note ||= {}).sneak = 1; persist(); // 印は、カードを出す直前に付ける
   const r = await noteCard({ title: 'この先の氷、|のってみる？', art: `<span class="nctile">${A.crack(1)}</span>${A.penguin('g')}`, lead: 'ひびの氷は、|2回のると|われちゃうよ！|1面だけ|おためし', yes: 'すべってみる', no: 'つぎの面へ' });
   if (r === 'yes') start(-1, { ...pr, k: 'crack', id: 'practice', practice: true, sneak: true, ch: 4, pi: 30 });
   else if (r === 'no') sneakNext();
@@ -2256,6 +2264,7 @@ $('oRetry').onclick = () => {
   if (fork) startFork(); else start(L, L < 0 ? CUR : undefined);
 };
 $('oNext').onclick = () => {
+  if (nextBusy || !$('noteCard').hidden) return; // 読みこみ中・おしらせカードが出ている間は受けつけない
   if (sneakReady()) return sneakOffer(); // P84 第1章のおわり: 先の仕掛けをちょい見せ
   if ($('oNext').dataset.go1) return start(0); // P29 リンクから来た人は1面へ
   if ($('over').classList.contains('endless')) return startEndless(0, run?.course ? D.jstDate() : null); // コースの「もう一度」はきょうのコース
@@ -2537,7 +2546,6 @@ const lineReady = Line.initLine().then(line => { lineInfo = line; $('ver').textC
   drawTitle(); drawNews(); drawEvents(); drawRecap(); loadOpenEvents(); if (evNow()) setCh(evNow().key);
   // まだ1面もクリアしていない人は、タイトルを通らずすぐ1面から（リンク・確認用のURLから来たときをのぞく）
   const debut = noteOk() && !VIA_LINK && !mainClear() && !dailyEver() && !['map', 'home', 'event'].some(k => params.has(k));
-  if ($("game").hidden && !VIA_LINK && !debut) titleNotes(); // P64 タイトルで出すコーチマーク（起動したとき）
   otoshidama();
   lineReady.then(homeIconOpen); // P80 ホーム画面のアイコンからひらいた
   if (!VIA_LINK) setTimeout(checkBadges, 600); // 前から遊んでいた人のコレクションも、ここでさかのぼって達成（リンクから来たときは帯に重ねないよう、クリア時にまとめて）
@@ -2551,6 +2559,7 @@ const lineReady = Line.initLine().then(line => { lineInfo = line; $('ver').textC
     const i = STAGES.findIndex(st => st.id === params.get('st'));
     if (i >= 0) { challenge = readChallenge(); start(i); }
   }
+  if ($("game").hidden && !VIA_LINK && !debut) titleNotes(); // P64 タイトルで出すコーチマーク・カード（起動したとき）。途中から再開したとき（読みこみを待つ面も）は出さないよう、再開のあとで決める
   if (SHOW) showScreen(SHOW);
   regSW();
   window.PS = { E, STAGES, start, go, save, get cur() { return CUR; }, get s() { return s; }, reset: () => { localStorage.removeItem(SAVE_KEY); location.reload(); }, cfxNow: () => checkBadges() }; // コンソールからいじる用（cfxNow: 検査でコレクションの演出をすぐ出して閉じる）

@@ -168,6 +168,46 @@ for (const size of [[320, 504], [340, 640], [360, 460], [390, 753], [430, 829]])
   e = await env({ save: at(4), size }); await e.go(); await e.win(4); if (await e.card(/1問/)) await chk(e, 'daily'); else ok(false, `${size} 案内が出ない`); await e.ctx.close();
   e = await env({ save: { ...at(9), mail: { at: DAY1 } }, size }); await e.go(); await e.win(9); await e.page.$eval('#oNext', b => b.click()); if (await e.card(/この先/)) await chk(e, 'sneak'); else ok(false, `${size} ちょい見せが出ない`); await e.ctx.close();
 });
+// 2026-12-26 読みこみが遅いとき・押すのが早いときの取りこぼし（ONLY=race）
+job('race', async () => { // 10面の「つぎへ」を、ちょい見せの面を読みこんでいる間にもう1回押す → 先へ進まず、読めたらカードが出る
+  const e = await env({ save: { ...at(9), mail: { at: DAY1 } } }), p = e.page; let open = null; const gate = new Promise(r => { open = r; });
+  await p.route('**/stages/practice.json', async r => { await gate; r.continue().catch(() => {}); });
+  await e.go(); await e.win(9);
+  await p.$eval('#oNext', b => b.click()); await p.waitForTimeout(400); await p.$eval('#oNext', b => b.click()); await p.waitForTimeout(600);
+  const mid = await p.evaluate(() => ({ cur: PS.cur?.id, over: !document.getElementById('over').hidden, door: !!document.querySelector('.chdoor'), sneak: PS.save.note?.sneak || 0 }));
+  ok(mid.cur === stages[9].id && mid.over && !mid.door && !mid.sneak, `読みこみ中に「つぎへ」を2回押しても、先へ進まない・印はまだ付かない ${JSON.stringify(mid)}`);
+  open(); ok(await e.card(/この先の氷/), '読めたら、ちょい見せのカードが出る'); ok(!await p.$('.chdoor') && (await e.save()).note?.sneak === 1, 'とびらは出ていない・印はカードを出したときに付く');
+  await p.$eval('#oNext', b => b.click()); await p.waitForTimeout(300); ok(await e.vis('noteCard') && await p.evaluate(() => PS.cur?.id) === stages[9].id, 'カードが出ている間の「つぎへ」は受けつけない');
+  await p.click('#ncYes'); await p.waitForTimeout(2500); ok(await p.evaluate(() => !!PS.cur?.sneak), '「すべってみる」でちょい見せの面');
+  ok(!e.errors.length, 'エラーなし ' + (e.errors[0] || '')); await e.ctx.close();
+});
+job('race', async () => { // べつの日に、イベント面の途中から再開（読みこみが遅い）→ 起動時のカードは出さず、岩がうごいた面は次の機会まで残る
+  const e = await env({ save: { ...at(12), first: '20261220', lastOpen: '20261225', note: { day: 1, sneak: 1 }, mail: { at: '20261220', got: '20261221' }, own: { kaban: 1 }, moved: { map: stages[4].map, opt: stages[4].opt, ymd: '20261225' } }, day: '2026-12-26' }), p = e.page;
+  await e.ctx.addInitScript(() => { if (localStorage.getItem('race-once')) return; localStorage.setItem('race-once', '1'); sessionStorage.setItem('penguin-slide-resume-v1', JSON.stringify({ ev: 'xmas', evn: 1, moves: [], ms: 0 })); });
+  await p.route('**/stages/xmas.json', async r => { await new Promise(q => setTimeout(q, 1500)); r.continue().catch(() => {}); });
+  await p.goto(srv.url + '?nosw', { waitUntil: 'commit' });
+  let seen = false; for (let t = 0; t < 14; t++) { await p.waitForTimeout(250); seen ||= await p.evaluate(() => !document.getElementById('noteCard').hidden).catch(() => false); }
+  const s = await e.save(); ok(await p.evaluate(() => PS.cur?.ev) === 'xmas' && await e.vis('game'), 'おそい読みこみでも、イベント面の途中から再開する');
+  ok(!seen && !!s.moved && !s.back, `再開するときは、起動時のカードを出さない・岩がうごいた面は消えない（カード=${seen} moved=${!!s.moved} back=${s.back}）`);
+  await p.unroute('**/stages/xmas.json'); await p.$eval('#gHome', b => b.click()); await p.waitForTimeout(300); await p.$eval('#ghYes', b => b.click()); await p.waitForTimeout(1500);
+  ok(await e.vis('title') && !await e.vis('noteCard') && !!(await e.save()).moved, '再開した面からホームにもどっても、まだ出さない');
+  await e.go(); ok(await e.card(/おかえり/) && /岩が1つ/.test(await p.textContent('#ncP')), '次に開いたときに、岩がうごいた面のカードが出る');
+  ok(!e.errors.length, 'エラーなし ' + (e.errors[0] || '')); await e.ctx.close();
+});
+job('race', async () => { // クリアした直後（クリア画面が出る前）に「さいしょから」「もどす」を押す → 解いた盤のままクリア画面
+  const e = await env({ save: { ...at(13), note: { day: 1, sneak: 1 }, mail: { got: DAY1 } } }), p = e.page; await e.go();
+  await p.evaluate(() => PS.start(13)); await p.waitForTimeout(2500);
+  for (let k = 0; k < 40; k++) { const m = await p.evaluate(() => { const r = PS.E.solveState(PS.E.clone(PS.s)) || []; return r.length > 1 ? [r[0].id, r[0].dir] : null; }); if (!m) break; await step(p, ...m); await p.waitForTimeout(400); }
+  const opt = stages[13].opt;
+  await p.evaluate(async () => { const m = PS.E.solveState(PS.E.clone(PS.s))[0]; await PS.go(m.id, m.dir); document.getElementById('rs').click(); document.getElementById('ud').click(); });
+  await p.waitForTimeout(3000);
+  const r = await p.evaluate(() => ({ over: !document.getElementById('over').hidden, won: PS.E.won(PS.s), mv: PS.s.moves, hud: document.getElementById('mv').textContent, opp: document.getElementById('opp').textContent }));
+  ok(r.over && r.won && r.mv === opt && +r.hud === opt && !/\D0手/.test(r.opp), `クリアした直後に「さいしょから」「もどす」を押しても、解いた盤（最短の ${opt}手）のままクリア画面 ${JSON.stringify(r)}`);
+  await e.pops(); await p.$eval('#oRetry', b => b.click()); await p.waitForTimeout(2600); const one = () => p.evaluate(async () => { const m = PS.E.solveState(PS.E.clone(PS.s))[0]; await PS.go(m.id, m.dir); return PS.s.moves; });
+  ok(await one() === 1 && await p.$eval('#ud', b => (b.click(), PS.s.moves)) === 0, 'クリア画面の「もう一度」のあとは、ふつうに「もどす」が効く');
+  await one(); await p.$eval('#rs', b => b.click()); await p.waitForTimeout(500); ok(await p.evaluate(() => PS.s.moves === 0 && !PS.E.won(PS.s)) && !await e.vis('over'), 'クリア前の「さいしょから」もふつうに効く');
+  ok(!e.errors.length, 'エラーなし ' + (e.errors[0] || '')); await e.ctx.close();
+});
 const run = async () => { for (let j; (j = jobs.shift());) try { await j(); } catch (e) { ok(false, '例外 ' + e.message.split('\n')[0]); } };
 await Promise.all([run(), run(), run(), run()]);
 await browser.close(); srv.close();
