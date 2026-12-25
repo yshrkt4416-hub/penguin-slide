@@ -123,7 +123,7 @@ function show(name) {
   if (name === 'title' || name === 'about') setCh(save.lastCh || 1);
   if (name === 'title') { drawTitle(); drawTitleGoal(); drawNews(); drawEvents(); drawRecap(); if (evNow()) setCh(evNow().key); requestAnimationFrame(titleFade); titleNotes(); }
   checkBadges();
-  if (name === 'shop') { drawShop(); Mx.track('shop_open', { from: shopFrom }); }
+  if (name === 'shop') { shopOver = null; drawShop(); Mx.track('shop_open', { from: shopFrom }); }
   if (name === 'badges') drawBadges();
   drawCoins();
 }
@@ -415,10 +415,14 @@ async function startEndless(k = 0, course = null) {
   const b = $('endless'); b.disabled = true; b.classList.add('wait');
   if (k === 0) { run = { k: 0, course, lives: LIVES, over: false, best0: course ? courseBest() : save.endless.best || 0 }; run.next = endlessOf(0); }
   // クリアしたのに次の面がまだできていないときは、盤の上に1行出す（できたら消す）
-  const tm = k > 0 ? setTimeout(() => { if (run && !run.over && !$('game').hidden) { hintMsg('つぎの面を よういしているよ…', true); boardEl.querySelector('.hintmsg.top')?.classList.add('nextwait'); } }, 300) : 0;
-  const st = await run.next;
-  clearTimeout(tm); boardEl.querySelector('.hintmsg.nextwait')?.remove();
+  const me = run; // この回の印。面を待っている間に「おわる」や「もう一度」があったら、あとからできた古い面は出さない
+  const tm = k > 0 ? setTimeout(() => { if (run === me && !run.over && !$('game').hidden) { hintMsg('つぎの面を よういしているよ…', true); boardEl.querySelector('.hintmsg.top')?.classList.add('nextwait'); } }, 300) : 0;
+  const st = await me.next;
+  clearTimeout(tm);
+  if (run !== me) return; // 新しい回がもう始まっている（ボタンや「よういしているよ」は新しい回のもの）
+  boardEl.querySelector('.hintmsg.nextwait')?.remove();
   b.disabled = false; b.classList.remove('wait');
+  if (me.over) return; // 待っている間に おわった（結果の画面・ホーム）: つぎの面は始めない
   run.k = k; run.next = endlessOf(k + 1); // 次の面を先に作っておく
   start(-1, st);
 }
@@ -532,7 +536,7 @@ function endlessTip(st) {
 // エンドレスの記録だけ残して終わりにする（結果画面は出さない）。れんしゅう（P58）に移るときもこれを通す
 function endlessSave() {
   run.over = true; queue = []; stopClock();
-  const got = CUR.endless - 1, best = got > run.best0, course = run.course;
+  const got = CUR.endless - (s && E.won(s) ? 0 : 1), best = got > run.best0, course = run.course; // 次の面を待っている間に おわったら、いまクリアした面も数える
   let first = false;
   if (course) {
     // P63 日付ごとの記録 save.courseLog {日付: その日のさいこう}（端末内だけ、30日分）。前の版の save.course も引きつぐ
@@ -1002,8 +1006,13 @@ $('shop').addEventListener('click', e => {
     if (h) { save.home = id; persist(); applyHome(); drawShop(); } else toggleWear(id); // 買ったらそのままつける
   }
 });
-$('shopBack').onclick = () => show(shopFrom);
-let shopFrom = 'title';
+// クリア画面の「最短の手順を見る」→ 券がない →「きせかえへ」から来たとき（shopOver）だけ、「もどる」でもとのクリア画面へ（中身はそのまま出し直す。★やコインは足さない・音や演出もやり直さない）
+$('shopBack').onclick = () => {
+  const back = shopOver && shopOver === CUR && L >= 0 && s && E.won(s) && !demo; shopOver = null;
+  if (!back) return show(shopFrom);
+  show('game'); hud(); $('over').hidden = false; Snd.duck(true);
+};
+let shopFrom = 'title', shopOver = null; // shopOver: クリア画面から来たときの面
 // P13 ステージ選択の上の目標帯: 「マフラーまで あと★n」とゲージ。届いたら「つける／はずす」
 function drawWear() {
   const w = WEARS[0], have = chapStars(1), ok = w.need();
@@ -2087,7 +2096,7 @@ $('oWatch').querySelector('.tk1').innerHTML = A.ticket() + '1';
 $('wNo').onclick = () => { $('watchAsk').hidden = true; };
 $('wYes').onclick = async () => {
   $('watchAsk').hidden = true;
-  if (!$('watchAsk').dataset.has) { shopFrom = 'title'; return show('shop'); }
+  if (!$('watchAsk').dataset.has) { shopFrom = 'title'; show('shop'); shopOver = CUR; return; } // 交換したら「もどる」でこのクリア画面にもどれる
   if (!(save.tickets > 0) || L < 0) return;
   const i = L;
   start(i);
