@@ -196,8 +196,8 @@ job('back', async () => { // 岩が1つうごいた面 → きょうの1問
   const q = await e.save(); ok(q.near?.id === stages[6].id && q.near.k === 0, '途中でやめた面を覚える'); await e.ctx.close();
   e = await env({ save: q, day: '2027-01-15' }); p = e.page; await e.go(); ok(await e.card(/おかえり/) && /このまえ.*とちゅう/.test(await p.textContent('#ncP')) && /STAGE 7/.test(await p.textContent('#ncYes')) && !await e.vis('ncNo'), '「このまえ とちゅうだった面」'); await e.ctx.close();
 });
-job('fork', async () => { // 最短を逃したとき
-  const e = await env({ save: { ...at(3), mail: { at: DAY1 } } }), p = e.page; await e.go(); await p.evaluate(() => PS.start(3)); await p.waitForTimeout(1500);
+job('fork', async () => { // 最短を逃したとき（「最短の手順を見る」は、券0で7面がまだの人には出さない＝tests/firstplay.mjs。ここは券を1まい持っている人で見る）
+  const e = await env({ save: { ...at(3), tickets: 1, mail: { at: DAY1 } } }), p = e.page; await e.go(); await p.evaluate(() => PS.start(3)); await p.waitForTimeout(1500);
   const miss = async () => { // 1手目は最短の道、2手目で遠回り
     const m = await p.evaluate(async () => { const E = await import('./js/engine.js'); const s = PS.s, k = E.solveState(s).length, a = E.solveState(s)[0], t = E.clone(s); E.slide(t, a.id, a.dir); for (const q of t.pens) if (!q.home) for (const d in E.DIRS) { const u = E.clone(t), r = E.slide(u, q.id, d), z = r && !r.fall && !E.won(u) && E.solveState(u); if (z && z.length + 2 > k) return [[a.id, a.dir], [q.id, d]]; } });
     for (const x of m) { await step(p, ...x); await p.waitForTimeout(400); } await e.solve();

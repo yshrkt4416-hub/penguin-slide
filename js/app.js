@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing, fillOperator } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '1.4.1';
+const VERSION = '1.4.2';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -326,7 +326,7 @@ $('recap').onclick = () => {
   const h = d.hard;
   $('rcGrid').innerHTML = tile('🏁', d.clear, 'クリアした面') + tile('⭐', d.stars, 'あつめた★') + tile('🔥', d.streak, 'さいこう連続') + tile('🐟', d.fish, 'とったさかな') +
     `<div class="rs wide"><i>🧗</i><p>${h ? `<small>いちばん手こずった面</small><b></b><em>${h.mv ? `${h.mv}手（最短 ${h.opt}手）` : `${'★'.repeat(h.stars)}（最短 ${h.opt}手）`}</em>` : '<small>いちばん手こずった面</small><b class="none">まだないよ。まずは1面から！</b>'}</p></div>`;
-  if (h) $('rcGrid').querySelector('.wide b').textContent = `STAGE ${h.n}${h.name ? ' ' + h.name : ''}`;
+  if (h) { const b = $('rcGrid').querySelector('.wide b'); b.textContent = ''; for (const t of [`STAGE ${h.n}`, h.name]) if (t) { const sp = document.createElement('span'); sp.textContent = t; b.append(sp, ' '); } } // 入らない幅では名前が2行目へ（「…」で切らない）
   $('recapSheet').hidden = false;
 };
 $('rcClose').onclick = () => { $('recapSheet').hidden = true; };
@@ -1018,7 +1018,7 @@ let shopFrom = 'title', shopOver = null; // shopOver: クリア画面から来�
 function drawWear() {
   const w = WEARS[0], have = chapStars(1), ok = w.need();
   $('wearbar').innerHTML = ok
-    ? `<div class="goal got"><span class="gi">${A.wearIcon(A.WEAR.now || w.id)}</span><p><b>きせかえ</b>${A.WEAR.now ? `${wearLabel(A.WEAR.now)}をつけているよ` : 'さかなコインで交換できるよ'}</p><button type="button" class="gget${save.wearNew ? ' new' : ''}" data-shop="1">えらぶ</button></div>`
+    ? `<div class="goal got"><span class="gi">${A.wearIcon(A.WEAR.now || w.id)}</span><p><b>きせかえ</b>${A.WEAR.now ? `${wearLabel(A.WEAR.now)}をつけているよ` : '<span class="nw">さかなコインで</span><span class="nw">交換できるよ</span>'}</p><button type="button" class="gget${save.wearNew ? ' new' : ''}" data-shop="1">えらぶ</button></div>`
     : `<div class="goal"><span class="gi">${A.wearIcon(w.id)}</span><p><b>${w.name}</b>まで あと<em>★${20 - have}</em><br><small>こおりのはら（1〜10面）で★20</small></p><i class="gbar"><i style="width:${Math.round(have / 20 * 100)}%"></i></i></div>`;
 }
 $('wearbar').onclick = e => {
@@ -1123,7 +1123,9 @@ const TUTORIAL = [
 // 帯の面の名前は必ず全部見せる。入りきらないときは「最速」の札を出さない（最速タイムはクリア画面に出る）。
 // 札を省いても入りきらない（長い名前＋魚の数）ときは、379px 以下と同じように折り返す（.btop.wrap）
 function fitBest() {
-  const b = $('bBest'), n = $('bName'), top = n.parentElement, cut = () => n.scrollWidth > n.clientWidth + 1;
+  const b = $('bBest'), n = $('bName'), top = n.parentElement, rg = document.createRange();
+  // 1px でも入りきらないと「…」になる（2026-12-26: +1px のゆるみがあって「うみのおしょう…」が残っていた）。小数の幅でも見る
+  const cut = () => { rg.selectNodeContents(n); return n.scrollWidth > n.clientWidth || rg.getBoundingClientRect().width > n.getBoundingClientRect().width + 0.05; };
   top.classList.remove('wrap');
   if (b.textContent) b.hidden = false;
   if (!cut()) return;
@@ -1344,8 +1346,10 @@ function hud() {
   $('hn').textContent = free ? free : left ? '🎟' + left : '0';
   $('hb').classList.toggle('zero', !left); $('hb').classList.toggle('ticket', !free && !!left);
 }
+let retryAt = 0; // クリア画面の「もう一度／わかれ道から」を押した時刻。低い画面では同じ場所に「さいしょから」が来るので、二度押しの2回目を0.4秒だけ受けつけない
+const justRetried = () => performance.now() - retryAt < 400;
 $('rs').onclick = () => {
-  if (busy || justWon()) return;
+  if (busy || justWon() || justRetried()) return;
   if (CUR?.endless && s.moves > 0) { if (loseLife()) return void setTimeout(endlessOver, 700); }
   const keep = elapsed(), was = keep > 0; start(L, L < 0 ? CUR : undefined); clock.acc = keep; if (was) startClock(); }; // 最初からでもタイムは続く
 // 動いている間（おうちに入る演出など）に押された「戻す」は、終わってからやる
@@ -1353,7 +1357,7 @@ let undoQueued = false;
 const UNDO_ENDLESS = 3; // エンドレスの「戻す」は1面3回まで（ライフ制が効くように）
 const undoLeft = () => run && CUR?.endless ? Math.max(0, UNDO_ENDLESS - (run.undo?.[CUR.endless] || 0)) : Infinity;
 function drawUndo() { $('ud').textContent = undoLeft() === Infinity ? 'もどす' : `もどす ${undoLeft()}`; }
-$('ud').onclick = () => { if (justWon()) return; if (busy) { if (hist.length && undoLeft() > 0) { undoQueued = true; queue = []; } return; } if (!hist.length) return;
+$('ud').onclick = () => { if (justWon() || justRetried()) return; if (busy) { if (hist.length && undoLeft() > 0) { undoQueued = true; queue = []; } return; } if (!hist.length) return;
   if (undoLeft() <= 0) { Snd.play('nope'); hintMsg('この面はもうもどせないよ', true); setTimeout(() => boardEl.querySelector('.hintmsg.top')?.remove(), 2500); return; }
   if (CUR?.endless) { run.undo = run.undo || {}; run.undo[CUR.endless] = (run.undo[CUR.endless] || 0) + 1; drawUndo(); }
   clearHint(); s = hist.pop(); sel = null; moveLog.pop(); moveSeq.pop(); saveResume(); Snd.play('undo'); place(); markHomes(); paintIce(); paintFish(); hud(); showArrows(); afterMove(); };
@@ -2351,6 +2355,7 @@ async function sneakEnd() {
 $('oRetry').onclick = () => {
   if ($('over').classList.contains('endless')) return show('title');
   Mx.track('again', { step: fork ? 'fork' : $('o3').hidden ? 'retry' : 'order', st: mSt(CUR) }); // やり直しがどう押されたか
+  retryAt = performance.now();
   if (fork) startFork(); else start(L, L < 0 ? CUR : undefined);
 };
 $('oNext').onclick = () => {

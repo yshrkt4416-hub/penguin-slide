@@ -3,7 +3,8 @@
 //    古い面づくりの結果が後から画面を書きかえない（結果の画面・ホームのまま。新しい回の面が古い面に入れかわらない）。待っている間に おわっても、クリアした面は記録に数える
 // ② クリア画面「最短の手順を見る」→ ヒント券0のダイアログ →「きせかえへ」→ 交換 →「もどる」で、もとのクリア画面にもどる
 //    （中身はそのまま・★やコインを足し直さない・「最短の手順を見る」がそのまま押せる。ホームから きせかえ へ行ったときの「もどる」はホーム）
-//   node tests/leftover.mjs   （ONLY=wait / shopback でしぼる）
+// ③ 点検で見つかった文字の切れ: 「つぎの面を よういしているよ…」が1行・どこまでもの結果カードに「クリアタイム」が出ない・ふりかえりのカードが低い画面でも切れない
+//   node tests/leftover.mjs   （ONLY=wait / shopback / fit でしぼる）
 import { readFileSync } from 'node:fs';
 import { serve, launch, step, SAVE_KEY, ROOT } from './lib.mjs';
 const { stages } = JSON.parse(readFileSync(ROOT + 'stages/stages.json'));
@@ -104,6 +105,33 @@ job('shopback', async () => { // ② クリア画面「最短の手順を見る�
   const d = await p.evaluate(k => ({ bar: !!document.getElementById('playBar'), tickets: JSON.parse(localStorage.getItem(k)).tickets }), SAVE_KEY);
   ok(t2 === '最短の手順を見る？' && d.bar && d.tickets === 0, `もどったクリア画面で「最短の手順を見る」がそのまま押せて、手順の再生が始まる（券${d.tickets}まい）`);
   ok(!e.errors.length, 'エラーなし ' + (e.errors[0] || '')); await e.ctx.close();
+});
+
+job('fit', async () => { // ③ 点検で見つかった文字の切れ（2026-12-26）
+  // 「つぎの面を よういしているよ…」は、盤が小さい 320×568・320×504 でも1行・画面の中
+  for (const size of [[320, 568], [320, 504], [390, 753]]) {
+    const e = await env({ save: at(30), init: HOLD, size }), p = e.page;
+    await e.go(); await p.evaluate(() => { window.__holdK = 1; });
+    await p.evaluate(() => document.getElementById('endless').click()); await p.waitForTimeout(300); await p.evaluate(() => document.getElementById('eCourseBtn').click());
+    await p.waitForFunction(() => PS.cur?.endless === 1 && !document.getElementById('game').hidden, null, { timeout: 20000 }).catch(() => {}); await p.waitForTimeout(2500);
+    await e.solve(); await p.waitForSelector('.hintmsg.nextwait', { timeout: 6000 }).catch(() => {});
+    const r = await p.evaluate(() => { const m = document.querySelector('.hintmsg.nextwait'); if (!m) return null; const rg = document.createRange(); rg.selectNodeContents(m); const tops = new Set([...rg.getClientRects()].filter(x => x.width > 0).map(x => Math.round(x.top / 4))), b = m.getBoundingClientRect(); return { lines: tops.size, left: Math.round(b.left), right: Math.round(b.right), vw: innerWidth }; });
+    ok(r && r.lines === 1 && r.left >= 4 && r.right <= r.vw - 4, `${size.join('×')}: 「つぎの面を よういしているよ…」は1行で画面の中 ${JSON.stringify(r)}`);
+    await e.tap('quit'); await p.waitForTimeout(600);
+    ok(await p.evaluate(() => !document.getElementById('over').hidden && getComputedStyle(document.querySelector('#over .res')).display === 'none'), `${size.join('×')}: どこまでもの結果カードに「クリアタイム」の行が出ない`);
+    await e.ctx.close();
+  }
+  // ふりかえり（ことしのペンギン）: 低い画面でもカードが画面の中（題と「とじる」が切れない）・「いちばん手こずった面」の名前が「…」で切れない
+  const hard = stages.findIndex(s => [...s.name].length >= 10 && stages.indexOf(s) >= 99); // 3けたの面番号＋10字の名前（いちばん長い形）
+  for (const size of [[320, 504], [360, 460], [320, 568], [360, 640], [390, 753]]) {
+    const e = await env({ save: { ...at(Math.max(120, hard + 1)), mv: { [stages[hard].id]: 44 }, best: {}, mail: { got: DAY1 } }, day: '2026-12-29', size }), p = e.page;
+    await e.go(); await e.pops(); await p.evaluate(() => document.getElementById('recap')?.click()); await p.waitForTimeout(600);
+    const r = await p.evaluate(() => { const sh = document.getElementById('recapSheet'); if (sh.hidden) return null; const c = sh.querySelector('.card').getBoundingClientRect(), b = sh.querySelector('.wide b'), rg = document.createRange(); rg.selectNodeContents(b);
+      const R = x => document.getElementById(x).getBoundingClientRect(), t = sh.querySelector('.rch').getBoundingClientRect();
+      return { top: Math.round(Math.min(c.top, t.top)), bottom: Math.round(Math.max(c.bottom, R('rcClose').bottom, R('rcShare').bottom)), vh: innerHeight, name: b.innerText.replace(/\n/g, '／'), cut: b.scrollWidth > b.clientWidth || rg.getBoundingClientRect().width > b.getBoundingClientRect().width + 0.5 }; });
+    ok(r && r.top >= 0 && r.bottom <= r.vh && !r.cut && /^STAGE \d+/.test(r.name), `${size.join('×')}: ふりかえりのカードが画面の中・面の名前が切れない ${JSON.stringify(r)}`);
+    await e.ctx.close();
+  }
 });
 
 for (const j of jobs) await j();

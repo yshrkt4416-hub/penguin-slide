@@ -69,12 +69,15 @@ for (const W of BW) {
   await page.goto(srv.url + '?nosw&dev=1'); await page.waitForFunction(() => window.PS && PS.STAGES);
   await page.evaluate(() => document.fonts.ready);
   // 長い名前（9字より上は全部、8・7字は先頭から少し）＋報告のあった2面・4面＋3けたの面番号＋短い名前の1面
-  const list = await page.evaluate(all => { const len = s => [...s.name].length, pick = new Set([0, 1, 3, 109, 299]); let k8 = 0, k7 = 0; PS.STAGES.forEach((s, i) => { if (len(s) >= 9 || all && len(s) >= 7 || len(s) === 8 && k8++ < 4 || len(s) === 7 && k7++ < 4) pick.add(i); }); for (const i of pick) PS.save.best[PS.STAGES[i].id] = 59900; return [...pick]; }, !!process.env.ALLNAMES);
+  // 幅390・320 は300面ぜんぶ（短い名前でも、魚の数や「最速」の札とならぶと入りきらない面があった: 149面「うず…」など）。全部の面に★3と最速を入れて見る
+  const full = W === 390 || W === 320 || !!process.env.ALLNAMES;
+  const list = await page.evaluate(all => { const len = s => [...s.name].length, pick = new Set([0, 1, 3, 109, 299]); let k8 = 0, k7 = 0; PS.STAGES.forEach((s, i) => { if (all || len(s) >= 9 || len(s) === 8 && k8++ < 4 || len(s) === 7 && k7++ < 4) pick.add(i); }); for (const i of pick) { PS.save.best[PS.STAGES[i].id] = 59900; if (all) PS.save.stars[PS.STAGES[i].id] = 3; } return [...pick]; }, full);
   for (const i of list) {
-    await page.evaluate(i => PS.start(i), i); await page.waitForTimeout(120);
+    await page.evaluate(i => PS.start(i), i); await page.waitForTimeout(full ? 40 : 120);
     const bad = await page.evaluate(() => {
       const $ = id => document.getElementById(id), out = [], R = e => e.getBoundingClientRect(), n = $('bName'), top = n.parentElement, band = R($('band'));
-      if (n.scrollWidth > n.clientWidth + 1) out.push(`面の名前が切れる（${n.scrollWidth} > ${n.clientWidth}px）`);
+      const rg = document.createRange(); rg.selectNodeContents(n); // 1px でも入りきらないと「…」になるので、ゆるみなし・小数の幅でも見る（+1px のゆるみで「うみのおしょう…」を見のがしていた）
+      if (n.scrollWidth > n.clientWidth || rg.getBoundingClientRect().width > R(n).width + 0.05) out.push(`面の名前が切れる（${n.scrollWidth} > ${n.clientWidth}px）`);
       const kids = [...top.children].filter(e => !e.hidden && R(e).width > 0);
       for (const e of kids) if (R(e).left < band.left - 0.5 || R(e).right > band.right + 0.5) out.push(`${e.id || e.className} が帯からはみ出す`);
       for (let a = 0; a < kids.length; a++) for (let b = a + 1; b < kids.length; b++) { const p = R(kids[a]), q = R(kids[b]); if (Math.min(p.right, q.right) - Math.max(p.left, q.left) > 0.5 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 0.5) out.push(`${kids[a].id || kids[a].className} と ${kids[b].id || kids[b].className} が重なる`); }
@@ -124,6 +127,29 @@ for (const W of [320, 330, 331, 340, 360, 374, 375, 390, 399, 400, 412, 430, 480
     }
   }
   if (errors.length) fails.push(`${W}px 下のボタン列 pageerror: ${errors.join(' / ')}`);
+  await page.close();
+}
+// 文字1.3倍（Android の文字サイズ設定は LINE の中でも効く）: ふつうの面で「さいしょから」の字がボタンからはみ出して、となりのヒントにかぶらない。
+// tests/homefit.mjs と同じやり方（スタイルシートの font-size をすべて1.3倍に書きかえる）。どこまでもペンギン（ボタン4つ）の1.3倍は、まだ入りきらない幅があるので見ていない
+for (const W of [320, 360, 375, 393, 412]) {
+  const { page, errors } = await open({ viewport: { width: W, height: 740 } });
+  await page.goto(srv.url + '?nosw&dev=1'); await page.waitForFunction(() => window.PS && PS.STAGES);
+  await page.evaluate(() => document.fonts.ready); await page.evaluate(() => PS.start(10)); await page.waitForTimeout(200);
+  await page.evaluate(z => { const px = v => v.replace(/(\d+(?:\.\d+)?)px/, (m, n) => (n * z).toFixed(2) + 'px');
+    const walk = rules => { for (const r of rules) { if (r.cssRules) walk(r.cssRules); if (!r.style) continue; const fs = r.style.getPropertyValue('font-size'); if (/px/.test(fs)) r.style.setProperty('font-size', px(fs), r.style.getPropertyPriority('font-size')); } };
+    for (const sh of document.styleSheets) { try { walk(sh.cssRules); } catch (e) {} } dispatchEvent(new Event('resize')); }, 1.3);
+  await page.waitForTimeout(300);
+  const bad = await page.evaluate(() => {
+    const R = e => e.getBoundingClientRect(), out = [], vw = innerWidth, btns = [...document.querySelectorAll('#game .bar.bottom button')].filter(b => !b.hidden && R(b).width > 0);
+    for (const b of btns) { const br = R(b), rg = document.createRange(); rg.selectNodeContents(b.id === 'hb' ? (b.querySelector('.ht').offsetParent ? b.querySelector('.ht') : b.querySelector('.hi')) : b); const t = rg.getBoundingClientRect();
+      if (t.left < br.left - 0.5 || t.right > br.right + 0.5) out.push(`「${b.id === 'hb' ? 'ヒント' : b.textContent.trim()}」の字がボタンからはみ出す（左${Math.round(t.left - br.left)}・右${Math.round(br.right - t.right)}px）`);
+      if (br.left < -0.5 || br.right > vw + 0.5) out.push(`${b.id} が画面の外`); }
+    for (let a = 0; a < btns.length; a++) for (let b = a + 1; b < btns.length; b++) { const p = R(btns[a]), q = R(btns[b]); if (Math.min(p.right, q.right) - Math.max(p.left, q.left) > 0.5 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 0.5) out.push(`${btns[a].id} と ${btns[b].id} が重なる`); }
+    return out;
+  });
+  rowN++;
+  if (bad.length) fails.push(`${W}px 下のボタン列（ふつうの面・文字1.3倍） ${bad.join('・')}`);
+  if (errors.length) fails.push(`${W}px 下のボタン列 1.3倍 pageerror: ${errors.join(' / ')}`);
   await page.close();
 }
 await browser.close(); srv.close();
