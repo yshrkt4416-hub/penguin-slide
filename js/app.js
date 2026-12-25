@@ -1129,7 +1129,7 @@ function start(i, stage) {
   s = E.load(st);
   if (st.opt == null) st.opt = E.solve(st); // 開発中にoptを書いていないマップでも遊べるように
   s.opt = st.opt;
-  hist = []; sel = null; busy = false; queue = []; undoQueued = false; hintQueued = false; Hints.reset(); paidKey = null; holeTold = false; moveLog = []; moveSeq = []; fork = null; stopFork?.(); dropBoard(); hintCount = 0; lastHint = null; hintPlan = null; planning = null; clearHint(); $('hb').classList.remove('glow'); $('ud').classList.remove('stuck');
+  hist = []; sel = null; busy = false; queue = []; undoQueued = false; hintQueued = false; Hints.reset(); paidKey = null; holeTold = false; moveLog = []; moveSeq = []; fork = null; stopFork?.(); ruleWas = null; dropBoard(); hintCount = 0; lastHint = null; hintPlan = null; planning = null; clearHint(); $('hb').classList.remove('glow'); $('ud').classList.remove('stuck');
   resetClock();
   $('over').hidden = true; $('over').classList.remove('endless');
   $('oRetry').textContent = 'もう一度'; $('oSel').hidden = false;
@@ -1477,18 +1477,26 @@ $('adYes').onclick = async () => {
   if (await M.showRewarded()) { Mx.track('ad', { kind: 'rewarded', step: 'shown' }); Hints.addTickets(1); hud(); hintMsg('ヒント券を1まいもらったよ！もう一度押してね'); }
 };
 // 今の盤面からはもう解けない: 「戻す」をぷるっと揺らして知らせる（ヒント回数は使わない）
+// 文は帯に出す（盤のペンギンや下のボタンに重ねない）。解ける形にもどったら、帯を元の文にもどす
+let ruleWas = null;
 function stuck() {
-  hintMsg('行き止まりかも。もどしてみよう', true); // 盤の上に出す（下のボタンに重ねない）
+  const b = $('bRule');
+  if (!ruleWas) {
+    ruleWas = { html: b.innerHTML, cls: b.className };
+    b.className = 'brule first'; setJa(b, '行き止まりかも。|もどしてみよう');
+    $('band').animate([{ transform: 'scale(1.04)' }, { transform: 'none' }], { duration: 300 });
+  }
   const u = $('ud'); u.classList.add('stuck'); u.classList.remove('nudge'); void u.offsetWidth; u.classList.add('nudge');
   u.addEventListener('animationend', () => u.classList.remove('nudge'), { once: true });
 }
+function unstick() { if (!ruleWas) return; $('bRule').innerHTML = ruleWas.html; $('bRule').className = ruleWas.cls; ruleWas = null; }
 // 手数が最短+3を超えたら💡を軽く光らせ、裏で「まだ解けるか」を調べる
 function afterMove() {
   const over = s.opt > 0 && s.moves > s.opt + (L >= 30 ? 1 : 3) && !E.won(s); // 第4章からは最短+1で💡を光らせる
   const early = L >= 0 && L < 20 && s.moves > 0 && !E.won(s); // P85 20面までは、解けなくなった手のすぐあとに知らせる
   $('ud').classList.remove('stuck');
   $('hb').classList.toggle('glow', over && Hints.left(CUR) > 0);
-  if (over || early) { const k = posKey(s); ensurePlan().then(m => { if (m === null && posKey(s) === k && !busy) stuck(); }); }
+  if (over || early) { const k = posKey(s); ensurePlan().then(m => { if (posKey(s) !== k || busy) return; if (m === null) stuck(); else unstick(); }); } else unstick();
 }
 
 function showArrows() {

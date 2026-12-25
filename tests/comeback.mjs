@@ -154,8 +154,8 @@ job('stuck', async () => { // 4面のわな: 2手進めてピンクを先に入�
   ok(!!path, `詰む手順がある (${path?.length}手)`);
   const glow = () => p.$eval('#ud', b => b.classList.contains('stuck'));
   for (const m of path) { ok(!await glow(), '詰む前は光らない'); await step(p, ...m); await p.waitForTimeout(700); }
-  ok(await glow() && /行き止まり/.test(await p.textContent('#board')), '詰んだ手のすぐあとに「もどす」が光る'); await e.shot('10-stuck');
-  await p.click('#ud'); await p.waitForTimeout(700); ok(!await glow(), 'もどすと消える'); await e.ctx.close();
+  ok(await glow() && /行き止まり/.test(await p.textContent('#band')), '詰んだ手のすぐあとに「もどす」が光る'); await e.shot('10-stuck');
+  await p.click('#ud'); await p.waitForTimeout(700); ok(!await glow() && !/行き止まり/.test(await p.textContent('#band')), 'もどすと消える'); await e.ctx.close();
 });
 job('flow', async () => { // イベントの帯
   for (const [n, w] of [[0, false], [2, false], [3, true]]) { const e = await env({ save: { ...at(n), first: '20261222', mail: { at: '20261222' } }, day: '2026-12-22' }); await e.go(); ok(await e.vis('xmas') === w, `${n}面クリア: クリスマスの帯は${w ? '出る' : '出ない'}`); await e.ctx.close(); }
