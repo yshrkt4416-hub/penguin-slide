@@ -289,7 +289,9 @@ button.hintb.glow{animation:hbglow 1.4s ease-in-out infinite}
 .band.in{animation:bdrop .45s cubic-bezier(.3,1.6,.5,1)}
 @keyframes bdrop{from{transform:translateY(-24px) scale(.9);opacity:0}}
 .btop{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
-.bst{font:400 18px "Lilita One";color:var(--b);letter-spacing:1px}
+.bst{font:400 18px "Lilita One","M PLUS Rounded 1c",sans-serif;color:var(--b);letter-spacing:1px}
+/* R-2 帯の先頭に日本語が入るとき（おしょうがつ 1/5・おためし・れんしゅう・12/26の面）: Lilita One に日本語が無く細い別の書体になるので、和文の太字で。app.js showIntro が .ja を付ける */
+.bst.ja{font:800 15px/1.35 "M PLUS Rounded 1c",sans-serif;letter-spacing:0}
 .bname{font-weight:800;font-size:14px;color:#3a6aa3}
 .bbest{font-weight:800;font-size:12px;color:#3a6aa3;background:#eef7ff;border-radius:999px;padding:0 8px}
 .bopt{font-weight:800;font-size:13px;color:#0b2d5c;background:#fff3c4;border-radius:999px;padding:0 10px 1px}
@@ -760,7 +762,7 @@ button.xmasb.done small{background:#fff;color:#178a5e;box-shadow:0 2px 0 #0e5e3f
 #shop{overflow-y:auto}
 #shop .items{flex:none;overflow:visible;padding-top:14px}
 /* ゲットの帯: 長い名前でも切れないように */
-.getb p{min-width:0}.getb p b{white-space:normal;line-height:1.25;font-size:15px}
+.getb p{min-width:0}.getb p b{white-space:normal;line-height:1.25;font-size:15px;word-break:keep-all;overflow-wrap:break-word} /* R-3 折れるのは「を」の後（app.js の <wbr>）だけ。「…ゲッ／ト！」にしない */
 /* 第6章 こどもペンギン（試作）: 小さめ、触っても動かない */
 .pg.kid{z-index:2;scale:.62;translate:0 9%}
 .pg.kid .heart,.pg.kid .wear{display:none}
@@ -1387,6 +1389,14 @@ button.recapb[hidden]{display:none}
 #title{justify-content:safe center;overflow-y:auto;overscroll-behavior:contain}
 @media (max-height:700px){#title .ver{display:none}#title .menu{margin-bottom:22px}}
 #title button b{text-wrap:balance}
+/* R-1 イベントの帯（.xmasb .nyb .evb）: 「ペンギンのお／しょうがつ」「クリ／ア！」と語の途中で折れないように。
+   題は 15px。折れるのは app.js drawEvents が入れる <wbr>（「ペンギンの」の後）だけ（n/5 のときは1行に入る。クリア後は丸が広いので2行）。
+   text-wrap を知らないブラウザでも同じになるよう white-space:normal と書く（上の balance は nowrap を打ち消すので、nowrap にはたよらない）。
+   進み具合の丸 .xp は1行。「クリア！」は和文の太字で（Lilita One に日本語が無く、細い別の書体になっていた）。 */
+#title button:is(.xmasb,.nyb,.evb){max-width:100%}
+#title button:is(.xmasb,.nyb,.evb) b{font-size:15px;white-space:normal;word-break:keep-all;overflow-wrap:normal}
+#title button:is(.xmasb,.nyb,.evb) .xp{flex:none;white-space:nowrap}
+#title button:is(.xmasb,.nyb,.evb).done .xp{font:800 13px "M PLUS Rounded 1c",sans-serif}
 @media (max-width:339px){#title .menu2 button b{font-size:13px;white-space:nowrap}}
 
 /* ==== デザイン係 v31 P48 ルールずかん: style.css の末尾に追記 ==== */

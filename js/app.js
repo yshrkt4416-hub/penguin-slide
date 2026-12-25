@@ -335,7 +335,7 @@ function drawEvents() {
     b.hidden = !evOn(ev) || (mainClear() < 3 && !DEV && !params.has('event') && !Object.keys(evSave(ev)).length); // P86 はじめての人は「あそぶ」を先に。3面クリアから出す
     if (b.hidden) continue;
     const n = EVSTAGES[ev.key] ? evDone(ev) : Object.keys(evSave(ev)).length;
-    b.innerHTML = `<span class="xf">${ev.icon()}</span><b>${ev.title}</b><span class="xp">${n >= 5 ? 'クリア！' : `${n}/5`}</span><small>${ev.until}</small>`;
+    b.innerHTML = `<span class="xf">${ev.icon()}</span><b>${ev.title.replace('ペンギンの', 'ペンギンの<wbr>')}</b><span class="xp">${n >= 5 ? 'クリア！' : `${n}/5`}</span><small>${ev.until}</small>`;
     b.classList.toggle('done', n >= 5);
   }
   requestAnimationFrame(titleFade);
@@ -1086,6 +1086,7 @@ function showIntro(st) {
   const debut = L === 0 && st === STAGES[0] && !mainClear(); // はじめての1面: 帯にロゴ、下に「このアプリについて」
   $('bSt').classList.toggle('blogo', debut);
   $('bSt').textContent = debut ? 'PENGUIN SLIDE!' : st.from ? `${st.from}さんの問題` : st.moved ? `${D.label(st.moved)}の面` : st.sneak ? 'おためし' : st.practice ? 'れんしゅう' : st.id === 'custom' ? 'おためし' : st.daily ? 'DAILY' : st.endless ? (run?.course ? 'COURSE' : 'ENDLESS') : st.ev ? `${EV[st.ev].tag} ${st.evn}/5` : `STAGE ${L + 1}`;
+  $('bSt').classList.toggle('ja', !debut && !st.from && /[\u3040-\u30ff\u4e00-\u9fff]/.test($('bSt').textContent)); // R-2 日本語が入るときは和文の太字（Lilita One に日本語が無い）
   $('bName').textContent = debut ? '' : st.name || '';
   if (debut) { $('hint').innerHTML = '<button type="button" id="hAbout">このアプリについて</button>'; $('hAbout').onclick = () => { aboutFrom = 'game'; $('aboutBtn').onclick(); }; }
   $('bOpt').textContent = s.opt > 0 ? s.opt : '?';
@@ -1830,7 +1831,7 @@ async function end() {
   $('getb').hidden = !gotWear;
   if (gotWear) {
     const w = WEARS.find(x => x.id === gotWear);
-    $('getb').querySelector('b').textContent = `${w ? w.name : ''}をゲット！`;
+    $('getb').querySelector('b').innerHTML = `${w ? w.name : ''}を<wbr>ゲット！`; // R-3 折れるなら「を」の後だけ（名前は WEARS の定数）
     $('getb').querySelector('.gp').innerHTML = penguinWith('r', gotWear);
   }
   $('oBadge').hidden = true;

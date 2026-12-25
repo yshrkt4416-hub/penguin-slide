@@ -33,6 +33,31 @@ for (const W of WIDTHS) {
     });
     if (bad.length) fails.push(`${W}px [${lv} / ${mv} / ${op} / ${tm}] ${bad.join('・')}`);
   }
+  // R-2: 面の帯の先頭（#bSt）に日本語が入るとき（おしょうがつ 4/5・おためし・れんしゅう・12/31の面）。和文の太字で出て、面名・最速・最短とぶつからず、帯からはみ出さない。
+  //   お正月の4面目（面名がいちばん長い「おせちのじゅうばこ」）を本物の入口から開き、あとは文字だけ入れかえる
+  if ([320, 340, 390].includes(W)) {
+    await page.goto(srv.url + '?nosw&dev=1&event=newyear'); await page.waitForFunction(() => window.PS && PS.STAGES);
+    await page.evaluate(() => { PS.save.newyear = { ny1: 3, ny2: 3, ny3: 3 }; document.getElementById('newyear').click(); });
+    await page.waitForFunction(() => /4\/5/.test(document.getElementById('bSt').textContent), null, { timeout: 6000 }).catch(() => {});
+    await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(300);
+    for (const [t, nm, best] of [[null, null, ''], ['おしょうがつ 4/5', 'おせちのじゅうばこ', '最速 59:59'], ['バレンタイン 5/5', 'さんにんでおうちへ', '最速 59:59'], ['12/31の面', 'ペンギンのクリスマス', ''], ['れんしゅう', 'おせちのじゅうばこ', '最速 59:59'], ['おためし', 'ペンギンのクリスマス', '']]) {
+      const bad = await page.evaluate(([t, nm, best]) => {
+        const $ = id => document.getElementById(id), R = e => e.getBoundingClientRect(), out = [], st = $('bSt');
+        if (t) { st.textContent = t; $('bName').textContent = nm; $('bBest').hidden = !best; $('bBest').textContent = best; $('bOpt').textContent = '19'; }
+        const cs = getComputedStyle(st), bd = $('band'), kids = [...bd.querySelector('.btop').children].filter(e => R(e).width > 0), rg = document.createRange();
+        if (!/^"?M PLUS Rounded 1c/.test(cs.fontFamily) || +cs.fontWeight < 700) out.push(`和文の太字でない (${cs.fontWeight} ${cs.fontFamily})`);
+        rg.selectNodeContents(st); const tr = [...rg.getClientRects()].filter(r => r.width > 0);
+        if (new Set(tr.map(r => Math.round(r.top))).size > 1) out.push('2行に折れる');
+        for (const r of tr) if (r.left < R(bd).left + 2 || r.right > R(bd).right - 2) out.push('文字が帯からはみ出す');
+        for (const k of kids) if (R(k).left < R(bd).left - 0.5 || R(k).right > R(bd).right + 0.5 || R(k).top < R(bd).top - 0.5) out.push(`${k.id || k.className} が帯からはみ出す`);
+        for (let a = 0; a < kids.length; a++) for (let b = a + 1; b < kids.length; b++) { const p = R(kids[a]), q = R(kids[b]); if (Math.min(p.right, q.right) - Math.max(p.left, q.left) > 0.5 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 0.5) out.push(`${kids[a].id || kids[a].className} と ${kids[b].id || kids[b].className} が重なる`); }
+        if (R(bd).right > innerWidth + 0.5 || R(bd).left < -0.5) out.push('帯が画面からはみ出す');
+        return [`${st.textContent}`, [...new Set(out)]];
+      }, [t, nm, best]);
+      if (!t && !/おしょうがつ 4\/5/.test(bad[0])) fails.push(`${W}px お正月の4面が開かない（#bSt=${bad[0]}）`);
+      if (bad[1].length) fails.push(`${W}px 帯 [${bad[0]}${nm ? ' / ' + nm : ''}] ${bad[1].join('・')}`);
+    }
+  }
   if (errors.length) fails.push(`${W}px pageerror: ${errors.join(' / ')}`);
   await page.close();
 }
