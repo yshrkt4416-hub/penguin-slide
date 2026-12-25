@@ -635,3 +635,24 @@ WEAR_SVG.kaban = `<g class="wear">
     <path d="M64 70 H94 V75 Q94 81 88 81 H70 Q64 81 64 75Z" fill="#b5804a"/><rect x="76" y="77" width="6" height="7" rx="2" fill="#fff6d6"/>
   </g>`;
 WEAR_VB.kaban = '20 42 78 52';
+
+// 面の小さな絵（「きのうの面」のカード用）。hi = [行, 列] のマスをピンクの枠で囲む
+export function miniMap(map, hi) {
+  const KID = { 1: 'r', 2: 'b', 3: 'y', 4: 'g' }, WARP = { o: '#7a4fd6', p: '#14a88f', q: '#e08a00' }, TURN = { '^': 0, '>': 90, v: 180, '<': 270 };
+  const cell = (ch, r, j) => {
+    const x = j * 20, y = r * 20, low = ch.toLowerCase(), pen = 'RBYG'.includes(ch) ? COL[low] : KID[ch] ? COL[KID[ch]] : '';
+    let o = `<rect x="${x + 1}" y="${y + 1}" width="18" height="18" rx="4" fill="#d9f0ff"/>`;
+    if (ch === '#') o += `<rect x="${x + 2}" y="${y + 2}" width="16" height="16" rx="6" fill="#3a4766"/><rect x="${x + 4}" y="${y + 3}" width="12" height="5" rx="2.5" fill="#fff"/>`;
+    else if (pen) { const k = KID[ch] ? .65 : 1; o += `<g transform="translate(${x + 10} ${y + 10}) scale(${k})"><ellipse rx="6.5" ry="8" fill="${pen}"/><ellipse cy="2" rx="4" ry="5" fill="#fff"/></g>`; }
+    else if ('rbyg'.includes(ch)) o += `<rect x="${x + 2.5}" y="${y + 2.5}" width="15" height="15" rx="4" fill="${COL[ch]}" opacity=".45"/><path d="M${x + 5} ${y + 15}a5 6 0 0 1 10 0z" fill="#fff"/>`;
+    else if (WARP[ch]) o += `<rect x="${x + 2}" y="${y + 2}" width="16" height="16" rx="5" fill="${WARP[ch]}"/><circle cx="${x + 10}" cy="${y + 10}" r="4" fill="none" stroke="#fff" stroke-width="2"/>`;
+    else if (ch in TURN) o += `<path transform="rotate(${TURN[ch]} ${x + 10} ${y + 10})" d="M${x + 10} ${y + 4}l5 6h-3v6h-4v-6h-3z" fill="#1a66d6"/>`;
+    else if ('xz_'.includes(ch)) o += `<path d="M${x + 5} ${y + 4}l4 5-2 3 4 4M${x + 9} ${y + 9}l6-2" fill="none" stroke="#2f7fb8" stroke-width="1.8" stroke-linecap="round"/>`;
+    else if (ch === '*') o += `<path d="M${x + 10} ${y + 4}v12M${x + 5} ${y + 7}l10 6M${x + 15} ${y + 7}l-10 6" stroke="#5a9fd0" stroke-width="1.8" stroke-linecap="round"/>`;
+    else if (ch === 'f') o += `<path d="M${x + 4} ${y + 10}q5-6 9 0l4-3v6l-4-3q-4 6-9 0z" fill="#f08a24"/>`;
+    return o;
+  };
+  const C = Math.max(...map.map(row => row.length));
+  return `<svg class="minimap" viewBox="0 0 ${C * 20} ${map.length * 20}" role="img" aria-label="面の絵">${map.map((row, r) => [...row].map((ch, j) => cell(ch, r, j)).join('')).join('')}`
+    + (hi ? `<rect x="${hi[1] * 20 + 1}" y="${hi[0] * 20 + 1}" width="18" height="18" rx="5" fill="none" stroke="#ff4b87" stroke-width="3"/>` : '') + '</svg>';
+}
