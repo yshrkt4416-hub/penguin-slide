@@ -583,6 +583,18 @@ button.daily[hidden]{display:none}
    券のときは💡をしまい、丸の左に字を置く。ボタンの余白ではなく字の右のすきまで寄せる（余白で寄せるとボタンの幅の分け方が変わり、となりの字が切れる）。
    幅330px以下は💡だけなので今のまま */
 @media (min-width:331px){.bottom button.hintb .ht{margin-right:6px}.bottom button.hintb.ticket .ht{margin-right:26px}.bottom button.hintb.ticket .hi{display:none}}
+/* 下のボタンは、字が入りきらないときだけ その分ひろがる（Android の文字1.3倍で「さいしょから」がとなりにはみ出していた）。ふだんの大きさでは同じ幅のまま */
+.bottom button{min-width:min-content}
+/* どこまでもペンギンの結果カードに「クリアタイム 0.0秒」が出ていた（#over .res の display:flex が勝っていた） */
+#over.endless .res{display:none}
+/* 「つぎの面を よういしているよ…」は1行で（盤が小さい画面では盤より少し広くなる。画面の中には収まる） */
+.hintmsg.top.nextwait{max-width:none}
+/* えらぶ画面の帯の文は、かたまりの間でだけ折る（幅320で「交換でき／るよ」と折れていた） */
+.goal p .nw{display:inline-block;white-space:nowrap}
+/* ふりかえりのシート: 低い画面（LINE の中の 320×504・360×460 など）ではカードが画面より高く、上の題と下の「とじる」が切れていた
+   → 高さ560px以下はペンギンの列をしまい、480px以下はすきまと数字をつめる（tests/leftover.mjs の recap） */
+@media (max-height:560px){.recap .rhero{display:none}}
+@media (max-height:480px){.recap .rgrid{gap:6px;margin-bottom:8px}.recap .rs{padding:5px 6px 4px}.recap .rs:not(.wide) b{font-size:24px}.recap .rs.wide{padding:5px 12px}.recap button.rshare{margin-bottom:6px}}
 .homeask h2{font:800 22px "M PLUS Rounded 1c",sans-serif;color:#0b2d5c}
 /* ==== デザイン係 v6（2026-12-18 18:15）: v5 の後ろに追記 ==== */
 
@@ -957,6 +969,7 @@ body:has(#app[data-ch="7"]){background:#1a2b6b}
 .ctab.lock,.ctab.lock:disabled{opacity:1;background:#c4dcf1;box-shadow:0 4px 0 #94b6d6;justify-content:center}
 .ctab.lock b{background:#94b6d6;text-shadow:none;position:relative}
 .ctab.lock::after{content:"🔒";font-size:14px;margin-top:2px}
+.ctab.lock{cursor:default}.ctab.lock:active{transform:none;box-shadow:0 4px 0 #94b6d6}   /* P-5 カギのタブは押せる（下のカギのカードまでスクロール）が、見た目はカギのまま＝押しても沈まない */
 .ctab[data-ch="1"]{--c:#5fd3ff;--d:#1b7fd1}.ctab[data-ch="2"]{--c:#8f86ff;--d:#5a4fd6}.ctab[data-ch="3"]{--c:#ff9e6e;--d:#e0663a}
 .ctab[data-ch="4"]{--c:#3b4bb0;--d:#1f2c78}.ctab[data-ch="5"]{--c:#19c2c9;--d:#0e8f95}.ctab[data-ch="6"]{--c:#6fcf6a;--d:#3a8f4a}
 .ctab[data-ch="7"]{--c:#8f86ff;--d:#1a2b6b;background-image:linear-gradient(115deg,#5fd3ff 0 17%,#8f86ff 17% 34%,#ff9e6e 34% 50%,#6fd6cf 50% 66%,#19c2c9 66% 83%,#8fe08a 83%)}
@@ -1083,6 +1096,7 @@ button.bell .dot[hidden]{display:none}
 .nband .ngo span{flex:1;min-width:0;font-weight:800;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
 .nband .ngo b{flex:none;font-size:12px;font-weight:800;color:#fff;background:#14b85a;border-radius:999px;padding:3px 10px}
 .nband .nx{flex:none;width:30px;height:30px;min-height:0;padding:0;border-radius:50%;background:#eef5fc;color:#5f7fa0;box-shadow:none;font-size:16px;line-height:1}
+.nband .nx{position:relative}.nband .nx::after{content:"";position:absolute;inset:-7px}   /* C-12 × の押せる所だけ 44×44 に広げる（見た目は 30×30 のまま。帯の高さ・並びは変えない） */
 
 /* ---- 3) おしらせ一覧（🔔を押したとき。既存のモーダル .over.homeask を使う） ----
    <div class="over homeask news" id="newsList" hidden><div class="card"><h2>おしらせ</h2>
@@ -1379,7 +1393,7 @@ button.recapb small{font-size:12px;font-weight:800;color:#9fb6ff}
 .rs.wide{grid-column:1/-1;flex-direction:row;gap:10px;padding:8px 12px;text-align:left}
 .rs.wide i{font-size:24px}
 .rs.wide p{margin:0;display:flex;flex-direction:column;line-height:1.3;min-width:0}
-.rs.wide b{font:800 15px "M PLUS Rounded 1c",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rs.wide b{font:800 15px "M PLUS Rounded 1c",sans-serif}.rs.wide b span{display:inline-block;white-space:nowrap}   /* 面番号と名前は1かたまりずつ。入らない幅では名前が2行目へ（「…」で切らない。2026-12-26） */
 .rs.wide em{font-style:normal;font-weight:800;font-size:12px;color:#e0663a}
 button.rshare{width:100%;background:var(--line);box-shadow:0 5px 0 #04913d;margin-bottom:10px}
 /* 3) シェアのカード画像: assets/share-recap.png（1040×676, 20:13。もとは assets/share-recap-source.html）。数字はFlexの行で:
@@ -1795,6 +1809,15 @@ body.bigmark .pg .mkg,body.bigmark .cell .home .mkg{transform:scale(1.5)}
 .chdoor h2{margin:2px 0 10px;font-size:32px;font-weight:900;text-shadow:0 4px 0 rgba(0,0,0,.2)}
 .chdoor p{margin:0 0 24px;font-size:18px;font-weight:900;line-height:1.7;word-break:keep-all}
 .chdoor .cd-go{min-width:200px;min-height:52px;border-radius:20px;background:#fff;color:#0b2d5c;font-size:20px;font-weight:900;box-shadow:0 6px 0 rgba(0,0,0,.25)}
+/* P-1: 「はじめる」をクリア画面の「つぎへ」と同じ場所・同じ大きさに（下に固定）。絵・章名・詩は、ボタンの上の空きのまん中。
+   数字は #over .card .row と #oNext の決まりの写し（左右20px・下16px＋safe-area・高さ60px、高さ620px以下は下12px・高さ52px）。あちらを変えるときは、ここも同じに（tests/door.mjs が見ている） */
+.chdoor{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+.chdoor .cd-go{position:absolute;left:20px;right:20px;bottom:calc(16px + env(safe-area-inset-bottom));min-width:0;min-height:60px;font-size:24px;letter-spacing:4px}
+.chdoor p{margin-bottom:0}
+.chdoor h2{white-space:nowrap}
+@media (max-width:340px){.chdoor h2{font-size:28px}}
+@media (max-height:620px){.chdoor{padding-bottom:76px}.chdoor .cd-go{bottom:12px;min-height:52px}}
+@media (max-height:520px){.chdoor .cc-art{transform:scale(1.3)}.chdoor h2{font-size:28px;margin:0 0 6px}.chdoor p{font-size:16px;line-height:1.55}}
 
 /* ==== デザイン係 v47 ホームボタン・「ホームにもどる？」・コレクション・手に入れたときの演出: css/style.css の末尾に追記 ==== */
 
@@ -1855,7 +1878,7 @@ body.bigmark .pg .mkg,body.bigmark .cell .home .mkg{transform:scale(1.5)}
      <button type="button" class="cfx-ok">やったね！</button><button type="button" class="cfx-go">コレクションを見る</button>
    </div>${'<i class="cf"></i>'.repeat(14)}</div>
    2つ以上なら1つずつ。動きは拡大・回転・まっすぐ落ちるだけ。音はクリアの音のあとに「きらん」1回（今の効果音でよい）。 */
-.cfx{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;background:rgba(6,22,52,.72);overflow:hidden;animation:cfxfade .2s ease-out}
+.cfx{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;background:rgba(6,22,52,.96);overflow:hidden;animation:cfxfade .2s ease-out}
 .cfx-in{position:relative;width:min(84vw,300px);text-align:center;color:#fff;display:flex;flex-direction:column;align-items:center}
 .cfx-ray{position:absolute;left:50%;top:60px;width:340px;height:340px;margin:-170px 0 0 -170px;border-radius:50%;pointer-events:none;
   background:repeating-conic-gradient(rgba(255,231,163,.35) 0 10deg,transparent 10deg 22deg);-webkit-mask:radial-gradient(circle,#000 30%,transparent 70%);mask:radial-gradient(circle,#000 30%,transparent 70%);animation:cfxspin 8s linear infinite}
@@ -1910,7 +1933,8 @@ body.bigmark .pg .mkg,body.bigmark .cell .home .mkg{transform:scale(1.5)}
 #game .bar.fit4 .pill{font-size:14px;padding:2px 5px;border-width:2px}
 #game .bar.fit4 .pill.time>small:first-child{display:none}
 #game .bar.fit4 button.sm{padding:4px 7px}
-#game .bar.fit4 .hbtn{width:32px;min-width:32px}
+#game .bar.fit4 .hbtn{width:36px;min-width:36px}
+#game .bar button.sm{min-width:36px}   /* V-4 ≡・🏠・🔊 の押せる幅は最小36px（fit4 でも 32px まで細くしない。そのぶん幅320では fit の段が早く進む） */
 #game .bar.fit5 .pill .of{display:none}   /* 最後の手: 最短は下の帯にも出ているので上バーからは外す */
 #game .bar.fit6 .pill.time{display:none}
 /* 12/20 一般公開前: 白いキャッチコピー（クリスマス・お正月・第8〜10章など）が白い氷山にかかると読めなかった → 暗いふちどりを付ける */

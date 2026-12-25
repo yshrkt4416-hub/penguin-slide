@@ -77,6 +77,9 @@ jobs:
       - name: 340px表示
         if: always()
         run: node tests/narrow.mjs
+      - name: えらぶ画面のカギの章タブ・おしらせの帯の ×・上バーのボタン幅
+        if: always()
+        run: node tests/selecttab.mjs
       - name: 340pxのスクリーンショットを保存
         if: always()
         uses: actions/upload-artifact@v4
@@ -153,6 +156,9 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: きょうの1問の案内・手紙・おかえり・ちょい見せ・もどすの合図
         run: node tests/comeback.mjs
+      - name: 前からあった取りこぼし（どこまでもの待ち中の「おわる」・きせかえからクリア画面へもどる・低い画面の文字の切れ）
+        if: always()
+        run: node tests/leftover.mjs
 
   homefit:
     name: ホーム1画面 12サイズ・文字1.3倍 ${{ matrix.shard }}/2
@@ -206,6 +212,9 @@ jobs:
       - name: クリア画面のカードで文字が切れない（章の最後の面・低い画面）
         if: matrix.shard == 1
         run: node tests/clearfit.mjs
+      - name: 章のとびらの「はじめる」が「つぎへ」と同じ場所・文字がかぶらない・二度押しで飛ばない
+        if: always() && matrix.shard == 2
+        run: node tests/door.mjs
 
   tutorial:
     name: チュートリアル（はじめての人として1〜10面）
@@ -220,6 +229,9 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: ?fresh=1 で吹き出しが1回ずつ出る・画面に収まる・タイマーが止まる・とばす／見る
         run: node tests/tutorial.mjs
+      - name: はじめての人まわり（券0の「最短の手順を見る」・きせかえの吹き出しのOK・第1章クリアの文・0手の家ボタン・吹き出しの改行）
+        if: always()
+        run: node tests/firstplay.mjs
       - name: スクリーンショットを保存
         if: always()
         uses: actions/upload-artifact@v4

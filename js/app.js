@@ -9,7 +9,7 @@ import * as M from './monetize.js';
 import { policyHTML, operatorMissing, fillOperator } from './policy.js';
 import * as Mx from './metrics.js';
 
-const VERSION = '1.4.1';
+const VERSION = '1.4.2';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -123,7 +123,7 @@ function show(name) {
   if (name === 'title' || name === 'about') setCh(save.lastCh || 1);
   if (name === 'title') { drawTitle(); drawTitleGoal(); drawNews(); drawEvents(); drawRecap(); if (evNow()) setCh(evNow().key); requestAnimationFrame(titleFade); titleNotes(); }
   checkBadges();
-  if (name === 'shop') { drawShop(); Mx.track('shop_open', { from: shopFrom }); }
+  if (name === 'shop') { shopOver = null; drawShop(); Mx.track('shop_open', { from: shopFrom }); }
   if (name === 'badges') drawBadges();
   drawCoins();
 }
@@ -131,7 +131,14 @@ function show(name) {
 // 見ている章で背景を変える（ステージ選択のスクロール）
 function chOfScroll() { if (!$('select').hidden) setCh(selCh); } // 背景は今のタブの章
 let selCh = 1; // P30 ステージ選択で開いている章
-$('ctabs').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; selCh = +b.dataset.ch; drawSelect(); $('stages').scrollTop = 0; chOfScroll(); };
+$('ctabs').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  if (b.classList.contains('lock')) { // P-5 カギの章タブ: 押したら「あと★いくつで開くか」のカード（.chcard.lock）まで #stages だけをスクロール（scrollIntoView は #app までずらす）。章は開かない
+    let p = +b.dataset.ch - 1; while (p > 1 && !unlocked(p * 10 - 10)) p--; // カギのカードは「その手前の開いている章」の一覧の下にある
+    Snd.play('tap'); if (p !== selCh) { selCh = p; drawSelect(); $('stages').scrollTop = 0; chOfScroll(); }
+    const st = $('stages'), k = st.querySelector('.chcard.lock');
+    if (k) st.scrollTo({ top: st.scrollTop + k.getBoundingClientRect().top - st.getBoundingClientRect().top - 8, behavior: 'smooth' });
+    return; }
+  selCh = +b.dataset.ch; drawSelect(); $('stages').scrollTop = 0; chOfScroll(); };
 // タイトル: 未クリアの面があれば「つづきから STAGE n」で1タップでゲームへ。はじめての人は「あそぶ」で1面へ。
 const nextStage = () => STAGES.findIndex((st, i) => !starsOf(st) && unlocked(i));
 // タイトルが縦に収まらないとき（320×568 でボタンが多い日など）、下のふちをうすくして「下にまだある」とわかるようにする
@@ -319,7 +326,7 @@ $('recap').onclick = () => {
   const h = d.hard;
   $('rcGrid').innerHTML = tile('🏁', d.clear, 'クリアした面') + tile('⭐', d.stars, 'あつめた★') + tile('🔥', d.streak, 'さいこう連続') + tile('🐟', d.fish, 'とったさかな') +
     `<div class="rs wide"><i>🧗</i><p>${h ? `<small>いちばん手こずった面</small><b></b><em>${h.mv ? `${h.mv}手（最短 ${h.opt}手）` : `${'★'.repeat(h.stars)}（最短 ${h.opt}手）`}</em>` : '<small>いちばん手こずった面</small><b class="none">まだないよ。まずは1面から！</b>'}</p></div>`;
-  if (h) $('rcGrid').querySelector('.wide b').textContent = `STAGE ${h.n}${h.name ? ' ' + h.name : ''}`;
+  if (h) { const b = $('rcGrid').querySelector('.wide b'); b.textContent = ''; for (const t of [`STAGE ${h.n}`, h.name]) if (t) { const sp = document.createElement('span'); sp.textContent = t; b.append(sp, ' '); } } // 入らない幅では名前が2行目へ（「…」で切らない）
   $('recapSheet').hidden = false;
 };
 $('rcClose').onclick = () => { $('recapSheet').hidden = true; };
@@ -408,10 +415,14 @@ async function startEndless(k = 0, course = null) {
   const b = $('endless'); b.disabled = true; b.classList.add('wait');
   if (k === 0) { run = { k: 0, course, lives: LIVES, over: false, best0: course ? courseBest() : save.endless.best || 0 }; run.next = endlessOf(0); }
   // クリアしたのに次の面がまだできていないときは、盤の上に1行出す（できたら消す）
-  const tm = k > 0 ? setTimeout(() => { if (run && !run.over && !$('game').hidden) { hintMsg('つぎの面を よういしているよ…', true); boardEl.querySelector('.hintmsg.top')?.classList.add('nextwait'); } }, 300) : 0;
-  const st = await run.next;
-  clearTimeout(tm); boardEl.querySelector('.hintmsg.nextwait')?.remove();
+  const me = run; // この回の印。面を待っている間に「おわる」や「もう一度」があったら、あとからできた古い面は出さない
+  const tm = k > 0 ? setTimeout(() => { if (run === me && !run.over && !$('game').hidden) { hintMsg('つぎの面を よういしているよ…', true); boardEl.querySelector('.hintmsg.top')?.classList.add('nextwait'); } }, 300) : 0;
+  const st = await me.next;
+  clearTimeout(tm);
+  if (run !== me) return; // 新しい回がもう始まっている（ボタンや「よういしているよ」は新しい回のもの）
+  boardEl.querySelector('.hintmsg.nextwait')?.remove();
   b.disabled = false; b.classList.remove('wait');
+  if (me.over) return; // 待っている間に おわった（結果の画面・ホーム）: つぎの面は始めない
   run.k = k; run.next = endlessOf(k + 1); // 次の面を先に作っておく
   start(-1, st);
 }
@@ -480,6 +491,7 @@ let ghClock = false;
 $('gHome').onclick = () => {
   if (busy || justWon()) return;
   if (demo) return show('title'); // 最短の手順の再生中はそのまま
+  if (!s.moves && !hintCount && !CUR?.endless && !CUR?.moved && !CUR?.sneak && !CUR?.ev && !CUR?.from) return show('title'); // まだ1手も動かしていない（ヒントも使っていない）ふつうの面は、なくすものがないので聞かない。どこまでも・岩がうごいた面・ちょい見せ・イベント面・ともだちの問題は今までどおり聞く
   ghClock = clock.on; pauseClock();
   $('ghSub').textContent = CUR?.endless ? 'ここまでの記録で おわりになるよ' : CUR?.daily ? 'あとで また ちょうせんできるよ' : 'いまの面は、さいしょからになるよ';
   $('goHomeAsk').hidden = false;
@@ -525,7 +537,7 @@ function endlessTip(st) {
 // エンドレスの記録だけ残して終わりにする（結果画面は出さない）。れんしゅう（P58）に移るときもこれを通す
 function endlessSave() {
   run.over = true; queue = []; stopClock();
-  const got = CUR.endless - 1, best = got > run.best0, course = run.course;
+  const got = CUR.endless - (s && E.won(s) ? 0 : 1), best = got > run.best0, course = run.course; // 次の面を待っている間に おわったら、いまクリアした面も数える
   let first = false;
   if (course) {
     // P63 日付ごとの記録 save.courseLog {日付: その日のさいこう}（端末内だけ、30日分）。前の版の save.course も引きつぐ
@@ -995,13 +1007,18 @@ $('shop').addEventListener('click', e => {
     if (h) { save.home = id; persist(); applyHome(); drawShop(); } else toggleWear(id); // 買ったらそのままつける
   }
 });
-$('shopBack').onclick = () => show(shopFrom);
-let shopFrom = 'title';
+// クリア画面の「最短の手順を見る」→ 券がない →「きせかえへ」から来たとき（shopOver）だけ、「もどる」でもとのクリア画面へ（中身はそのまま出し直す。★やコインは足さない・音や演出もやり直さない）
+$('shopBack').onclick = () => {
+  const back = shopOver && shopOver === CUR && L >= 0 && s && E.won(s) && !demo; shopOver = null;
+  if (!back) return show(shopFrom);
+  show('game'); hud(); $('over').hidden = false; Snd.duck(true);
+};
+let shopFrom = 'title', shopOver = null; // shopOver: クリア画面から来たときの面
 // P13 ステージ選択の上の目標帯: 「マフラーまで あと★n」とゲージ。届いたら「つける／はずす」
 function drawWear() {
   const w = WEARS[0], have = chapStars(1), ok = w.need();
   $('wearbar').innerHTML = ok
-    ? `<div class="goal got"><span class="gi">${A.wearIcon(A.WEAR.now || w.id)}</span><p><b>きせかえ</b>${A.WEAR.now ? `${wearLabel(A.WEAR.now)}をつけているよ` : 'さかなコインで交換できるよ'}</p><button type="button" class="gget${save.wearNew ? ' new' : ''}" data-shop="1">えらぶ</button></div>`
+    ? `<div class="goal got"><span class="gi">${A.wearIcon(A.WEAR.now || w.id)}</span><p><b>きせかえ</b>${A.WEAR.now ? `${wearLabel(A.WEAR.now)}をつけているよ` : '<span class="nw">さかなコインで</span><span class="nw">交換できるよ</span>'}</p><button type="button" class="gget${save.wearNew ? ' new' : ''}" data-shop="1">えらぶ</button></div>`
     : `<div class="goal"><span class="gi">${A.wearIcon(w.id)}</span><p><b>${w.name}</b>まで あと<em>★${20 - have}</em><br><small>こおりのはら（1〜10面）で★20</small></p><i class="gbar"><i style="width:${Math.round(have / 20 * 100)}%"></i></i></div>`;
 }
 $('wearbar').onclick = e => {
@@ -1034,7 +1051,7 @@ function drawSelect() {
   $('ctabs').innerHTML = Array.from({ length: nCh }, (_, k) => k + 1).map(c => { const open = unlocked((c - 1) * 10);
     const hasFish = STAGES.slice((c - 1) * 10, c * 10).some(st => st.map.some(r => r.includes('f')));
     return open ? `<button type="button" class="ctab" data-ch="${c}"${c === selCh ? ' aria-current="true"' : ''} aria-label="第${c}章 ${CHAPTERS[c - 1]} ★${chapStars(c)}"><b>${c}</b><span>★${chapStars(c)}</span>${miss3(c) ? `<i class="c3" aria-label="★3まだ ${miss3(c)}面">${miss3(c)}</i>` : ''}${hasFish ? `<span class="cf">🐟${fcompOf(c)}</span>` : ''}</button>`
-      : `<button type="button" class="ctab lock" data-ch="${c}" disabled aria-label="第${c}章 まだあそべない"><b>${c}</b>${gateAt() === (c - 1) * 10 ? `<span class="need">あと★${chNeed(c) - chapStars(c - 1)}</span>` : ''}</button>`; }).join('');
+      : `<button type="button" class="ctab lock" data-ch="${c}" aria-disabled="true" aria-label="第${c}章 まだあそべない"><b>${c}</b>${gateAt() === (c - 1) * 10 ? `<span class="need">あと★${chNeed(c) - chapStars(c - 1)}</span>` : ''}</button>`; }).join('');
   requestAnimationFrame(() => { const c = $('ctabs'), t = c.querySelector('[aria-current]'); if (t) c.scrollLeft = t.getBoundingClientRect().left - c.getBoundingClientRect().left + c.scrollLeft - (c.clientWidth - t.offsetWidth) / 2; }); // 章タブの入れ物だけをスクロール（scrollIntoView は #app までずらす。CI係の指摘）
   $('stages').innerHTML = STAGES.map((st, i) => {
     if (nCh > 1 && chapOf(i) !== selCh) return '';
@@ -1106,7 +1123,9 @@ const TUTORIAL = [
 // 帯の面の名前は必ず全部見せる。入りきらないときは「最速」の札を出さない（最速タイムはクリア画面に出る）。
 // 札を省いても入りきらない（長い名前＋魚の数）ときは、379px 以下と同じように折り返す（.btop.wrap）
 function fitBest() {
-  const b = $('bBest'), n = $('bName'), top = n.parentElement, cut = () => n.scrollWidth > n.clientWidth + 1;
+  const b = $('bBest'), n = $('bName'), top = n.parentElement, rg = document.createRange();
+  // 1px でも入りきらないと「…」になる（2026-12-26: +1px のゆるみがあって「うみのおしょう…」が残っていた）。小数の幅でも見る
+  const cut = () => { rg.selectNodeContents(n); return n.scrollWidth > n.clientWidth || rg.getBoundingClientRect().width > n.getBoundingClientRect().width + 0.05; };
   top.classList.remove('wrap');
   if (b.textContent) b.hidden = false;
   if (!cut()) return;
@@ -1327,8 +1346,10 @@ function hud() {
   $('hn').textContent = free ? free : left ? '🎟' + left : '0';
   $('hb').classList.toggle('zero', !left); $('hb').classList.toggle('ticket', !free && !!left);
 }
+let retryAt = 0; // クリア画面の「もう一度／わかれ道から」を押した時刻。低い画面では同じ場所に「さいしょから」が来るので、二度押しの2回目を0.4秒だけ受けつけない
+const justRetried = () => performance.now() - retryAt < 400;
 $('rs').onclick = () => {
-  if (busy || justWon()) return;
+  if (busy || justWon() || justRetried()) return;
   if (CUR?.endless && s.moves > 0) { if (loseLife()) return void setTimeout(endlessOver, 700); }
   const keep = elapsed(), was = keep > 0; start(L, L < 0 ? CUR : undefined); clock.acc = keep; if (was) startClock(); }; // 最初からでもタイムは続く
 // 動いている間（おうちに入る演出など）に押された「戻す」は、終わってからやる
@@ -1336,7 +1357,7 @@ let undoQueued = false;
 const UNDO_ENDLESS = 3; // エンドレスの「戻す」は1面3回まで（ライフ制が効くように）
 const undoLeft = () => run && CUR?.endless ? Math.max(0, UNDO_ENDLESS - (run.undo?.[CUR.endless] || 0)) : Infinity;
 function drawUndo() { $('ud').textContent = undoLeft() === Infinity ? 'もどす' : `もどす ${undoLeft()}`; }
-$('ud').onclick = () => { if (justWon()) return; if (busy) { if (hist.length && undoLeft() > 0) { undoQueued = true; queue = []; } return; } if (!hist.length) return;
+$('ud').onclick = () => { if (justWon() || justRetried()) return; if (busy) { if (hist.length && undoLeft() > 0) { undoQueued = true; queue = []; } return; } if (!hist.length) return;
   if (undoLeft() <= 0) { Snd.play('nope'); hintMsg('この面はもうもどせないよ', true); setTimeout(() => boardEl.querySelector('.hintmsg.top')?.remove(), 2500); return; }
   if (CUR?.endless) { run.undo = run.undo || {}; run.undo[CUR.endless] = (run.undo[CUR.endless] || 0) + 1; drawUndo(); }
   clearHint(); s = hist.pop(); sel = null; moveLog.pop(); moveSeq.pop(); saveResume(); Snd.play('undo'); place(); markHomes(); paintIce(); paintFish(); hud(); showArrows(); afterMove(); };
@@ -1443,7 +1464,7 @@ function setJa(el, text) { // text の中の | はそこで折ってよい印（
   for (const { segment, isWordLike } of SEG.segment(text)) {
     // 助詞・記号などは前の語にくっつける
     if (cur && /[！。、？]$/.test(cur) && !/^[！。、？）」]/.test(segment)) { parts.push(cur); cur = ''; }
-    if (cur && (isWordLike && /^[\p{Script=Han}\p{Script=Katakana}A-Za-z0-9🌊🧊❄🕳🏁🔥]/u.test(segment) || /^[「（]/.test(segment)) && !/[「（]$/.test(cur)) { parts.push(cur); cur = ''; }
+    if (cur && (isWordLike && /^[\p{Script=Han}\p{Script=Katakana}A-Za-z0-9🌊🧊❄🕳🏁🔥]/u.test(segment) || /^[「（]/.test(segment)) && !/[「（]$/.test(cur) && !(/[0-9]$/.test(cur) && /^\p{Script=Han}/u.test(segment))) { parts.push(cur); cur = ''; } // 数字のすぐ後ろの漢字（1問・3回・10面）では折らない
     cur += segment;
   }
   if (cur) parts.push(cur);
@@ -1920,7 +1941,7 @@ async function end() {
   $('oRetry').textContent = d3 ? '順番を変えて もう一度' : 'もう一度';
   const missed = d3 && L >= 0 && !custom ? noteMiss(st, d3) : 0; // この面で最短を逃した回数
   if (n === 3 && save.near?.id === st.id) { delete save.near; persist(); }
-  $('oWatch').hidden = missed < 2; // P46 最短の手順（ヒント券）は、わかれ道のヒントと同じく2回目から
+  $('oWatch').hidden = missed < 2 || (!(save.tickets > 0) && !starsOf(STAGES[6])); // P46 最短の手順（ヒント券）は、わかれ道のヒントと同じく2回目から。はじめての人（券0で7面がまだ）には出さない＝押しても「ヒント券がないよ」で行き止まりになる
   $('oRetry').classList.toggle('push', !!d3);
   $('oShare').hidden = !(found && !st.moved && Line.canShare()) && !daily && !st.from; // 本編の挑戦状は、最短を見つけたうれしい瞬間だけ。デイリーと友だちの問題は LINE の外でも（共有シート／コピー）
   $('oShare').textContent = daily ? '結果をシェア（ネタバレなし）' : st.from ? 'クリアしたよ！と返信' : 'ともだちに挑戦状をおくる';
@@ -1965,7 +1986,8 @@ async function end() {
   if (!$('oTot').hidden) $('oTot').innerHTML = `${village(chSt, st, !starsBefore)}<small>この章の★</small><b>${totNow}</b><small>/ ${totMax}</small><i class="tbar"><i style="width:${Math.round(totNow * 100 / totMax)}%"></i></i>${totUp > 0 ? `<span class="tplus">+${totUp}</span>` : ''}`; // デザイン v45
   $('over').hidden = false; $('over').querySelector('.card').scrollTop = 0; liftBoard();
   if (missed >= 2) findFork(st, ms);
-  if (!custom && !daily && L >= 0) maybeAskHome(st).then(() => noteClear(st)); // P80 → P81
+  clearMain = !custom && !daily && L >= 0 ? st : null; askedOn = null; // 本編のクリア画面。P81 きょうの1問の案内は「つぎへ」を押したときに（dailyReady）
+  if (clearMain) maybeAskHome(st); // P80
   setTimeout(checkBadges, 800); // クリア画面のカードが出て0.8秒後にコレクションの演出（v47）
   Snd.play(found ? 'found' : n === 3 ? 'clear' : 'soft'); Snd.duck(true);
   for (let k = 0; k < n; k++) setTimeout(() => { if (!$('over').hidden && CUR === st) Snd.play('star', k); }, 250 + 200 * k);
@@ -2079,7 +2101,7 @@ $('oWatch').querySelector('.tk1').innerHTML = A.ticket() + '1';
 $('wNo').onclick = () => { $('watchAsk').hidden = true; };
 $('wYes').onclick = async () => {
   $('watchAsk').hidden = true;
-  if (!$('watchAsk').dataset.has) { shopFrom = 'title'; return show('shop'); }
+  if (!$('watchAsk').dataset.has) { shopFrom = 'title'; show('shop'); shopOver = CUR; return; } // 交換したら「もどる」でこのクリア画面にもどれる
   if (!(save.tickets > 0) || L < 0) return;
   const i = L;
   start(i);
@@ -2163,8 +2185,8 @@ async function maybeAskHome(st) {
   if (h.ask ? n < 10 || Date.now() - h.at < 864e5 : n < (save.tut2?.all ? 10 : 3)) return;
   await wait(1200);
   while (document.querySelector('.coach, .cfx') || cfxOn) await wait(400); // コレクションの演出と吹き出しが先
-  if ($('over').hidden || CUR !== st || !$('homeAsk').hidden) return; // もう次へ進んでいたら、次のクリアで
-  Object.assign(hs(), { ask: (h.ask || 0) + 1, at: Date.now() }); persist();
+  if ($('over').hidden || CUR !== st || !$('homeAsk').hidden || !$('noteCard').hidden) return; // もう次へ進んでいたら、次のクリアで（おしらせカードの上にも重ねない）
+  Object.assign(hs(), { ask: (h.ask || 0) + 1, at: Date.now() }); persist(); askedOn = st; // このクリア画面では、きょうの1問の案内（P81）をつづけて出さない
   openHomeAsk('auto');
 }
 $('homeYes').onclick = async () => {
@@ -2203,7 +2225,7 @@ $('hgClose').onclick = hgEnd;
 
 // ---------- P81〜P84 また遊びたくなる流れ（加藤さん 2026-12-24。企画 https://claude.ai/artifact/W2JaFEZa8s8uEFVmep5scY ）----------
 // 初日のうちに「あしたの楽しみ」を1つ手わたし、べつの日に来た人を出迎える。どれも1人1回だけ。期限や連続の条件はつけない。
-//   P81 5面クリアの画面で「きょうの1問」を案内       save.note.day
+//   P81 5面クリアの画面の「つぎへ」で「きょうの1問」を案内       save.note.day
 //   P82 封をした手紙（初日だけ、ホームにもどったとき）→ べつの日にひらくと「ゆうびんかばん」   save.mail = { at: 封の手紙を見せた日, got: ひらいた日 }
 //   P83 べつの日に来たら「おかえり！」→ 手紙 → きょうの1問／つづきから
 //   P84 第1章のおわりに、ひびの氷をちょい見せ（★・コインなし。stages/practice.json の k: 'sneak'）   save.note.sneak
@@ -2236,17 +2258,14 @@ async function sealCard() {
   save.mail = { at: D.jstDate() }; persist(); drawTag();
   await noteCard({ title: 'あしたの|おたのしみ', art: `${A.letter()}<span class="ncsil">${A.wearIcon('kaban')}</span>`, lead: 'ペンギンから|てがみが|とどいたよ。|あしたに|なったら|ひらけるよ！', body: '<small>いつ来ても だいじょうぶ。まってるね</small>', yes: 'たのしみ！' });
 }
-// クリア画面のあと（ほかの演出や吹き出しがぜんぶ終わってから1枚だけ）
-async function noteClear(st) {
-  if (!noteOk()) return;
-  const n = mainClear();
-  if (n < 5 || n >= 10 || save.note?.day || dailyEver()) return;
-  await wait(1400);
-  while (noteBusy()) await wait(400);
-  if ($('over').hidden || CUR !== st) return; // もう次へ進んでいたら、次のクリアで
+// P81 本編のクリア画面で「つぎへ」を押したとき（5〜9面クリアの間に1回だけ）。クリアのよろこびを先に見せるので、自動では出さない（10面のちょい見せと同じ型）
+let clearMain = null, askedOn = null; // clearMain = いまのクリア画面の面（本編のときだけ）／askedOn = そのクリア画面でホーム画面の案内（P80）を出した面
+const dailyReady = () => { const n = mainClear(); return noteOk() && !!CUR && clearMain === CUR && !$('over').hidden && n >= 5 && n < 10 && !save.note?.day && !dailyEver() && askedOn !== CUR; };
+async function dailyOffer() {
+  const st = CUR;
   (save.note ||= {}).day = 1; save.dailyOpen = 1; (save.tut2 ||= {}).t5 = 1; persist(); // タイトルの同じお知らせは出さない
   const r = await noteCard({ title: 'きょうの1問が|ひらいたよ！', art: `<span class="nccal">${A.calIcon(+D.jstDate().slice(6))}</span>`, lead: '毎日1問だけの|とくべつな面。|あしたは|また|あたらしい1問に|なるよ', yes: 'やってみる', no: 'つづきへ' });
-  if (r === 'yes') startDaily(); else if (r === 'no' && !$('over').hidden) $('oNext').onclick();
+  if (r === 'yes') startDaily(); else if (r === 'no' && !$('over').hidden && CUR === st) $('oNext').onclick();
 }
 // タイトルに来たとき: おかえり（手紙）→ きのうの面 → 封の手紙 → チュートリアルの吹き出し のどれか1つ
 async function titleNotes() {
@@ -2336,11 +2355,13 @@ async function sneakEnd() {
 $('oRetry').onclick = () => {
   if ($('over').classList.contains('endless')) return show('title');
   Mx.track('again', { step: fork ? 'fork' : $('o3').hidden ? 'retry' : 'order', st: mSt(CUR) }); // やり直しがどう押されたか
+  retryAt = performance.now();
   if (fork) startFork(); else start(L, L < 0 ? CUR : undefined);
 };
 $('oNext').onclick = () => {
   if (nextBusy || !$('noteCard').hidden) return; // 読みこみ中・おしらせカードが出ている間は受けつけない
   if (sneakReady()) return sneakOffer(); // P84 第1章のおわり: 先の仕掛けをちょい見せ
+  if (dailyReady()) return dailyOffer(); // P81 5〜9面: きょうの1問の案内（クリア画面を見せたあと、「つぎへ」で）
   if ($('oNext').dataset.go1) return start(0); // P29 リンクから来た人は1面へ
   if ($('over').classList.contains('endless')) return startEndless(0, run?.course ? D.jstDate() : null); // コースの「もう一度」はきょうのコース
   if ($('over').classList.contains('all')) return endlessOpen() ? (show('title'), openEMode()) : show('select');
@@ -2439,14 +2460,14 @@ $('setTut').onclick = () => { save.tut2 = save.tut2?.gift ? { gift: 1 } : {}; pe
 // 進み具合は save.tut2 = { ステップ名: 1 }。「とばす」で { all: 1 }（せっていの「もういちど見る」で消える）。
 // 前から遊んでいる人（本編10面以上クリア）には出さない。1面の指ガイド（save.tut）は今のまま。
 // 指す場所が見つからないときは、そのステップは出さずに済みにする（止まらない）。
-function coach({ at, text, sub = '', step = '', tap = false, doText = '' }) {
+function coach({ at, text, sub = '', step = '', tap = false, doText = '', okToo = false }) { // okToo: 押してもらう吹き出しにも OK を出す（押さずに閉じられる）
   return new Promise(done => {
     const els = (Array.isArray(at) ? at : [at]).filter(Boolean).slice(0, 2);
     const rs = els.map(e => { const r = e.getBoundingClientRect(), p = 8; return { x: r.left - p, y: r.top - p, w: r.width + p * 2, h: r.height + p * 2 }; });
     const W = innerWidth, H = innerHeight, o = document.createElement('div'); o.className = 'coach';
     o.innerHTML = `<svg class="cm-dim" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><mask id="cmMask"><rect width="${W}" height="${H}" fill="#fff"/>${rs.map(r => `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="18" fill="#000"/>`).join('')}</mask></defs><rect class="fill" width="${W}" height="${H}" mask="url(#cmMask)"/></svg>`
       + rs.map(r => `<i class="cm-ring" style="left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px"></i>`).join('')
-      + `<div class="cm-box">${step ? `<span class="cm-step">${step}</span>` : ''}<p class="cm-t"></p>${tap ? `<p class="cm-do">${doText || 'おしてみよう'}</p>` : '<button type="button" class="cm-ok">OK</button>'}<button type="button" class="cm-skip">チュートリアルをとばす</button></div>`;
+      + `<div class="cm-box">${step ? `<span class="cm-step">${step}</span>` : ''}<p class="cm-t"></p>${tap ? `<p class="cm-do">${doText || 'おしてみよう'}</p>${okToo ? '<button type="button" class="cm-ok">OK</button>' : ''}` : '<button type="button" class="cm-ok">OK</button>'}<button type="button" class="cm-skip">チュートリアルをとばす</button></div>`;
     const t = o.querySelector('.cm-t'); setJa(t, text); if (sub) t.insertAdjacentHTML('beforeend', `<small>${esc(sub)}</small>`);
     document.body.appendChild(o);
     // 吹き出しの位置: 1つ目の場所が上半分なら下へ、下半分なら上へ。しっぽは場所の真ん中に向ける
@@ -2485,12 +2506,12 @@ async function tutTitle() {
   await wait(700); if ($('title').hidden || tutBusy || !$('homeGift').hidden || !$('homeAsk').hidden || !$('noteCard').hidden) return;
   const done = i => !!STAGES[i] && starsOf(STAGES[i]) > 0;
   if (done(4) && tutOn('t5')) (save.note ||= {}).day = 1; // ここで知らせるので、クリア画面の案内（P81）は出さない
-  if (done(4) && tutOn('t5')) return tut('t5', { at: $('daily'), text: 'きょうの1問がひらいたよ！ 毎日1問、🔥つづけると記録がのびるよ', sub: 'ヒントは1日3回（やり直しでは戻らない）' }, 'title');
-  if (done(7) && tutOn('t8')) return tut('t8', { at: $('ward'), text: '🐟コインが30たまると、きせかえと交換できるよ', sub: 'ヒント券とも交換できる', tap: true, doText: 'きせかえをおしてみよう' }, 'title');
-  if (done(8) && tutOn('t9')) return tut('t9', { at: [$('tSet'), $('bdgBtn')], text: '🏅コレクション・⚙️せっていはここだよ。📖ずかんはせっていからも開けるよ' }, 'title');
+  if (done(4) && tutOn('t5')) return tut('t5', { at: $('daily'), text: 'きょうの1問が|ひらいたよ！|毎日1問、|🔥つづけると|記録が|のびるよ', sub: 'ヒントは1日3回（やり直しでは戻らない）' }, 'title');
+  if (done(7) && tutOn('t8')) return tut('t8', { at: $('ward'), text: '🐟コインが30たまると、きせかえと交換できるよ', sub: 'ヒント券とも交換できる', tap: true, doText: 'きせかえをおしてみよう', okToo: true }, 'title');
+  if (done(8) && tutOn('t9')) return tut('t9', { at: [$('tSet'), $('bdgBtn')], text: '🏅コレクション・|⚙️せっていは|ここだよ。|📖ずかんは|せっていからも|開けるよ' }, 'title');
   if (done(9) && tutOn('t10')) return shown($('tgoal')) // ★の目標がまだあれば目標を、もうもらっていれば「ステージをえらぶ」を指す
-    ? tut('t10', { at: $('tgoal'), text: '第1章クリア！ ★をあつめるとマフラーがもらえるよ' }, 'title')
-    : tut('t10', { at: $('pick'), text: '第1章クリア！ 前の面にもどって★3をねらえるよ' }, 'title');
+    ? tut('t10', { at: $('tgoal'), text: '第1章クリア！|★を|あつめると|マフラーが|もらえるよ' }, 'title')
+    : tut('t10', { at: $('pick'), text: STAGES.slice(0, 10).every(st => starsOf(st) > 2) ? '第1章クリア！|ここから|すきな面を|えらべるよ' : '第1章クリア！|前の面に|もどって|★3を|ねらえるよ' }, 'title'); // 第1章がぜんぶ★3の人に「★3をねらえるよ」とは言わない
 }
 
 // ==== デザイン係 v44 P77 章のカードと章のとびら: js/app.js に追記 ====
@@ -2536,7 +2557,8 @@ function chapDoor(c) {
     const d = document.createElement('div'); d.className = 'chdoor'; d.dataset.ch = c;
     d.innerHTML = `<div class="cd-in">${chArt(c)}<small>第${c}章</small><h2>${CHAPTERS[c - 1] || ''}</h2><p></p><button type="button" class="cd-go">はじめる</button></div>`;
     setJa(d.querySelector('p'), CH_POEM[c] || ''); $('app').appendChild(d);
-    d.querySelector('.cd-go').onclick = () => { d.remove(); ok(); };
+    const t0 = performance.now(); // 「はじめる」はクリア画面の「つぎへ」と同じ場所。二度押しで絵を見ずに飛ばないよう、出てから0.4秒は押しても無視
+    d.querySelector('.cd-go').onclick = () => { if (performance.now() - t0 < 400) return; d.remove(); ok(); };
   });
 }
 
