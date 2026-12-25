@@ -74,9 +74,11 @@ for (const [w, h] of SIZES) {
       const badge = await on('oBadge'); if (n < 3 && badge) fails.push(`${sz} ${n}面: コレクションが早く出た`); if (n === 3 && !badge) fails.push(`${sz}: 3面クリアでコレクションの1行が出ない`);
       await page.screenshot({ path: new URL(`${sz}_clear${n}.png`, OUT).pathname });
       if (await page.$eval('#oTicket', e => !e.hidden && /\+1/.test(e.textContent))) tickets++;
-      if (n === 5) { // P81 5面は「きょうの1問」の案内のカード（t5 の代わり）。つづきへ で6面へ
+      if (n === 5) { // P81 5面は「つぎへ」を押すと「きょうの1問」の案内のカード（t5 の代わり。クリア画面には自動で出さない 2026-12-26）。つづきへ で6面へ
+        await page.waitForTimeout(1500); if (await on('noteCard')) fails.push(`${sz}: 5面のクリア画面に「きょうの1問」の案内が自動で出た`);
+        await page.$eval('#oNext', e => e.click());
         await page.waitForFunction(() => !document.getElementById('noteCard').hidden, null, { timeout: 6000 }).catch(() => {});
-        if (!/きょうの1問/.test(await page.textContent('#ncT'))) fails.push(`${sz}: 5面クリアで「きょうの1問」の案内が出ない`);
+        if (!await on('noteCard') || !/きょうの1問/.test(await page.textContent('#ncT'))) fails.push(`${sz}: 5面の「つぎへ」で「きょうの1問」の案内が出ない`);
         await page.waitForTimeout(400); await mclick(page, '#ncNo'); await page.waitForTimeout(2400);
       } else if ([8, 9, 10].includes(n)) { // えらぶ → もどる でタイトルへ
         await page.$eval('#oSel', e => e.click()); await page.waitForTimeout(1000); await page.$eval('#selBack', e => e.click());

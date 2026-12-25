@@ -1,5 +1,5 @@
 // CI 16: P81〜P86 また遊びたくなる流れ（加藤さん 2026-12-24）。はじめての人の初日〜翌日を、日付を進めて通す。
-//   ・5面クリアで「きょうの1問」の案内が1回。やってみる→デイリー→クリアで「あしたは🔥2日目」
+//   ・5面クリアの「つぎへ」で「きょうの1問」の案内が1回（クリア画面には自動で出さない 2026-12-26）。やってみる→デイリー→クリアで「あしたは🔥2日目」
 //   ・ホームで封の手紙が1回（はじめて遊んだ日だけ）。同じ日は開かない。べつの日に「おかえり！」→かばん→2択。2回目は出ない
 //   ・10面の「つぎへ」で、ひびの氷のちょい見せが1回。★・コインは増えない。そのあと本編へ進む
 //   ・20面までは、解けなくなった手のすぐあとに「もどす」が光り、もどすと消える
@@ -46,7 +46,8 @@ const jobs = [], want = process.env.ONLY, job = (k, f) => { if (!want || want ==
 job('flow', async () => { // 初日: 4面まで遊んだ人 → 5面 → きょうの1問 → ホーム → 翌日
   const e = await env({ save: at(4) }), p = e.page; await e.go();
   ok(!await e.vis('noteCard'), '5面の前はホームで何も出ない');
-  await e.win(4); ok(await e.card(/きょうの1問/), '5面クリアで「きょうの1問」の案内');
+  await e.win(4); ok(await e.vis('over') && !await e.vis('noteCard') && !(await e.save()).note?.day, '5面のクリア画面には「きょうの1問」の案内が自動で出ない（クリアを先に見せる）');
+  await p.$eval('#oNext', b => b.click()); ok(await e.card(/きょうの1問/) && await e.vis('over') && await p.evaluate(() => PS.cur?.id) === stages[4].id, '5面の「つぎへ」で「きょうの1問」の案内');
   ok(/この章の★\s*15\s*\/ 30/.test((await p.textContent('#oTot')).replace(/\s+/g, ' ')), 'クリア画面は「この章の★ 15 / 30」');
   await e.shot('1-daily'); await p.click('#ncYes'); await p.waitForTimeout(4000);
   ok(await p.evaluate(() => !!PS.cur?.daily), '「やってみる」できょうの1問が始まる');
@@ -58,7 +59,8 @@ job('flow', async () => { // 初日: 4面まで遊んだ人 → 5面 → きょ�
   await p.click('#ncYes'); ok(/あした てがみ/.test(await p.textContent('#title .tag')), 'ホームに「あした てがみが ひらけるよ」');
   await e.go(); ok(!await e.vis('noteCard'), '同じ日にまた開いても、手紙は開かない・重ねて出ない');
   const s1 = await e.save(); ok(!s1.own.kaban && s1.mail.at === DAY1, 'かばんはまだ');
-  await e.win(5); await p.waitForTimeout(2500); ok(!await e.vis('noteCard'), '6面クリアで案内は重ねて出ない'); const s = await e.save(); ok(!e.errors.length, 'エラーなし ' + (e.errors[0] || '')); await e.ctx.close();
+  await e.win(5); await p.waitForTimeout(2500); ok(!await e.vis('noteCard'), '6面クリアで案内は重ねて出ない'); const s = await e.save();
+  await p.$eval('#oNext', b => b.click()); await p.waitForTimeout(2500); ok(!await e.vis('noteCard') && await p.textContent('#lvn') === '7', '6面の「つぎへ」でも案内は重ねて出ない（7面へ進む）'); ok(!e.errors.length, 'エラーなし ' + (e.errors[0] || '')); await e.ctx.close();
   for (const [day, what] of [['2027-01-13', '翌日'], ['2027-01-20', '8日後']]) {
     const n = await env({ save: s, day }), q = n.page; await n.go();
     ok(await n.card(/おかえり/), `${what}: 「おかえり！」`); await n.shot('4-okaeri'); await q.click('#ncYes'); await q.waitForTimeout(300);
@@ -69,6 +71,37 @@ job('flow', async () => { // 初日: 4面まで遊んだ人 → 5面 → きょ�
     await q.evaluate(() => sessionStorage.clear()); await n.go(); ok(!await n.vis('noteCard'), `${what}: 2回目は出ない`);
     ok(!n.errors.length, 'エラーなし ' + (n.errors[0] || '')); await n.ctx.close();
   }
+});
+job('flow', async () => { // P81 の案内は「つぎへ」を押したときに（2026-12-26 P-2）: 「えらぶ」の人には出さず、次にクリアした面の「つぎへ」で1回。二度押しで先へ進まない。10面はちょい見せだけ
+  const e = await env({ save: at(4) }), p = e.page; await e.go();
+  await e.win(4); await p.$eval('#oSel', b => b.click()); await p.waitForTimeout(1500);
+  ok(await e.vis('select') && !await e.vis('noteCard') && !(await e.save()).note?.day, '5面で「えらぶ」を押した人には、まだ出ない');
+  await e.win(5); ok(await e.vis('over') && !await e.vis('noteCard'), '6面のクリア画面にも自動では出ない');
+  const bb = await (await p.$('#oNext')).boundingBox(), tap = () => p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); // 「つぎへ」を座標で2回（二度押し）
+  await tap(); await p.waitForTimeout(150); await tap(); await p.waitForTimeout(700);
+  ok(await e.vis('noteCard') && /きょうの1問/.test(await e.title()) && await e.vis('over') && await p.evaluate(() => PS.cur?.id) === stages[5].id, '次にクリアした面（6面）の「つぎへ」で出る。二度押しでも先へ進まない');
+  await p.$eval('#oNext', b => b.click()); await p.waitForTimeout(300); ok(await e.vis('noteCard') && await p.evaluate(() => PS.cur?.id) === stages[5].id, 'カードが出ている間の「つぎへ」は受けつけない');
+  await p.click('#ncNo'); await p.waitForTimeout(2500); ok(!await e.vis('noteCard') && await p.textContent('#lvn') === '7', '「つづきへ」で次の面（7面）へ');
+  await e.win(6); await p.$eval('#oNext', b => b.click()); await p.waitForTimeout(2500); ok(!await e.vis('noteCard') && await p.textContent('#lvn') === '8', '2回目は出ない（7面の「つぎへ」は8面へ）');
+  ok(!e.errors.length, 'エラーなし ' + (e.errors[0] || '')); await e.ctx.close();
+  const n = await env({ save: { ...at(9), mail: { at: DAY1 } } }), q = n.page; await n.go(); await n.win(9); await q.$eval('#oNext', b => b.click());
+  ok(await n.card(/この先の氷/) && !(await n.save()).note?.day, '10面の「つぎへ」は、ちょい見せだけ（きょうの1問の案内は出ない）');
+  await q.click('#ncNo'); await q.waitForTimeout(1500); ok(!await n.vis('noteCard') && (!!await q.$('.chdoor') || await q.textContent('#lvn') === '11'), 'ちょい見せを閉じたら第2章へ。きょうの1問の案内はつづけて出ない');
+  ok(!n.errors.length, 'エラーなし ' + (n.errors[0] || '')); await n.ctx.close();
+});
+job('flow', async () => { // P-2 ホーム画面に置く案内（P80。ここでは ?homemock=1 でオン）とカードを重ねない・同じクリア画面で2枚つづけない
+  const fresh = { ...at(4), tut2: {} }; // チュートリアルをとばしていない人は、3面クリアからホーム画面の案内が出る
+  let e = await env({ save: fresh }), p = e.page; await e.go('&homemock=1');
+  await e.win(4); ok(await e.vis('homeAsk') && !await e.vis('noteCard'), 'ホーム画面の案内が先に出たクリア画面');
+  await p.click('#homeNo'); await p.$eval('#oNext', b => b.click()); await p.waitForTimeout(2500);
+  ok(!await e.vis('noteCard') && await p.textContent('#lvn') === '6' && !(await e.save()).note?.day, 'その画面の「つぎへ」では、きょうの1問の案内をつづけて出さない（6面へ）');
+  await e.win(5); await p.$eval('#oNext', b => b.click()); ok(await e.card(/きょうの1問/) && !await e.vis('homeAsk'), '次の面の「つぎへ」で出る'); ok(!e.errors.length, 'エラーなし ' + (e.errors[0] || '')); await e.ctx.close();
+  e = await env({ save: fresh }); p = e.page; await e.go('&homemock=1'); await p.evaluate(() => PS.start(4)); await p.waitForTimeout(2500);
+  const fast = p.evaluate(() => new Promise(r => { const t = setInterval(() => { if (document.getElementById('over').hidden) return; clearInterval(t); document.getElementById('oNext').click(); r(); }, 20); })); // クリア画面が出たらすぐ「つぎへ」（ホーム画面の案内が出る 1.2秒後より前）
+  await e.solve(); await fast; await p.waitForTimeout(2500);
+  ok(await e.vis('noteCard') && /きょうの1問/.test(await e.title()) && !await e.vis('homeAsk') && !(await e.save()).hs?.ask, 'カードが出ている上に、ホーム画面の案内を重ねない（回数も数えない）');
+  await p.click('#ncNo'); await p.waitForTimeout(2500); await e.win(5); ok(await e.vis('homeAsk') && !await e.vis('noteCard'), 'ホーム画面の案内は、次のクリア画面で出る');
+  ok(!e.errors.length, 'エラーなし ' + (e.errors[0] || '')); await e.ctx.close();
 });
 job('midnight', async () => { // 0時またぎ: その日のうちに始めたきょうの1問は、0時を過ぎてクリアしても「その日の分」。0時を過ぎてから開いた前の日の分は過去の日あつかい
   const base = { ...at(40), first: '20261220', lastOpen: '20261231', mail: { at: '20261220', got: '20261221' }, own: { kaban: 1 }, back: '20261231', streak: { last: '20261230', n: 5, best: 5 }, daily: { 20261230: { stars: 3 } } };
@@ -264,7 +297,7 @@ for (const size of [[320, 504], [340, 640], [360, 460], [390, 753], [430, 829]])
   let e = await env({ save: { ...at(6), note: { day: 1 } }, size }); await e.go(); if (await e.card(/おたのしみ/)) await chk(e, 'seal'); else ok(false, `${size} 封が出ない`); await e.ctx.close();
   e = await env({ save: at(6), size, day: '2027-01-13' }); await e.go(); if (await e.card(/おかえり/)) { await chk(e, 'okaeri'); await e.page.click('#ncYes'); await e.page.waitForTimeout(300); await chk(e, 'letter'); await e.page.click('#ncNo'); await e.page.waitForTimeout(300); await chk(e, 'choice'); } else ok(false, `${size} おかえりが出ない`); await e.ctx.close();
   e = await env({ save: { ...at(6), mail: { got: DAY1 }, moved: { ymd: DAY1, map: ['..##..', '.R....', '#.....', '#..#.b', 'y.B.r#', '......', '..Y#.#'], opt: 7, to: [3, 3] } }, size, day: '2027-01-13' }); await e.go(); if (await e.card(/おかえり/)) await chk(e, 'moved'); else ok(false, `${size} 岩のカードが出ない`); await e.ctx.close();
-  e = await env({ save: at(4), size }); await e.go(); await e.win(4); if (await e.card(/1問/)) await chk(e, 'daily'); else ok(false, `${size} 案内が出ない`); await e.ctx.close();
+  e = await env({ save: at(4), size }); await e.go(); await e.win(4); await e.page.$eval('#oNext', b => b.click()); if (await e.card(/1問/)) await chk(e, 'daily'); else ok(false, `${size} 案内が出ない`); await e.ctx.close();
   e = await env({ save: { ...at(9), mail: { at: DAY1 } }, size }); await e.go(); await e.win(9); await e.page.$eval('#oNext', b => b.click()); if (await e.card(/この先/)) await chk(e, 'sneak'); else ok(false, `${size} ちょい見せが出ない`); await e.ctx.close();
 });
 // 2026-12-26 読みこみが遅いとき・押すのが早いときの取りこぼし（ONLY=race）

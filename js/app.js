@@ -1965,7 +1965,8 @@ async function end() {
   if (!$('oTot').hidden) $('oTot').innerHTML = `${village(chSt, st, !starsBefore)}<small>この章の★</small><b>${totNow}</b><small>/ ${totMax}</small><i class="tbar"><i style="width:${Math.round(totNow * 100 / totMax)}%"></i></i>${totUp > 0 ? `<span class="tplus">+${totUp}</span>` : ''}`; // デザイン v45
   $('over').hidden = false; $('over').querySelector('.card').scrollTop = 0; liftBoard();
   if (missed >= 2) findFork(st, ms);
-  if (!custom && !daily && L >= 0) maybeAskHome(st).then(() => noteClear(st)); // P80 → P81
+  clearMain = !custom && !daily && L >= 0 ? st : null; askedOn = null; // 本編のクリア画面。P81 きょうの1問の案内は「つぎへ」を押したときに（dailyReady）
+  if (clearMain) maybeAskHome(st); // P80
   setTimeout(checkBadges, 800); // クリア画面のカードが出て0.8秒後にコレクションの演出（v47）
   Snd.play(found ? 'found' : n === 3 ? 'clear' : 'soft'); Snd.duck(true);
   for (let k = 0; k < n; k++) setTimeout(() => { if (!$('over').hidden && CUR === st) Snd.play('star', k); }, 250 + 200 * k);
@@ -2163,8 +2164,8 @@ async function maybeAskHome(st) {
   if (h.ask ? n < 10 || Date.now() - h.at < 864e5 : n < (save.tut2?.all ? 10 : 3)) return;
   await wait(1200);
   while (document.querySelector('.coach, .cfx') || cfxOn) await wait(400); // コレクションの演出と吹き出しが先
-  if ($('over').hidden || CUR !== st || !$('homeAsk').hidden) return; // もう次へ進んでいたら、次のクリアで
-  Object.assign(hs(), { ask: (h.ask || 0) + 1, at: Date.now() }); persist();
+  if ($('over').hidden || CUR !== st || !$('homeAsk').hidden || !$('noteCard').hidden) return; // もう次へ進んでいたら、次のクリアで（おしらせカードの上にも重ねない）
+  Object.assign(hs(), { ask: (h.ask || 0) + 1, at: Date.now() }); persist(); askedOn = st; // このクリア画面では、きょうの1問の案内（P81）をつづけて出さない
   openHomeAsk('auto');
 }
 $('homeYes').onclick = async () => {
@@ -2203,7 +2204,7 @@ $('hgClose').onclick = hgEnd;
 
 // ---------- P81〜P84 また遊びたくなる流れ（加藤さん 2026-12-24。企画 https://claude.ai/artifact/W2JaFEZa8s8uEFVmep5scY ）----------
 // 初日のうちに「あしたの楽しみ」を1つ手わたし、べつの日に来た人を出迎える。どれも1人1回だけ。期限や連続の条件はつけない。
-//   P81 5面クリアの画面で「きょうの1問」を案内       save.note.day
+//   P81 5面クリアの画面の「つぎへ」で「きょうの1問」を案内       save.note.day
 //   P82 封をした手紙（初日だけ、ホームにもどったとき）→ べつの日にひらくと「ゆうびんかばん」   save.mail = { at: 封の手紙を見せた日, got: ひらいた日 }
 //   P83 べつの日に来たら「おかえり！」→ 手紙 → きょうの1問／つづきから
 //   P84 第1章のおわりに、ひびの氷をちょい見せ（★・コインなし。stages/practice.json の k: 'sneak'）   save.note.sneak
@@ -2236,17 +2237,14 @@ async function sealCard() {
   save.mail = { at: D.jstDate() }; persist(); drawTag();
   await noteCard({ title: 'あしたの|おたのしみ', art: `${A.letter()}<span class="ncsil">${A.wearIcon('kaban')}</span>`, lead: 'ペンギンから|てがみが|とどいたよ。|あしたに|なったら|ひらけるよ！', body: '<small>いつ来ても だいじょうぶ。まってるね</small>', yes: 'たのしみ！' });
 }
-// クリア画面のあと（ほかの演出や吹き出しがぜんぶ終わってから1枚だけ）
-async function noteClear(st) {
-  if (!noteOk()) return;
-  const n = mainClear();
-  if (n < 5 || n >= 10 || save.note?.day || dailyEver()) return;
-  await wait(1400);
-  while (noteBusy()) await wait(400);
-  if ($('over').hidden || CUR !== st) return; // もう次へ進んでいたら、次のクリアで
+// P81 本編のクリア画面で「つぎへ」を押したとき（5〜9面クリアの間に1回だけ）。クリアのよろこびを先に見せるので、自動では出さない（10面のちょい見せと同じ型）
+let clearMain = null, askedOn = null; // clearMain = いまのクリア画面の面（本編のときだけ）／askedOn = そのクリア画面でホーム画面の案内（P80）を出した面
+const dailyReady = () => { const n = mainClear(); return noteOk() && !!CUR && clearMain === CUR && !$('over').hidden && n >= 5 && n < 10 && !save.note?.day && !dailyEver() && askedOn !== CUR; };
+async function dailyOffer() {
+  const st = CUR;
   (save.note ||= {}).day = 1; save.dailyOpen = 1; (save.tut2 ||= {}).t5 = 1; persist(); // タイトルの同じお知らせは出さない
   const r = await noteCard({ title: 'きょうの1問が|ひらいたよ！', art: `<span class="nccal">${A.calIcon(+D.jstDate().slice(6))}</span>`, lead: '毎日1問だけの|とくべつな面。|あしたは|また|あたらしい1問に|なるよ', yes: 'やってみる', no: 'つづきへ' });
-  if (r === 'yes') startDaily(); else if (r === 'no' && !$('over').hidden) $('oNext').onclick();
+  if (r === 'yes') startDaily(); else if (r === 'no' && !$('over').hidden && CUR === st) $('oNext').onclick();
 }
 // タイトルに来たとき: おかえり（手紙）→ きのうの面 → 封の手紙 → チュートリアルの吹き出し のどれか1つ
 async function titleNotes() {
@@ -2341,6 +2339,7 @@ $('oRetry').onclick = () => {
 $('oNext').onclick = () => {
   if (nextBusy || !$('noteCard').hidden) return; // 読みこみ中・おしらせカードが出ている間は受けつけない
   if (sneakReady()) return sneakOffer(); // P84 第1章のおわり: 先の仕掛けをちょい見せ
+  if (dailyReady()) return dailyOffer(); // P81 5〜9面: きょうの1問の案内（クリア画面を見せたあと、「つぎへ」で）
   if ($('oNext').dataset.go1) return start(0); // P29 リンクから来た人は1面へ
   if ($('over').classList.contains('endless')) return startEndless(0, run?.course ? D.jstDate() : null); // コースの「もう一度」はきょうのコース
   if ($('over').classList.contains('all')) return endlessOpen() ? (show('title'), openEMode()) : show('select');
