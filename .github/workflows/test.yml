@@ -200,6 +200,9 @@ jobs:
       - name: 上バーの「手数 / 最短」などが320〜480pxで重ならない
         if: matrix.shard == 1
         run: node tests/hudfit.mjs
+      - name: クリア画面のカードで文字が切れない（章の最後の面・低い画面）
+        if: matrix.shard == 1
+        run: node tests/clearfit.mjs
 
   tutorial:
     name: チュートリアル（はじめての人として1〜10面）

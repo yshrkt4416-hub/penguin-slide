@@ -1069,6 +1069,17 @@ const TUTORIAL = [
   '',
   'ペンギンをタップしたあとは、|画面の下をスワイプしても うごくよ',
 ];
+// 帯の面の名前は必ず全部見せる。入りきらないときは「最速」の札を出さない（最速タイムはクリア画面に出る）。
+// 札を省いても入りきらない（長い名前＋魚の数）ときは、379px 以下と同じように折り返す（.btop.wrap）
+function fitBest() {
+  const b = $('bBest'), n = $('bName'), top = n.parentElement, cut = () => n.scrollWidth > n.clientWidth + 1;
+  top.classList.remove('wrap');
+  if (b.textContent) b.hidden = false;
+  if (!cut()) return;
+  if (b.textContent) { b.hidden = true; if (!cut()) return; b.hidden = false; }
+  top.classList.add('wrap');
+}
+addEventListener('resize', fitBest);
 function showIntro(st) {
   const L = st.practice ? st.pi : L0(); // P58 れんしゅうは、もとの面の案内を出す
   $('bSt').classList.toggle('bfrom', !!st.from);
@@ -1080,6 +1091,7 @@ function showIntro(st) {
   $('bOpt').textContent = s.opt > 0 ? s.opt : '?';
   const b = save.best[st.id];
   $('bBest').hidden = !b; $('bBest').textContent = b ? `最速 ${Rank.fmt(b)}` : '';
+  fitBest(); requestAnimationFrame(fitBest);
   const ch = challengeFor(st);
   const kb = save.streak.best || 0;
   const iceTip = s.t.flat().some(t => t === 'x' || t === 'z') ? `🧊 ひびの氷は<wbr>2回通ると<wbr>穴になるよ<span class="cks">${[2, 1, 0].map(A.crack).join('')}</span>` : '';
@@ -1963,9 +1975,25 @@ const village = (ch, st, first) => {
   const on = ch.filter(x => starsOf(x)).length;
   return `<span class="vil">${ch.map((x, i) => `<i class="${starsOf(x) ? 'on' : ''}${first && x === st ? ' now' : ''}">${A.home('rbyg'[i % 4])}</i>`).join('')}</span><small class="vilt">${on >= ch.length ? '村ぜんぶに あかりが ついた！' : `村の あかり ${on}/${ch.length}`}</small>`;
 };
+// クリアカードが入りきらないと、下の行（ヒント券・コレクション）がボタンの段の下にもぐって文字が切れる（低い画面の章の最後の面など）。
+// かざりから順に省く: fc1 = あかりの文・クリアタイム・予告の絵を小さく → fc2 = 村の10軒 → fc3 = 次の章の予告 → fc4 = 題字と★をつめる。ごほうびの行・★・手数は残す
+const FC = ['fc1', 'fc2', 'fc3', 'fc4'];
+function fitCard() {
+  const c = $('over').querySelector('.card'), g = $('game');
+  $('over').style.setProperty('--ctop', Math.round(g.querySelector('.bar').getBoundingClientRect().bottom - g.getBoundingClientRect().top) + 'px'); // 低い画面はカードを上のバーのすぐ下まで使う
+  c.classList.remove(...FC, 'more');
+  for (const k of FC) { if (c.scrollHeight <= c.clientHeight + 1) break; c.classList.add(k); }
+  c.classList.toggle('more', c.scrollHeight > c.clientHeight + 1); // それでも入りきらないときは、ボタンの段の上をぼかして「下につづく」を見せる
+}
+// カードの中身があとから増えたとき（みんなのタイムの行など）も、はかり直す
+let fitQ = 0;
+new MutationObserver(() => { if (!$('over').hidden && !fitQ) fitQ = requestAnimationFrame(() => { fitQ = 0; if (boardEl.style.transform) liftBoard(); else fitCard(); }); }).observe($('over').querySelector('.card'), { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
 // クリア画面は下から出る。盤はその上に縮めて、解けたようすを見せておく
 function liftBoard() {
-  if ($('over').hidden || !s || !E.won(s)) return;
+  if ($('over').hidden) return;
+  fitCard();
+  if (!s || !E.won(s)) return;
+  for (const a of $('band').getAnimations()) a.finish(); // 帯が上から落ちてくる途中で測ると、盤が帯の文字にかぶる（?show=clear）
   const top = $('band').getBoundingClientRect().bottom + 12, room = $('game').getBoundingClientRect().bottom - $('over').querySelector('.card').offsetHeight - 12 - top;
   $('game').classList.toggle('covered', room < 0); // 低い画面: カードが帯にかかるときは、帯の文字が途中で切れて見えないように消す
   const was = boardEl.style.transform;

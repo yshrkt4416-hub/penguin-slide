@@ -36,6 +36,32 @@ for (const W of WIDTHS) {
   if (errors.length) fails.push(`${W}px pageerror: ${errors.join(' / ')}`);
   await page.close();
 }
+// 帯の面の名前: 最速の記録がある面（もう一度あそぶ人）でも「まっすぐお…」と切れない。入りきらない幅では「最速」の札の方を出さない
+const BW = [320, 340, 360, 375, 390, 414, 430, 480]; let bandN = 0;
+for (const W of BW) {
+  const { page, errors } = await open({ viewport: { width: W, height: 740 } });
+  await page.goto(srv.url + '?nosw&dev=1'); await page.waitForFunction(() => window.PS && PS.STAGES);
+  await page.evaluate(() => document.fonts.ready);
+  // 長い名前（9字より上は全部、8・7字は先頭から少し）＋報告のあった2面・4面＋3けたの面番号＋短い名前の1面
+  const list = await page.evaluate(all => { const len = s => [...s.name].length, pick = new Set([0, 1, 3, 109, 299]); let k8 = 0, k7 = 0; PS.STAGES.forEach((s, i) => { if (len(s) >= 9 || all && len(s) >= 7 || len(s) === 8 && k8++ < 4 || len(s) === 7 && k7++ < 4) pick.add(i); }); for (const i of pick) PS.save.best[PS.STAGES[i].id] = 59900; return [...pick]; }, !!process.env.ALLNAMES);
+  for (const i of list) {
+    await page.evaluate(i => PS.start(i), i); await page.waitForTimeout(120);
+    const bad = await page.evaluate(() => {
+      const $ = id => document.getElementById(id), out = [], R = e => e.getBoundingClientRect(), n = $('bName'), top = n.parentElement, band = R($('band'));
+      if (n.scrollWidth > n.clientWidth + 1) out.push(`面の名前が切れる（${n.scrollWidth} > ${n.clientWidth}px）`);
+      const kids = [...top.children].filter(e => !e.hidden && R(e).width > 0);
+      for (const e of kids) if (R(e).left < band.left - 0.5 || R(e).right > band.right + 0.5) out.push(`${e.id || e.className} が帯からはみ出す`);
+      for (let a = 0; a < kids.length; a++) for (let b = a + 1; b < kids.length; b++) { const p = R(kids[a]), q = R(kids[b]); if (Math.min(p.right, q.right) - Math.max(p.left, q.left) > 0.5 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 0.5) out.push(`${kids[a].id || kids[a].className} と ${kids[b].id || kids[b].className} が重なる`); }
+      return { out, best: !$('bBest').hidden, name: n.textContent, h: Math.round(band.height) };
+    });
+    bandN++;
+    if (process.env.ALLNAMES) console.log(`${W}px ${i + 1}面「${bad.name}」最速の札 ${bad.best ? 'あり' : 'なし'} 帯の高さ${bad.h}`);
+    if (i === 0 && W >= 414 && !bad.best) bad.out.push('名前が短いのに「最速」の札が出ていない');
+    if (bad.out.length) fails.push(`${W}px 帯 ${i + 1}面「${bad.name}」 ${bad.out.join('・')}`);
+  }
+  if (errors.length) fails.push(`${W}px 帯 pageerror: ${errors.join(' / ')}`);
+  await page.close();
+}
 await browser.close(); srv.close();
-console.log(fails.length ? `NG ${fails.length}件\n  ${fails.join('\n  ')}` : `OK  上バーは ${WIDTHS.length}幅 × ${CASES.length}通りで重ならない`);
+console.log(fails.length ? `NG ${fails.length}件\n  ${fails.join('\n  ')}` : `OK  上バーは ${WIDTHS.length}幅 × ${CASES.length}通りで重ならない／帯の面の名前は ${bandN}通りで切れない`);
 process.exit(fails.length ? 1 : 0);

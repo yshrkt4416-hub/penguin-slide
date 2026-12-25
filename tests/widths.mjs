@@ -102,6 +102,15 @@ try {
       if (dn === 'newyear' && await page.$eval('#recap', e => !e.hidden).catch(() => false)) { await page.$eval('#recap', e => e.click()); await page.waitForTimeout(500); await check(page, 'recapSheet', 'recap', `${sz}/recap@${dn}`); }
       if (dn === 'plain') {
         await page.$eval('#pick', e => e.click()); await page.waitForTimeout(600); await check(page, 'select', 'select', `${sz}/select`);
+        // えらぶ画面の「マフラーまで あと★n」カード（★20 まだの人）: 文字の矩形と進みバー .gbar が重ならない
+        { const g = await pageAt(w, h, when, { tut: 1, dailyOpen: 1, nohintMig: 1, first: '20261201', stars: { [ids[0]]: 3, [ids[1]]: 2, [ids[2]]: 3 } });
+          await g.page.$eval('#pick', e => e.click()); await g.page.waitForTimeout(600); await g.page.evaluate(() => document.fonts.ready);
+          const hit = await g.page.evaluate(() => { const goal = document.querySelector('#wearbar .goal:not(.got)'), bar = goal?.querySelector('.gbar'); if (!goal || !bar || !bar.getBoundingClientRect().height) return ['「あと★n」のカードが出ていない'];
+            const b = bar.getBoundingClientRect(), out = [], rg = document.createRange(), wk = document.createTreeWalker(goal.querySelector('p'), NodeFilter.SHOW_TEXT);
+            for (let n = wk.nextNode(); n; n = wk.nextNode()) { if (!n.textContent.trim()) continue; rg.selectNodeContents(n); for (const q of rg.getClientRects()) if (Math.min(q.bottom, b.bottom) - Math.max(q.top, b.top) > 0.5 && Math.min(q.right, b.right) - Math.max(q.left, b.left) > 0.5) out.push(`「${n.textContent.trim().slice(0, 12)}」(${Math.round(q.top)}〜${Math.round(q.bottom)}px) と .gbar (${Math.round(b.top)}〜${Math.round(b.bottom)}px) が重なる`); }
+            return out; });
+          console.log(`${hit.length ? 'NG' : 'OK'}  ${sz}/select-goal${hit.length ? '\n    ' + hit.join('\n    ') : ''}`); if (hit.length) fails.push(`${sz}/select-goal`);
+          await g.ctx.close(); }
         for (const [btn, root] of [['#bdgBtn', 'badges'], ['#aboutBtn', 'about'], ['#daily', 'calSheet'], ['#tSet', 'setSheet'], ['#endless', 'eMode']]) {
           await home(page);
           const ok = await page.$eval(btn, e => { if (e.hidden) return false; e.click(); return true; }).catch(() => false);
