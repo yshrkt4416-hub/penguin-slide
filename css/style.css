@@ -957,6 +957,7 @@ body:has(#app[data-ch="7"]){background:#1a2b6b}
 .ctab.lock,.ctab.lock:disabled{opacity:1;background:#c4dcf1;box-shadow:0 4px 0 #94b6d6;justify-content:center}
 .ctab.lock b{background:#94b6d6;text-shadow:none;position:relative}
 .ctab.lock::after{content:"🔒";font-size:14px;margin-top:2px}
+.ctab.lock{cursor:default}.ctab.lock:active{transform:none;box-shadow:0 4px 0 #94b6d6}   /* P-5 カギのタブは押せる（下のカギのカードまでスクロール）が、見た目はカギのまま＝押しても沈まない */
 .ctab[data-ch="1"]{--c:#5fd3ff;--d:#1b7fd1}.ctab[data-ch="2"]{--c:#8f86ff;--d:#5a4fd6}.ctab[data-ch="3"]{--c:#ff9e6e;--d:#e0663a}
 .ctab[data-ch="4"]{--c:#3b4bb0;--d:#1f2c78}.ctab[data-ch="5"]{--c:#19c2c9;--d:#0e8f95}.ctab[data-ch="6"]{--c:#6fcf6a;--d:#3a8f4a}
 .ctab[data-ch="7"]{--c:#8f86ff;--d:#1a2b6b;background-image:linear-gradient(115deg,#5fd3ff 0 17%,#8f86ff 17% 34%,#ff9e6e 34% 50%,#6fd6cf 50% 66%,#19c2c9 66% 83%,#8fe08a 83%)}
@@ -1083,6 +1084,7 @@ button.bell .dot[hidden]{display:none}
 .nband .ngo span{flex:1;min-width:0;font-weight:800;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
 .nband .ngo b{flex:none;font-size:12px;font-weight:800;color:#fff;background:#14b85a;border-radius:999px;padding:3px 10px}
 .nband .nx{flex:none;width:30px;height:30px;min-height:0;padding:0;border-radius:50%;background:#eef5fc;color:#5f7fa0;box-shadow:none;font-size:16px;line-height:1}
+.nband .nx{position:relative}.nband .nx::after{content:"";position:absolute;inset:-7px}   /* C-12 × の押せる所だけ 44×44 に広げる（見た目は 30×30 のまま。帯の高さ・並びは変えない） */
 
 /* ---- 3) おしらせ一覧（🔔を押したとき。既存のモーダル .over.homeask を使う） ----
    <div class="over homeask news" id="newsList" hidden><div class="card"><h2>おしらせ</h2>
@@ -1919,7 +1921,8 @@ body.bigmark .pg .mkg,body.bigmark .cell .home .mkg{transform:scale(1.5)}
 #game .bar.fit4 .pill{font-size:14px;padding:2px 5px;border-width:2px}
 #game .bar.fit4 .pill.time>small:first-child{display:none}
 #game .bar.fit4 button.sm{padding:4px 7px}
-#game .bar.fit4 .hbtn{width:32px;min-width:32px}
+#game .bar.fit4 .hbtn{width:36px;min-width:36px}
+#game .bar button.sm{min-width:36px}   /* V-4 ≡・🏠・🔊 の押せる幅は最小36px（fit4 でも 32px まで細くしない。そのぶん幅320では fit の段が早く進む） */
 #game .bar.fit5 .pill .of{display:none}   /* 最後の手: 最短は下の帯にも出ているので上バーからは外す */
 #game .bar.fit6 .pill.time{display:none}
 /* 12/20 一般公開前: 白いキャッチコピー（クリスマス・お正月・第8〜10章など）が白い氷山にかかると読めなかった → 暗いふちどりを付ける */

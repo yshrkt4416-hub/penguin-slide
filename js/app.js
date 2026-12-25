@@ -131,7 +131,14 @@ function show(name) {
 // 見ている章で背景を変える（ステージ選択のスクロール）
 function chOfScroll() { if (!$('select').hidden) setCh(selCh); } // 背景は今のタブの章
 let selCh = 1; // P30 ステージ選択で開いている章
-$('ctabs').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; selCh = +b.dataset.ch; drawSelect(); $('stages').scrollTop = 0; chOfScroll(); };
+$('ctabs').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  if (b.classList.contains('lock')) { // P-5 カギの章タブ: 押したら「あと★いくつで開くか」のカード（.chcard.lock）まで #stages だけをスクロール（scrollIntoView は #app までずらす）。章は開かない
+    let p = +b.dataset.ch - 1; while (p > 1 && !unlocked(p * 10 - 10)) p--; // カギのカードは「その手前の開いている章」の一覧の下にある
+    Snd.play('tap'); if (p !== selCh) { selCh = p; drawSelect(); $('stages').scrollTop = 0; chOfScroll(); }
+    const st = $('stages'), k = st.querySelector('.chcard.lock');
+    if (k) st.scrollTo({ top: st.scrollTop + k.getBoundingClientRect().top - st.getBoundingClientRect().top - 8, behavior: 'smooth' });
+    return; }
+  selCh = +b.dataset.ch; drawSelect(); $('stages').scrollTop = 0; chOfScroll(); };
 // タイトル: 未クリアの面があれば「つづきから STAGE n」で1タップでゲームへ。はじめての人は「あそぶ」で1面へ。
 const nextStage = () => STAGES.findIndex((st, i) => !starsOf(st) && unlocked(i));
 // タイトルが縦に収まらないとき（320×568 でボタンが多い日など）、下のふちをうすくして「下にまだある」とわかるようにする
@@ -1034,7 +1041,7 @@ function drawSelect() {
   $('ctabs').innerHTML = Array.from({ length: nCh }, (_, k) => k + 1).map(c => { const open = unlocked((c - 1) * 10);
     const hasFish = STAGES.slice((c - 1) * 10, c * 10).some(st => st.map.some(r => r.includes('f')));
     return open ? `<button type="button" class="ctab" data-ch="${c}"${c === selCh ? ' aria-current="true"' : ''} aria-label="第${c}章 ${CHAPTERS[c - 1]} ★${chapStars(c)}"><b>${c}</b><span>★${chapStars(c)}</span>${miss3(c) ? `<i class="c3" aria-label="★3まだ ${miss3(c)}面">${miss3(c)}</i>` : ''}${hasFish ? `<span class="cf">🐟${fcompOf(c)}</span>` : ''}</button>`
-      : `<button type="button" class="ctab lock" data-ch="${c}" disabled aria-label="第${c}章 まだあそべない"><b>${c}</b>${gateAt() === (c - 1) * 10 ? `<span class="need">あと★${chNeed(c) - chapStars(c - 1)}</span>` : ''}</button>`; }).join('');
+      : `<button type="button" class="ctab lock" data-ch="${c}" aria-disabled="true" aria-label="第${c}章 まだあそべない"><b>${c}</b>${gateAt() === (c - 1) * 10 ? `<span class="need">あと★${chNeed(c) - chapStars(c - 1)}</span>` : ''}</button>`; }).join('');
   requestAnimationFrame(() => { const c = $('ctabs'), t = c.querySelector('[aria-current]'); if (t) c.scrollLeft = t.getBoundingClientRect().left - c.getBoundingClientRect().left + c.scrollLeft - (c.clientWidth - t.offsetWidth) / 2; }); // 章タブの入れ物だけをスクロール（scrollIntoView は #app までずらす。CI係の指摘）
   $('stages').innerHTML = STAGES.map((st, i) => {
     if (nCh > 1 && chapOf(i) !== selCh) return '';
