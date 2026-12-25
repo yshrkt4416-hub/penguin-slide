@@ -100,6 +100,7 @@ export function slide(s, id, dir) {
   const cells = [];
   let r = p.r, j = p.j;
   const seenArrow = new Set(), seenWarp = new Set();
+  let by = null; // カベになって止めたペンギンの id
   for (;;) {
     const nr = r + dr, nj = j + dc;
     if (nr < 0 || nj < 0 || nr >= s.R || nj >= s.C) {
@@ -108,7 +109,8 @@ export function slide(s, id, dir) {
       return { id, cells, fall: true, cracked: crackAll(s, cells), fish: grab(s, cells) };
     }
     const tile = TILES[s.t[nr][nj]];
-    if (tile.solid || penAt(s, nr, nj)) break;
+    if (tile.solid) break;
+    { const q = penAt(s, nr, nj); if (q) { by = q.id === id ? null : q.id; break; } }
     if (tile.hole) { s.moves++; const cracked = crackAll(s, cells); return { id, cells: [...cells, [nr, nj]], fall: true, hole: true, cracked, fish: grab(s, cells) }; }
     if (tile.warp) {
       const [wr, wj] = warpPartner(s, nr, nj);
@@ -155,7 +157,7 @@ export function slide(s, id, dir) {
     }
   }
   s.moves++;
-  return { id, cells, home: p.home, fish: grab(s, cells), kid };
+  return { id, cells, home: p.home, fish: grab(s, cells), kid, by };
 }
 
 export const won = s => s.pens.every(p => p.home || p.kid);
@@ -325,6 +327,20 @@ function fastSolve(s0, cap) {
     fr = nx;
   }
   return null;
+}
+
+// わかれ道さがし: 開始の盤面 s0 から moves（[id, dir] の列）で遠回りしてクリアしたとき、最短の道の上にいられた手数を返す
+// （0 = はじめの1手がわかれ道、k = k+1手目がわかれ道）。「手数＋残りの最短」は減らないので、二分探索で少ない回数だけ解く。
+export function forkAt(s0, moves, opt) {
+  const at = [clone(s0)];
+  for (const [id, dir] of moves) { const t = clone(at[at.length - 1]); slide(t, id, dir); at.push(t); }
+  let lo = 0, hi = moves.length;
+  if (hi <= opt) return null;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1, rest = solveState(at[mid]);
+    if (rest && mid + rest.length <= opt) lo = mid; else hi = mid;
+  }
+  return lo;
 }
 
 // Shortest number of moves to clear, or -1 if unsolvable / too big.

@@ -76,7 +76,7 @@ const SFX = {
   slide: (t, n = 3) => noise(sfxBus, t, 0.07 * n + 0.1, { vol: 0.35, freq: 900, to: 3200, q: 0.8 }),
   bump: t => { tone(sfxBus, t, 45, 0.14, { type: 'sine', vol: 0.7, slide: -10 }); noise(sfxBus, t, 0.06, { vol: 0.2, freq: 400 }); },
   nope: t => tone(sfxBus, t, 50, 0.1, { type: 'square', vol: 0.12, slide: -4 }),
-  home: t => [76, 79, 84, 88].forEach((m, i) => tone(sfxBus, t + i * 0.07, m, 0.22, { type: 'triangle', vol: 0.45 })),
+  home: (t, up = 0) => [76, 79, 84, 88].forEach((m, i) => tone(sfxBus, t + i * 0.07, m + up, 0.22, { type: 'triangle', vol: 0.45 })),
   fall: t => { tone(sfxBus, t, 79, 0.35, { type: 'square', vol: 0.14, slide: -24 }); noise(sfxBus, t + 0.3, 0.45, { vol: 0.6, freq: 700, to: 250, q: 0.7, type: 'lowpass' }); },
   fish: t => { tone(sfxBus, t, 88, 0.08, { type: 'triangle', vol: 0.35 }); tone(sfxBus, t + 0.06, 95, 0.12, { type: 'triangle', vol: 0.3 }); },
   undo: t => tone(sfxBus, t, 72, 0.12, { type: 'triangle', vol: 0.35, slide: -5 }),
@@ -85,6 +85,16 @@ const SFX = {
   clear: t => {
     [[72, 0], [76, .1], [79, .2], [84, .3], [79, .45], [84, .55]].forEach(([m, d]) => tone(sfxBus, t + d, m, d > .5 ? 0.6 : 0.16, { type: 'square', vol: 0.18 }));
     [60, 64, 67].forEach(m => tone(sfxBus, t + 0.55, m, 0.6, { type: 'triangle', vol: 0.3 }));
+  },
+  // なかまがカベになって止まった「コンッ」
+  kon: t => { tone(sfxBus, t, 79, 0.09, { type: 'triangle', vol: 0.5 }); tone(sfxBus, t + 0.08, 86, 0.16, { type: 'triangle', vol: 0.45 }); },
+  star: (t, k = 0) => tone(sfxBus, t, [84, 88, 91][k], 0.22, { type: 'triangle', vol: 0.5 }),
+  // ★1・★2のクリア（失敗には聞こえない、やわらかい音）
+  soft: t => [72, 76, 79].forEach((m, i) => tone(sfxBus, t + i * 0.09, m, 0.3, { type: 'triangle', vol: 0.3 })),
+  // その面ではじめて最短を見つけたとき
+  found: t => {
+    [84, 88, 91, 96, 100, 103].forEach((m, i) => tone(sfxBus, t + i * 0.07, m, i > 4 ? 0.7 : 0.16, { type: 'triangle', vol: 0.36 }));
+    [60, 67, 72, 76].forEach(m => tone(sfxBus, t + 0.42, m, 0.9, { type: 'triangle', vol: 0.26 }));
   },
   best: t => [84, 88, 91, 96].forEach((m, i) => tone(sfxBus, t + i * 0.05, m, 0.15, { type: 'triangle', vol: 0.3 })),
 };
