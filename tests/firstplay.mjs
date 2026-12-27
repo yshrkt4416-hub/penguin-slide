@@ -37,7 +37,7 @@ const clearNow = async (page, best) => {
 if (!only || only === 'n2') {
   const { ctx, page, errors } = await open({ tut: true, viewport: { width: 390, height: 753 } });
   try {
-    await page.goto(FRESH, { waitUntil: 'networkidle' }); await page.waitForFunction(() => window.PS && PS.s); await page.waitForTimeout(2400);
+    await page.goto(FRESH, { waitUntil: 'networkidle' }); await page.waitForFunction(() => window.PS && PS.STAGES.length); await page.$eval('#play', e => e.click()); await page.waitForTimeout(2400);
     ok(await page.textContent('#lvn') === '1' && await page.evaluate(() => !(PS.save.tickets > 0)), 'N-2 はじめての人: 1面から始まり、ヒント券は0');
     ok(await clearNow(page, true), 'N-2 1面をクリア'); await page.waitForTimeout(1300);
     await page.$eval('#oNext', e => e.click()); await page.waitForTimeout(2400);
@@ -64,7 +64,7 @@ let base = null, IDS = null; // はじめて開いたときのセーブと、は
 const setHome = async (page, { n, v = 3, two = -1, tut2 = {}, note = { day: 1 } }) => {
   if (!base) { await page.waitForTimeout(800); [base, IDS] = await page.evaluate(() => [JSON.parse(JSON.stringify(PS.save)), PS.STAGES.slice(0, 12).map(s => s.id)]); }
   await page.goto(srv.url + 'tests/none', { waitUntil: 'load' }); // アプリのないページ（同じ場所・404）に出てからセーブを入れる（アプリが閉じぎわに書きもどしたり、面の途中を「つづきから」にしたりしないように）
-  await page.evaluate(([k, sv]) => { sessionStorage.removeItem('penguin-slide-resume-v1'); localStorage.setItem(k, JSON.stringify(sv)); }, [FKEY, { ...base, note, mail: { got: base.first }, dailyOpen: 1, tickets: 0, tut2, stars: Object.fromEntries(IDS.slice(0, n).map((id, i) => [id, i === two ? 2 : v])) }]);
+  await page.evaluate(([k, sv]) => { sessionStorage.removeItem('penguin-slide-resume-v1'); localStorage.setItem(k, JSON.stringify(sv)); }, [FKEY, { ...base, note, mail: { got: base.first }, dailyOpen: 1, tickets: 0, tut2: { pic: 1, ...tut2 }, stars: Object.fromEntries(IDS.slice(0, n).map((id, i) => [id, i === two ? 2 : v])) }]);
   await page.goto(FRESH, { waitUntil: 'networkidle' });
   return page.waitForSelector('.coach', { timeout: 4000 }).then(() => page.evaluate(() => document.fonts.ready)).then(() => page.waitForTimeout(300)).then(() => true, () => false);
 };

@@ -5,6 +5,7 @@
 //   ・#title の scrollHeight が clientHeight 以下（#title は overflow-y:auto なので、あふれるとスクロールが出る）
 //   ・ページ全体（document）も innerHeight をこえない
 //   ・見えているボタンが画面の上下に切れていない
+//   ・縦にならぶ部品どうしが重ならない・ドット絵のカードの中身がカードの外に出ない（2026-12-27）
 // tests/titlefit.mjs（5サイズの速い検査）より広く見る。KNOWN はない（禁止事項なので、例外は作らない）。スクショは test-results/homefit/。
 //   node tests/homefit.mjs
 //   SIZES=375x603 node tests/homefit.mjs   大きさをしぼる（カンマ区切り）
@@ -68,6 +69,11 @@ try {
         if (t.hidden) return ['タイトル画面が出ていない'];
         if (t.scrollHeight > t.clientHeight + 1) out.push(`縦スクロールが出る（中身 ${t.scrollHeight}px / 画面 ${t.clientHeight}px、${t.scrollHeight - t.clientHeight}px あふれ）`);
         if (d.scrollHeight > H + 1) out.push(`ページ全体が縦にのびる（${d.scrollHeight}px / ${H}px）`);
+        // 収まって見えても、縮んで重なっていないか（カードの中身が外に出る・となりのボタンと重なる）
+        const R = e => e.getBoundingClientRect(), vis = e => !e.closest('[hidden]') && R(e).height > 0 && !['absolute', 'fixed'].includes(getComputedStyle(e).position);
+        const flow = [...t.querySelectorAll(':scope > :not(.menu), .menu > :not(.menu2), .menu2 > *')].filter(vis).sort((a, b) => R(a).top - R(b).top || R(a).left - R(b).left);
+        flow.forEach((e, i) => { const n = flow[i + 1]; if (n && R(n).top < R(e).bottom - 3 && R(n).left < R(e).right - 3 && R(e).left < R(n).right - 3) out.push(`「${e.id || e.className}」と「${n.id || n.className}」が重なる`); });
+        { const c = document.getElementById('picCard'), cr = R(c); for (const e of c.querySelectorAll('*')) { if (e.closest('svg')?.tagName === 'svg' && e.tagName !== 'svg') continue; const r = R(e); if (r.height && (r.top < cr.top - 1 || r.bottom > cr.bottom + 1 || r.left < cr.left - 1 || r.right > cr.right + 1)) { out.push(`絵のカードの中身「${e.className?.baseVal ?? (e.className || e.tagName)}」がカードの外に出る`); break; } } }
         for (const b of t.querySelectorAll('button, a')) { const r = b.getBoundingClientRect(); const cs = getComputedStyle(b); if (!r.width || !r.height || cs.visibility === 'hidden' || b.closest('[hidden]')) continue;
           if (r.top < -1 || r.bottom > H + 1) out.push(`「${(b.innerText || b.getAttribute('aria-label') || b.id).replace(/\s+/g, ' ').slice(0, 16)}」が${r.top < -1 ? '上' : '下'}に切れる (${Math.round(r.top)}〜${Math.round(r.bottom)}px)`); }
         return out;
