@@ -1,5 +1,5 @@
 // 海（ドボン）の面が始める前に分かるか（加藤さん 2026-12-27）:
-//  ・海の面だけ、赤い注意の帯と下の1行・波の外枠が出る（カベの面には出ない）
+//  ・海の面だけ、赤い注意の帯と下の1行・海と割れた氷が出る（カベの面には出ない）
 //  ・お手本（うすいペンギンが落ちてみせる）は手数を増やさず、はじめの3回だけ。盤にさわると消えて、そのまま1手動かせる
 import { serve, launch, step, SAVE_KEY } from './lib.mjs';
 const srv = await serve(), { browser, open } = await launch();
@@ -10,10 +10,10 @@ await page.addInitScript(([k]) => { if (!localStorage.getItem(k)) localStorage.s
 await page.goto(srv.url); await page.waitForFunction(() => window.PS?.STAGES?.length);
 const sea = await page.evaluate(() => PS.STAGES.findIndex(s => s.edge === 'sea')), wall = await page.evaluate(() => PS.STAGES.findIndex((s, i) => i > 9 && s.edge !== 'sea'));
 const start = i => page.evaluate(i => PS.start(i), i);
-const look = () => page.evaluate(() => ({ rule: document.querySelector('#bRule').classList.contains('sea'), hint: document.querySelector('#hint').classList.contains('sea'), frame: getComputedStyle(document.querySelector('#board'), '::before').borderImageSource.startsWith('url') }));
+const look = () => page.evaluate(() => ({ rule: document.querySelector('#bRule').classList.contains('sea'), hint: document.querySelector('#hint').classList.contains('sea'), frame: !!document.querySelector('#board .slab') && document.querySelector('#seaBg').getBoundingClientRect().height > 100 }));
 await start(wall); await page.waitForTimeout(1500);
 let v = await look(); ok(!v.rule && !v.hint && !v.frame && !(await page.$(DEMO)), 'カベの面には海の注意もお手本も出ない');
-await start(sea); v = await look(); ok(v.rule && v.hint && v.frame, '海の面に注意の帯・下の1行・波の外枠が出る');
+await start(sea); v = await look(); ok(v.rule && v.hint && v.frame, '海の面に注意の帯・下の1行・海と割れた氷が出る');
 await page.waitForSelector(DEMO, { timeout: 5000 }); ok(true, '1回目: お手本が出る');
 await page.waitForFunction(q => !document.querySelector(q), DEMO, { timeout: 5000 });
 ok(await page.textContent('#mv') === '0', 'お手本では手数が増えない');
