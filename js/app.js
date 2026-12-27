@@ -10,7 +10,7 @@ import { policyHTML, operatorMissing, fillOperator } from './policy.js';
 import * as Mx from './metrics.js';
 import * as Pic from './pics.js';
 
-const VERSION = '1.5.2';
+const VERSION = '1.5.3';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -1286,11 +1286,10 @@ function start(i, stage) {
   $('oRetry').textContent = 'もう一度'; $('oSel').hidden = false;
   $('hb').hidden = !!st.practice; // P58 れんしゅうはヒントなし（券を使わない）
   $('lvn').textContent = st.practice ? '練' : st.id === 'custom' ? '?' : st.moved ? '岩' : st.daily ? D.label(st.daily) : st.endless ? '∞' + st.endless : st.ev ? EV[st.ev].mark + st.evn : i + 1;
-  setJa($('hint'), s.sea ? '🌊 赤白のふちの外は海！すべりでると|ドボン！' : 'ペンギンをスワイプ。タップすると向きが出るよ');
+  setJa($('hint'), s.sea ? '🌊 はしにカベなし！|すべりでるとドボン！' : 'ペンギンをスワイプ。タップすると向きが出るよ');
   $('hint').classList.toggle('sea', s.sea);
   hideFinger(); hideGhost();
   boardEl.classList.toggle('sea', s.sea);
-  boardEl.classList.remove('edgein'); if (s.sea) { void boardEl.offsetWidth; boardEl.classList.add('edgein'); }
   boardEl.classList.toggle('wall', !s.sea);
   grid.innerHTML = s.t.map(r => r.map(t => {
     const n = E.TILES[t].nest;
@@ -1322,7 +1321,44 @@ function layout() {
   cs = Math.max(22, Math.floor(Math.min((w - pad * 2) / s.C, (h - pad * 2 - 16) / s.R, 72))); // 低い画面（LINEの中 360×460）で7行でも下のボタンが出るよう、最小は22px
   document.documentElement.style.setProperty('--cs', cs + 'px');
   grid.style.gridTemplateColumns = `repeat(${s.C}, ${cs}px)`;
-  place(); showArrows(); liftBoard();
+  place(); showArrows(); liftBoard(); drawSea();
+}
+// 海の面の絵（加藤さん 2026-12-27 B案「はしが割れた流氷」）: 盤=割れた氷の板（.slab）、まわり=画面いっぱいの海と氷のかけら（#seaBg）。
+// 線で囲むと「止まるカベ」に見えるので、枠は描かない。大きさが変わったときだけ描き直す。
+let seaKey = '';
+function drawSea() {
+  if (!s.sea) { boardEl.querySelector('.slab')?.remove(); seaKey = ''; return; }
+  const ar = $('app').getBoundingClientRect(), br = $('area').getBoundingClientRect(), W = boardEl.offsetWidth, H = boardEl.offsetHeight;
+  if (!br.width || !W) return;
+  const w = Math.round(ar.width), bx = br.left - ar.left + (br.width - W) / 2, by = br.top - ar.top + (br.height - H) / 2; // 盤は #area の真ん中（クリア画面で盤が動いていても、もとの場所で描く）
+  const key = [w, Math.round(ar.height), Math.round(bx), Math.round(by), W, H].join();
+  if (key === seaKey) return;
+  seaKey = key;
+  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; // いつも同じ形に割れる
+  const n1 = v => v.toFixed(1), poly = q => 'M' + q.map(p => p.map(n1).join(' ')).join('L') + 'Z';
+  // 氷の板: 各辺を11に分けて、外へ内へでこぼこさせる
+  const a = 8, x1 = W - a, y1 = H - a, pts = [];
+  for (const [ax, ay, ex, ey, nx, ny] of [[a, a, x1, a, 0, -1], [x1, a, x1, y1, 1, 0], [x1, y1, a, y1, 0, 1], [a, y1, a, a, -1, 0]])
+    for (let i = 0; i < 11; i++) { const k = (i + (i ? (rnd() - .5) * .5 : 0)) / 11, o = i ? (rnd() - .35) * 9 : -5; pts.push([ax + (ex - ax) * k + nx * o, ay + (ey - ay) * k + ny * o]); }
+  const d = poly(pts);
+  let slab = `<g transform="translate(0 15)" fill="none" stroke="#fff" stroke-linejoin="round"><path d="${d}" stroke-width="13" opacity=".28"/><path d="${d}" stroke-width="5" stroke-dasharray="26 9 12 14" stroke-linecap="round" opacity=".85"/></g>`;
+  for (let k = 14; k > 0; k -= 2) slab += `<path d="${d}" transform="translate(0 ${k})" fill="${k > 8 ? '#3f97d6' : '#86cdf3'}"/>`; // 氷の厚み
+  boardEl.querySelector('.slab')?.remove();
+  boardEl.insertAdjacentHTML('beforeend', `<svg class="slab" width="${W}" height="${H}" aria-hidden="true">${slab}<path d="${d}" fill="#f7fcff"/></svg>`);
+  // 海: 盤の少し上から画面の下まで
+  const top = Math.max(0, by - 34), h = Math.ceil(ar.height - top);
+  const wave = y => { let p = `M-52 ${y}`; for (let x = -52; x < w + 52; x += 52) p += 'q13 -7 26 0t26 0'; return p + `V${h}H-52Z`; };
+  let sea = `<path d="${wave(8)}" fill="#fff" opacity=".9"/><path d="${wave(13)}" fill="#1b86e3"/><linearGradient id="seaG" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#1b86e3" stop-opacity="0"/><stop offset="1" stop-color="#062f77"/></linearGradient><rect y="24" width="${w}" height="${h}" fill="url(#seaG)"/>`;
+  let rip = ''; for (let y = 34, k = 0; y < h; y += 26, k++) for (let x = (k % 2) * 34 - 10; x < w; x += 68) rip += `M${x} ${y}q7 -6 14 0t14 0`;
+  sea += `<path d="${rip}" fill="none" stroke="#8fd0ff" stroke-width="2.6" stroke-linecap="round" opacity=".55"/>`;
+  // はしから割れて流れていくかけら（場所は盤に対する割合。帯やボタンの後ろに回る）
+  for (const [fx, fy, dx, dy, r, t] of [[0, .16, -4, 0, 7, 0], [0, .52, -6, 0, 5, 1], [0, .83, 0, 0, 8, .5], [1, .33, 4, 0, 8, 1], [1, .69, 5, 0, 5, 0], [1, .91, 2, 0, 7, 2], [.19, 0, 0, -11, 8, 0], [.28, 0, 0, -14, 4, 0], [.7, 0, 0, -11, 7, 1], [.25, 1, 0, 24, 9, 0], [.35, 1, 0, 30, 5, 0], [.77, 1, 0, 23, 8, 1], [.64, 1, 0, 30, 5, 1]]) {
+    const x = bx + W * fx + dx, y = by - top + H * fy + dy;
+    const c = poly([...Array(6)].map((_, i) => { const g = i / 6 * Math.PI * 2 + t; return [x + Math.cos(g) * r * (.75 + rnd() * .4), y + Math.sin(g) * r * .8 * (.75 + rnd() * .4)]; }));
+    sea += `<path d="${c}" transform="translate(0 5)" fill="#5fb2e6"/><path d="${c}" fill="#f7fcff"/>`;
+  }
+  $('seaBg').style.top = top + 'px';
+  $('seaBg').innerHTML = `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${sea}</svg>`;
 }
 let relay = false; // すべっている間に大きさが変わったら、止まってから合わせ直す
 new ResizeObserver(() => { if (busy) relay = true; else layout(); }).observe($('area'));
@@ -2475,7 +2511,7 @@ const ZK = [
   { k: 'ice', name: 'こおり', text: 'ペンギンをスワイプ！ぶつかるまで止まらないよ', pic: () => `<div class="cell"><span class="pen">${A.penguin('b')}</span></div>`, has: () => true },
   { k: 'rock', name: 'いわ', text: 'ぶつかると止まるよ', pic: () => '<div class="cell rock"><i></i></div>', has: st => st.map.some(r => r.includes('#')) },
   { k: 'home', name: 'おうち', text: '同じ色のおうちでだけ止まるよ。ちがう色は通りぬける', pic: () => `<div class="cell" data-c="r">${A.home('r')}</div>`, has: () => true },
-  { k: 'sea', name: 'うみ', text: '赤白のふちの|外は海。|すべりでると|ドボン！（1手ムダに）', pic: () => '<div class="cell"><span class="zsea"></span></div>', has: st => st.edge === 'sea' },
+  { k: 'sea', name: 'うみ', text: 'はしに|カベなし。|すべりでると|ドボン！（1手ムダに）', pic: () => '<div class="cell"><span class="zsea"></span></div>', has: st => st.edge === 'sea' },
   { k: 'crack', name: 'ひびの氷', text: '2回通ると穴になるよ', pic: () => `<div class="cell crack">${A.crack(1)}</div>`, has: st => st.map.some(r => /[xz]/.test(r)) },
   { k: 'fish', name: 'さかな', text: '上をすべると取れるよ。ぜんぶ取るとコンプリート！', pic: () => `<div class="cell fish">${A.fish()}</div>`, has: st => st.map.some(r => r.includes('f')) },
   { k: 'kid', name: 'こども', text: '親の|うしろに|ついてくるよ。ほかのペンギンには|カベになるよ', pic: () => `<div class="cell"><span class="kid">${A.penguin('r')}</span></div>`, has: st => st.map.some(r => /[1-4]/.test(r)) },
