@@ -4,7 +4,7 @@
 //   新しい版を裏で全部取り直し、そろったら古いしまい物を消す（次に開いたときから新しい版）。
 // - 取り直したファイルが本当に新しい版か（app.js の VERSION が V か）を確かめ、違えば入れかえない。
 // - ?nosw をつけて開くと、この仕組みを外して普通に読み込む（困ったとき用）。
-const V = '1.5.0';
+const V = '1.5.1';
 const ROOT = new URL('./', self.location).href;
 // ベータ版（/beta/ に置いた beta ブランチ）は同じサイトの中なので、しまい物の名前を分けて、互いに消し合わないようにする
 const BETA = /\/beta\/$/.test(ROOT);
@@ -15,7 +15,7 @@ const FILES = [
   'css/style.css',
   'fonts/fonts.css', 'fonts/LilitaOne-Regular.ttf', 'fonts/mplus-500.woff2', 'fonts/mplus-800.woff2',
   'js/app.js', 'js/art.js', 'js/audio.js', 'js/config.js', 'js/daily.js', 'js/engine.js', 'js/flex.js',
-  'js/gen.js', 'js/line.js', 'js/metrics.js', 'js/monetize.js', 'js/pics.js', 'js/policy.js', 'js/ranking.js', 'js/solver-worker.js',
+  'js/gen.js', 'js/line.js', 'js/metrics.js', 'js/monetize.js', 'js/pics.js', 'js/pics-data.js', 'js/policy.js', 'js/ranking.js', 'js/solver-worker.js',
   'stages/stages.json', 'stages/xmas.json', 'stages/newyear.json', 'stages/setsubun.json', 'stages/valentine.json', 'stages/hina.json', 'stages/white.json', 'stages/practice.json',
   'assets/icon-192.png',
 ];

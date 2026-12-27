@@ -1,21 +1,22 @@
 // ★で完成していくドット絵（js/pics.js、加藤さん 2026-12-27）の検査。
-//   ・データ: 16枚とも 16×16・使う★の合計が本編の★の最大と同じ・かけらが全部のドットを1回ずつ埋める・称号の枚数が絵の枚数をこえない
+//   ・データ: 16枚とも 48×48・使う★の合計が本編の★の最大と同じ・かけらが全部のドットを1回ずつ埋める・称号の枚数が絵の枚数をこえない
 //   ・はじめてのホーム: 「あそぶ」を指す吹き出しが画面の中・ほかの所を押すと閉じる・指の絵は残る
 //   ・前から遊んでいる人: ★・コイン・着せかえ・メダルがそのまま、★の数だけ絵ができている
 //   ・コレクション: 絵とメダルのタブ、絵を大きく見る、「★を あつめにいく」
 //   ・クリア画面: ★がふえたら絵の1行、完成したら完成の文（10面までは全画面の演出なし、こえたら演出 → 称号）
 //   node tests/pics.mjs
 import { readFileSync } from 'node:fs';
-import { PICS, TITLES, N, pieces, at } from '../js/pics.js';
+import { PICS, TITLES, N, pieces, at, dots } from '../js/pics.js';
 import { serve, launch, SAVE_KEY } from './lib.mjs';
 
 const { stages } = JSON.parse(readFileSync(new URL('../stages/stages.json', import.meta.url)));
 const fails = []; let count = 0;
 const ok = (c, msg) => { count++; if (!c) fails.push(msg); console.log(`${c ? 'ok' : 'NG'}  ${msg}`); };
 
-ok(PICS.every(p => p.rows.length === N && p.rows.every(r => r.length === N)), 'どの絵も 16×16');
+ok(PICS.every((p, i) => dots(i).length === N * N && dots(i).every(c => /^#[0-9a-f]{6}$/.test(c))), `どの絵も ${N}×${N}`);
 ok(PICS.reduce((a, p) => a + p.need, 0) === stages.length * 3, `絵に要る★の合計 = 本編の★の最大（${stages.length * 3}）`);
 ok(PICS.every((p, i) => { const c = pieces(i).flat(); return pieces(i).length === p.need && c.length === N * N && new Set(c).size === N * N && pieces(i).every(x => x.length); }), 'かけらは★の数だけあり、全部のドットを1回ずつ埋める');
+ok(PICS.every((p, i) => { const n = pieces(i).map(x => x.length), m = N * N / p.need; return Math.min(...n) > m * .4 && Math.max(...n) < m * 1.8; }), 'かけらの大きさは、だいたいそろっている');
 ok(PICS.every((p, i) => !i || p.need >= PICS[i - 1].need), '絵に要る★は、あとの絵ほど多い');
 ok(TITLES.at(-1).n === PICS.length, 'さいごの称号は、絵が全部できたとき');
 ok(at(0).i === 0 && at(11).have === 11 && at(12).done === 1 && at(12).have === 0 && at(900).done === PICS.length, '★の数 → 絵の進み具合');
@@ -68,7 +69,7 @@ try {
     return page.evaluate(() => ({ t: document.getElementById('oPic').hidden ? '' : document.getElementById('oPic').innerText.replace(/\s+/g, ''), cfx: document.querySelector('.cfx-n')?.innerText.replace(/\s+/g, '') || '' }));
   };
   let c = await clear(3); ok(/あと★3$/.test(c.t) && !c.cfx, `3面クリア: 1行で「あと★3」 ${JSON.stringify(c)}`);
-  c = await clear(4); ok(/ゆきのけっしょう.*かんせい/.test(c.t) && !c.cfx, `4面クリア: 1枚目が完成（操作は止めない） ${JSON.stringify(c)}`);
+  c = await clear(4); ok(c.t.includes(PICS[0].name) && /かんせい/.test(c.t) && !c.cfx, `4面クリア: 1枚目が完成（操作は止めない） ${JSON.stringify(c)}`);
   c = await clear(18); ok(/あったかてぶくろ/.test(c.t) && c.cfx === 'あったかてぶくろ', `18面クリア: 3枚目の完成の演出 ${JSON.stringify(c)}`);
   await page.click('.cfx-ok'); await page.waitForTimeout(400); ok((await page.textContent('.cfx-n')).replace(/\s+/g, '') === TITLES[0].name, 'つづけて、称号の演出');
   await page.click('.cfx-go'); await page.waitForTimeout(400); ok(await page.$eval('#pgal', e => !e.hidden) && /3\/16/.test(await page.textContent('#bdgN')), '演出の「コレクションを見る」で絵のタブへ');
