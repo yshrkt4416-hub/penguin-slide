@@ -1549,7 +1549,7 @@ function setJa(el, text) { // text の中の | はそこで折ってよい印（
   for (const { segment, isWordLike } of SEG.segment(text)) {
     // 助詞・記号などは前の語にくっつける
     if (cur && /[！。、？]$/.test(cur) && !/^[！。、？）」]/.test(segment)) { parts.push(cur); cur = ''; }
-    if (cur && (isWordLike && /^[\p{Script=Han}\p{Script=Katakana}A-Za-z0-9🌊🧊❄🕳🏁🔥]/u.test(segment) || /^[「（]/.test(segment)) && !/[「（]$/.test(cur) && !(/[0-9]$/.test(cur) && /^\p{Script=Han}/u.test(segment))) { parts.push(cur); cur = ''; } // 数字のすぐ後ろの漢字（1問・3回・10面）では折らない
+    if (cur && !(/ド$/.test(cur) && segment === 'ボン') && (isWordLike && /^[\p{Script=Han}\p{Script=Katakana}A-Za-z0-9🌊🧊❄🕳🏁🔥]/u.test(segment) || /^[「（]/.test(segment)) && !/[「（]$/.test(cur) && !(/[0-9]$/.test(cur) && /^\p{Script=Han}/u.test(segment))) { parts.push(cur); cur = ''; } // 数字のすぐ後ろの漢字（1問・3回・10面）と「ド／ボン」では折らない
     cur += segment;
   }
   if (cur) parts.push(cur);

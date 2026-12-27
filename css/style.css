@@ -2180,4 +2180,3 @@ p.hint.sea{background:#ffe3e3;color:#a81818}
 /* ずかん・章のカードの海の見本も、同じ赤白のふちに */
 .zsea{background:repeating-linear-gradient(135deg,#ff3b3b 0 4px,#fff 4px 8px) 46% 0/6px 100% no-repeat,linear-gradient(90deg,#cdeefe 0 46%,#1277dc 46%)}
 .zsea::after{left:56%}
-.zk:has(.zsea) p{word-break:keep-all}   /* 「ド／ボン」で折れないように（折ってよい所は app.js の |） */
