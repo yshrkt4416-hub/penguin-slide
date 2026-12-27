@@ -10,7 +10,7 @@ import { policyHTML, operatorMissing, fillOperator } from './policy.js';
 import * as Mx from './metrics.js';
 import * as Pic from './pics.js';
 
-const VERSION = '1.5.1';
+const VERSION = '1.5.2';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -1161,7 +1161,8 @@ LAND.addEventListener('change', () => {
 
 // ---------- ステージの帯と、はじめての人向けの案内 ----------
 // 帯は盤面を覆わないので、表示中でもすぐ遊べる。タイマーは最初の1手から。
-const EDGE_TIP = { sea: '🌊 まわりは海！はしまですべると落ちるよ（1手ムダに）' };
+const EDGE_TIP = { sea: '🌊 カベなし、まわりは海！|すべりでるとドボン！（1手ムダに）' };
+const EDGE_LINE = '<span class="sealine">🌊 まわりは海！<wbr>はしはドボン！</span>'; // ほかの案内が出る面でも、海のことは1行そえる
 // 1〜7面は、操作を止めずに帯の1行で教える（6面は自分で「なるほど」と気づく面なので何も言わない）
 const TUTORIAL = [
   'ペンギンをスワイプ！ぶつかるまで止まらないよ',
@@ -1205,6 +1206,7 @@ function showIntro(st) {
   $('bRule').classList.toggle('first', !!fst);
   if (rule && (fst || rule === iceTip || rule === MIX_TIP || (L === 80 && rule === TURN_TIP()) || (L === 90 && rule === WARP_TIP()))) $('bRule').innerHTML = rule; else setJa($('bRule'), rule); // 氷の見本だけ絵を入れる
   $('bRule').classList.toggle('sea', s.sea && rule === EDGE_TIP.sea);
+  if (s.sea && rule && rule !== EDGE_TIP.sea && !st.practice) $('bRule').insertAdjacentHTML('beforeend', EDGE_LINE);
   const band = $('band'); band.classList.remove('in'); void band.offsetWidth; band.classList.add('in');
   Snd.play('ready');
   setTimeout(pulseNests, 300);
@@ -1223,6 +1225,38 @@ function showFinger() {
   { const [dr, dc] = E.DIRS[m.dir], room = dr > 0 ? s.R - 1 - p.r : dr < 0 ? p.r : dc > 0 ? s.C - 1 - p.j : p.j; fingerEl.style.setProperty('--fl', Math.max(.6, Math.min(1.6, room - .2))); } // 盤の内側で動かす
   put(fingerEl, pos(p.r, p.j)); boardEl.appendChild(fingerEl);
 }
+// 海の面のお手本: 本物のペンギンの1羽が、うすい姿ではしから海へ落ちてみせる（はじめの3回だけ）。盤にさわったらすぐ消える。
+const SEA_DEMO = 3;
+let ghostEl = null;
+function hideGhost() { ghostEl?.remove(); ghostEl = null; }
+async function seaDemo(st) {
+  if (window.__noTut || demo || (save.seaDemo || 0) >= SEA_DEMO && !SHOW) return;
+  await wait(900);
+  if (CUR !== st || s.moves || busy || sel || $('game').hidden) return;
+  // いちばん長くすべって落ちる手（まっすぐ外へ出るもの）を見せる
+  let best = null;
+  for (const p of s.pens) for (const dir of Object.keys(DIR_V)) {
+    if (p.kid || p.home) continue;
+    const m = E.slide(E.clone(s), p.id, dir);
+    if (!m?.fall || m.hole || m.cells.some(([r, j]) => r !== p.r && j !== p.j)) continue;
+    if (!best || m.cells.length > best.cells.length) best = { p, dir, cells: m.cells };
+  }
+  if (!best) return;
+  if (!SHOW) { save.seaDemo = (save.seaDemo || 0) + 1; persist(); }
+  const { p, dir, cells } = best, [dx, dy] = DIR_V[dir], from = pos(p.r, p.j), last = cells.length ? pos(...cells[cells.length - 1]) : from;
+  const off = { x: last.x + dx * cs * .8, y: last.y + dy * cs * .8 }, at = q => ({ left: q.x + 'px', top: q.y + 'px' });
+  hideGhost();
+  const g = ghostEl = document.createElement('div');
+  g.className = 'pg otehon'; g.innerHTML = A.penguin(p.c); put(g, from); boardEl.appendChild(g);
+  try {
+    await g.animate([at(from), at(off)], { duration: 260 + 110 * cells.length, easing: 'ease-in', fill: 'forwards' }).finished;
+    if (ghostEl !== g) return;
+    put(g, off); splash(off); pop('ドボン！', { x: Math.max(cs, Math.min(boardEl.clientWidth - cs, off.x)), y: off.y }, 'bad');
+    await g.animate([{ transform: 'none', opacity: .6 }, { transform: 'translateY(30%) scale(.3)', opacity: 0 }], { duration: 320, easing: 'ease-in', fill: 'forwards' }).finished;
+  } catch { /* 途中で消した */ }
+  if (ghostEl === g) hideGhost();
+}
+$('area').addEventListener('pointerdown', hideGhost, true);
 function hideFinger() { fingerEl?.remove(); fingerEl = null; }
 $('area').addEventListener('pointerdown', hideFinger, true);
 
@@ -1252,9 +1286,11 @@ function start(i, stage) {
   $('oRetry').textContent = 'もう一度'; $('oSel').hidden = false;
   $('hb').hidden = !!st.practice; // P58 れんしゅうはヒントなし（券を使わない）
   $('lvn').textContent = st.practice ? '練' : st.id === 'custom' ? '?' : st.moved ? '岩' : st.daily ? D.label(st.daily) : st.endless ? '∞' + st.endless : st.ev ? EV[st.ev].mark + st.evn : i + 1;
-  setJa($('hint'), s.sea ? 'ペンギンをスワイプ。🌊はしは海に注意' : 'ペンギンをスワイプ。タップすると向きが出るよ');
-  hideFinger();
+  setJa($('hint'), s.sea ? '🌊 赤白のふちの外は海！すべりでると|ドボン！' : 'ペンギンをスワイプ。タップすると向きが出るよ');
+  $('hint').classList.toggle('sea', s.sea);
+  hideFinger(); hideGhost();
   boardEl.classList.toggle('sea', s.sea);
+  boardEl.classList.remove('edgein'); if (s.sea) { void boardEl.offsetWidth; boardEl.classList.add('edgein'); }
   boardEl.classList.toggle('wall', !s.sea);
   grid.innerHTML = s.t.map(r => r.map(t => {
     const n = E.TILES[t].nest;
@@ -1274,7 +1310,7 @@ function start(i, stage) {
     boardEl.appendChild(e); els.set(p.id, e);
   }
   layout(); hud(); markHomes(); paintIce();
-  showIntro(st); drawLives(); drawUndo(); saveResume(); pickLast();
+  showIntro(st); if (s.sea) seaDemo(st); drawLives(); drawUndo(); saveResume(); pickLast();
   if (!st.practice) Mx.track('start', { st: mSt(st), kind: mKind(st), opt: s.opt });
 }
 
@@ -2439,7 +2475,7 @@ const ZK = [
   { k: 'ice', name: 'こおり', text: 'ペンギンをスワイプ！ぶつかるまで止まらないよ', pic: () => `<div class="cell"><span class="pen">${A.penguin('b')}</span></div>`, has: () => true },
   { k: 'rock', name: 'いわ', text: 'ぶつかると止まるよ', pic: () => '<div class="cell rock"><i></i></div>', has: st => st.map.some(r => r.includes('#')) },
   { k: 'home', name: 'おうち', text: '同じ色のおうちでだけ止まるよ。ちがう色は通りぬける', pic: () => `<div class="cell" data-c="r">${A.home('r')}</div>`, has: () => true },
-  { k: 'sea', name: 'うみ', text: 'はしまですべると落ちるよ（1手ムダに）', pic: () => '<div class="cell"><span class="zsea"></span></div>', has: st => st.edge === 'sea' },
+  { k: 'sea', name: 'うみ', text: '赤白のふちの|外は海。|すべりでると|ドボン！（1手ムダに）', pic: () => '<div class="cell"><span class="zsea"></span></div>', has: st => st.edge === 'sea' },
   { k: 'crack', name: 'ひびの氷', text: '2回通ると穴になるよ', pic: () => `<div class="cell crack">${A.crack(1)}</div>`, has: st => st.map.some(r => /[xz]/.test(r)) },
   { k: 'fish', name: 'さかな', text: '上をすべると取れるよ。ぜんぶ取るとコンプリート！', pic: () => `<div class="cell fish">${A.fish()}</div>`, has: st => st.map.some(r => r.includes('f')) },
   { k: 'kid', name: 'こども', text: '親の|うしろに|ついてくるよ。ほかのペンギンには|カベになるよ', pic: () => `<div class="cell"><span class="kid">${A.penguin('r')}</span></div>`, has: st => st.map.some(r => /[1-4]/.test(r)) },
