@@ -11,6 +11,8 @@
 | `js/engine.js` | ルール本体（すべる・おうち判定・最短手数の探索）。DOMに依存しない | ★★ ギミック追加時 |
 | `js/art.js` | ペンギン・おうちの見た目（SVG）。Canva画像への差し替え口あり | ★★ |
 | `js/app.js` | 画面（タイトル / ステージ選択 / ゲーム / クリア）と操作 | ★ |
+| `js/pics.js` | ★をあつめると完成するドット絵16枚・要る★の数・称号（検査は `tests/pics.mjs`） | たまに |
+| `js/pics-data.js` | 上の16枚のドット（48×48）。手で直さず、`tools/pics.mjs` の絵を直して `node tools/pics.mjs` で作り直す | たまに |
 | `js/audio.js` | BGM・効果音（Web Audio でその場で鳴らす。音声ファイルなし） | たまに |
 | `js/ranking.js` | クリアタイム送信と「上位何%・偏差値」 | たまに |
 | `gas/` | タイム集計サーバー（Googleスプレッドシート＋Apps Script）と設定手順 | 最初に1回 |

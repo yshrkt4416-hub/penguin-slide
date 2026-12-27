@@ -8,8 +8,9 @@ import { HOME_SHORTCUT, BETA, key } from './config.js';
 import * as M from './monetize.js';
 import { policyHTML, operatorMissing, fillOperator } from './policy.js';
 import * as Mx from './metrics.js';
+import * as Pic from './pics.js';
 
-const VERSION = '1.4.2';
+const VERSION = '1.5.1';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -124,7 +125,7 @@ function show(name) {
   if (name === 'title') { drawTitle(); drawTitleGoal(); drawNews(); drawEvents(); drawRecap(); if (evNow()) setCh(evNow().key); requestAnimationFrame(titleFade); titleNotes(); }
   checkBadges();
   if (name === 'shop') { shopOver = null; drawShop(); Mx.track('shop_open', { from: shopFrom }); }
-  if (name === 'badges') drawBadges();
+  if (name === 'badges') { drawCollection(); $('pgal').scrollTop = $('bgrid').scrollTop = 0; colTab = 'pic'; }
   drawCoins();
 }
 
@@ -169,7 +170,7 @@ function drawTitle() {
   const g = n < 0 ? gateAt() : -1; // P76 ★が足りなくて次の章が開いていない
   $('play').hidden = n < 0 && g < 0;
   $('play').innerHTML = g >= 0 ? `<small id="playSub">第${g / 10 + 1}章まで あと★${chNeed(g / 10 + 1) - chapStars(g / 10)}</small><span id="playMain">★をあつめる</span>`
-    : played ? `<small id="playSub">つづきから</small><span id="playMain">STAGE ${n + 1}</span>` : '<span id="playMain">あそぶ</span>';
+    : played ? `<small id="playSub">つづきから</small><span id="playMain">STAGE ${n + 1}</span>` : `<span id="playMain">あそぶ</span><i class="pfing">${A.finger()}</i>`; // はじめての人には、押す場所を指で見せる
   $('pick').hidden = STAGES.length < 2 || !played;
   $('make').hidden = !makeOpen(); // P27 30面クリアで「つくって出題」
   $('pick').classList.toggle('big', n < 0); // 全クリア後は「ステージをえらぶ」が主役
@@ -178,12 +179,8 @@ function drawTitle() {
   const dOpen = DEV || mainClear() >= 5 || Object.keys(save.daily).length > 0;
   if (dOpen && !save.dailyOpen) { save.dailyOpen = 1; persist(); if (mainClear() >= 5 && played && save.tut2?.all) toastQ.push({ icon: '📅', tier: 'silver', head: 'あたらしいモード', name: 'きょうの1問があそべるようになったよ！' }); setTimeout(nextToast, 400); }
   $('daily').hidden = !dOpen;
-  // P22 2回目からは進み具合を1行で
-  const fishN = Object.values(save.fish).reduce((a, x) => a + x, 0);
-  drawTag();
-  $('tprog').hidden = !played;
-  $('tprog').innerHTML = [`<span class="st"><small>ST</small>${n < 0 ? STAGES.length : n + 1}</span>`, `<span><i>★</i>${STAGES.reduce((a, x) => a + starsOf(x), 0)}</span>`,
-    fishN ? `<span><i>🐟</i>${fishN}</span>` : '', k ? `<span class="fire${done ? ' hot' : ''}"><i>🔥</i>${k}</span>` : '', pctTag()].join('');
+    drawTag();
+  drawPicCard();
   $('daily').classList.toggle('done', done);
   $('daily').innerHTML = `${done ? '' : '<i class="dot" aria-label="未クリア"></i>'}<b>きょうの1問</b>${k ? `<span class="fire">🔥${k}日</span>` : ''}`;
   $('endless').hidden = !endlessOpen();
@@ -465,8 +462,7 @@ $('aboutBtn').onclick = () => {
   $('policy').innerHTML = (DEV && operatorMissing() ? '<p class="opwarn">⚠ OPERATOR未記入（js/config.js）。審査の前に運営者名と問い合わせ先を入れてください</p>' : '') + policyHTML();
   show('about');
 };
-let aboutFrom = 'title'; // はじめての人は1面の下のリンクからひらく → 1面にもどる
-$('aboutBack').onclick = () => { if (aboutFrom === 'game') start(0); else show('title'); aboutFrom = 'title'; };
+$('aboutBack').onclick = () => show('title');
 // P48 ≡ はメニュー（つづける／ずかん／もどる）。開いている間はタイマーを止める。
 const justWon = () => !!s && E.won(s) && !demo; // クリアが決まったあと（クリア画面が出るまでの間も）は、もどす・さいしょから・家・≡ を受けつけない
 const leaveGame = () => { if (CUR?.sneak) return show('select'); if (CUR?.practice) return openZukan(prFrom); if (CUR?.endless) return endlessOver(); show(STAGES.length === 1 || CUR?.daily || CUR?.ev || CUR?.moved ? 'title' : 'select'); };
@@ -673,15 +669,39 @@ function applyWear() {
 }
 const wearOk = () => WEARS[0].need();
 const penguinWith = (c, id) => { const keep = A.WEAR.now; A.WEAR.now = id; const h = A.penguin(c); A.WEAR.now = keep; return h; };
-// P61 達成率: 本編の★合計 ÷ 本編の★最大（面が増えれば分母も増える）。100% になるまで切り捨て
-function pctTag() {
-  const got = STAGES.reduce((a, x) => a + starsOf(x), 0), max = STAGES.length * 3, p = Math.floor(got * 100 / max);
-  return got >= max ? '<span class="pct all" aria-label="ぜんぶで100%">👑 100%</span>' : `<span class="pct" aria-label="ぜんぶで${p}%"><small>ぜんぶで</small>${p}%</span>`;
+// ---------- ★で完成していくドット絵（js/pics.js。加藤さん 2026-12-27）----------
+const starSum = () => STAGES.reduce((a, x) => a + starsOf(x), 0);
+// ホームのカード。前にホームで見たあとに増えた★のかけらは、ぽんぽんと埋まる動きで見せる（save.picSeen = 前に見た★の合計）
+let picDrawn = -1;
+function drawPicCard() {
+  const total = starSum(), P = Pic.PICS.length;
+  if (total === picDrawn) return;
+  picDrawn = total;
+  const { i, have, done } = Pic.at(total), was = Pic.at(Math.min(save.picSeen ?? total, total)), all = i >= P, t = Pic.titleAt(done);
+  const pic = all ? Pic.svg(P - 1) : Pic.svg(i, have, { from: was.i === i ? was.have : 0, next: true });
+  $('picCard').innerHTML = `<span class="pf">${pic}</span><span class="pt">`
+    + (t ? `<span class="ptitle ${t.tier}">${t.name}</span>` : `<small>${total ? `${i + 1}まいめの絵` : '★を あつめると'}</small>`)
+    + (all ? '<b><span class="nw">絵が ぜんぶ</span> <span class="nw">かんせい！</span></b>' : total ? `<b><span class="nw">かんせいまで</span> <span class="nw">あと<em>★${Pic.PICS[i].need - have}</em></span></b>` : '<b><span class="nw">絵が</span> <span class="nw">できあがるよ</span></b>')
+    + `<i class="pbar"><i style="width:${all ? 100 : Math.round(have * 100 / Pic.PICS[i].need)}%"></i></i>`
+    + `<small class="pfoot"><span>★${total}/${STAGES.length * 3}</span><span>できた絵 ${done}/${P}</span></small></span>`;
+  if (save.picSeen !== total) { save.picSeen = total; persist(); }
+}
+$('picCard').onclick = () => show('badges');
+// クリア画面の1行: 増えた★で絵のかけらが埋まるようす。完成したらお祝い（10面をこえたら全画面の演出も。はじめのうちは「つぎへ」を止めない）
+function drawOPic(up) {
+  const total = starSum(), now = Pic.at(total), was = Pic.at(total - up), made = now.done > was.done;
+  $('oPic').hidden = up <= 0;
+  if (up <= 0) return;
+  const i = was.i, p = Pic.PICS[i];
+  $('oPic').classList.toggle('made', made);
+  $('oPic').innerHTML = `<span class="pf">${Pic.svg(i, made ? p.need : now.have, { from: was.have, next: !made })}</span><span>${made ? `<b>「${p.name}」</b><br><span class="nw">の絵が かんせい！</span>` : `<small>${i + 1}まいめの絵</small><br><span class="nw">かんせいまで あと<b>★${p.need - now.have}</b></span>`}</span>`;
+  if (!made || mainClear() <= 10) return;
+  cfxQ.push({ pic: i, name: p.name, head: `${i + 1}まいめの絵が かんせい！` });
+  const t = Pic.TITLES.find(t => t.n === now.done);
+  if (t) cfxQ.push({ title: t, pic: i, icon: '🎨', tier: t.tier, name: t.name, head: `絵が ${t.n}まい！ あたらしい しょうごう` });
 }
 function drawTitleGoal() {
-  const w = WEARS[0], have = chapStars(1), ok = w.need();
-  $('tgoal').hidden = ok || !STAGES.some(st => starsOf(st));
-  $('tgoal').innerHTML = `<span class="gi">${A.wearIcon(w.id)}</span>★20で${w.name}<b>あと★${Math.max(0, 20 - have)}</b>`;
+  const w = WEARS[0], ok = w.need();
   $('ward').hidden = !ok && !coinsNow() && !Object.keys(save.own).length; // ショップの入り口
   $('ward').innerHTML = A.wearIcon(A.WEAR.now || w.id);
   $('ward').classList.toggle('new', !!save.wearNew);
@@ -692,6 +712,7 @@ function toggleWear(id) { save.wear = A.WEAR.now === id ? null : id; save.wearNe
 // band=タイトルの帯に出す短い文（340pxで切れないのは13字くらいまで）、go=行き先（select / shop / イベントの key / なし）。
 // 既読は save.newsRead、帯を×で閉じたものも既読にする。はじめての人（5面クリア前）には出さない。
 const NEWS = [
+  { id: 'n11', date: '20261227', to: '20270126', text: '★をあつめると、ドット絵が少しずつ できあがるようになったよ！ 絵をあつめて しょうごうを もらおう', band: '★で絵が できあがる！', go: 'badges' },
   { id: 'n9', date: '20270312', to: '20270314', ev: 'white', text: 'ペンギンのホワイトデーがはじまったよ！ とくべつな5面は3/14まで', band: 'ホワイトデーの5面が登場！', go: 'white' },
   { id: 'n10', date: '20270301', to: '20270303', ev: 'hina', text: 'ペンギンのひなまつりがはじまったよ！ とくべつな5面は3/3まで', band: 'ひなまつりの5面が登場！', go: 'hina' },
   { id: 'n6', date: '20270210', to: '20270214', ev: 'valentine', text: 'ペンギンのバレンタインがはじまったよ！ とくべつな5面は2/14まで', band: 'バレンタインの5面が登場！', go: 'valentine' },
@@ -730,6 +751,7 @@ function newsGo(g) {
   if (EV[g]) return startEvent(EV[g]);
   if (g === 'shop') { shopFrom = 'title'; return show('shop'); }
   if (g === 'select') return show('select');
+  if (g === 'badges') return show('badges');
   if (g === 'recap') return $('recap').onclick();
 }
 $('news').onclick = () => {
@@ -816,13 +838,13 @@ function nextCfx() {
   if ($('over').hidden && $('shop').hidden) return; // 出すのはクリア画面（とショップで買ったとき）だけ。起動時にさかのぼって手に入れた分は、次のクリア画面で
   const b = cfxQ.shift(); cfxOn = true;
   const d = document.createElement('div'); d.className = 'cfx'; d.setAttribute('role', 'dialog');
-  d.innerHTML = `<div class="cfx-in"><i class="cfx-ray"></i><div class="cfx-md">${A.badge(b.icon, b.tier)}</div>
-    <small class="cfx-h">コレクション ゲット！</small><b class="cfx-n"></b><span class="cfx-t ${b.tier}">${TIER[b.tier] || ''}</span>${b.coin ? `<em>${A.coin()}+${b.coin}</em>` : '<em></em>'}
+  d.innerHTML = `<div class="cfx-in"><i class="cfx-ray"></i>${b.pic != null && !b.title ? `<div class="cfx-pic">${Pic.svg(b.pic)}</div>` : `<div class="cfx-md">${A.badge(b.icon, b.tier)}</div>`}
+    <small class="cfx-h">${b.head || 'コレクション ゲット！'}</small><b class="cfx-n"></b>${TIER[b.tier] ? `<span class="cfx-t ${b.tier}">${TIER[b.tier]}</span>` : ''}${b.coin ? `<em>${A.coin()}+${b.coin}</em>` : '<em></em>'}
     <button type="button" class="cfx-ok">やったね！</button><button type="button" class="cfx-go">コレクションを見る</button></div>${'<i class="cf"></i>'.repeat(14)}`;
   setJa(d.querySelector('.cfx-n'), b.name);
   const close = () => { d.remove(); cfxOn = false; };
   d.querySelector('.cfx-ok').onclick = () => { close(); nextCfx(); };
-  d.querySelector('.cfx-go').onclick = () => { close(); cfxQ = []; show('badges'); };
+  d.querySelector('.cfx-go').onclick = () => { close(); cfxQ = []; colTab = b.pic != null ? 'pic' : 'bdg'; show('badges'); };
   $('app').appendChild(d); Snd.play('best'); vib(30);
 }
 function nextToast() {
@@ -836,6 +858,36 @@ function nextToast() {
   setTimeout(() => { t.remove(); toasting = false; nextToast(); }, 3000);
 }
 // コレクション（もと「じっせき」。加藤さん 12/20「もっとコレクションらしく」、デザイン v47）
+// 2つのタブ: 「★で できる絵」（いつも最初）と「メダル」
+let colTab = 'pic';
+function drawCollection() {
+  const pic = colTab === 'pic';
+  $('tabPic').setAttribute('aria-selected', String(pic)); $('tabBdg').setAttribute('aria-selected', String(!pic));
+  $('pgal').hidden = !pic; $('bgrid').hidden = pic;
+  $('bdgL').textContent = pic ? '絵' : 'メダル';
+  if (pic) drawGallery(); else drawBadges();
+}
+$('tabPic').onclick = () => { colTab = 'pic'; drawCollection(); };
+$('tabBdg').onclick = () => { colTab = 'bdg'; drawCollection(); };
+function drawGallery() {
+  const total = starSum(), { i, have, done } = Pic.at(total), P = Pic.PICS, all = i >= P.length, seen = save.picGot || 0, now = Pic.titleAt(done), nt = Pic.nextTitle(done);
+  $('bdgN').textContent = `${done}/${P.length}`;
+  $('pgal').innerHTML = `<div class="pnow"><span class="pf">${all ? Pic.svg(P.length - 1) : Pic.svg(i, have, { next: true })}</span><div>`
+    + (all ? '<small>★をぜんぶ あつめたよ</small><b>絵が ぜんぶ かんせい！</b>' : `<small>${i + 1}まいめ・<span class="nw">なんの絵かな？</span></small><b><span class="nw">かんせいまで</span> <span class="nw">あと<em>★${P[i].need - have}</em></span></b><i class="pbar"><i style="width:${Math.round(have * 100 / P[i].need)}%"></i></i><small>★1つで <span class="nw">1かけら うまるよ</span></small><button type="button" class="pgo">★を あつめにいく</button>`) + '</div></div>'
+    + `<div class="ptrack"><p><small>いまの しょうごう</small><b>${now ? now.name : 'まだ ないよ'}</b><span>${nt ? `あと${nt.n - done}まいで「${nt.name}」` : 'さいごの しょうごうだよ！'}</span></p><ol>${Pic.TITLES.map(t => `<li class="${t.n <= done ? `got ${t.tier}` : ''}"><i>${t.n <= done ? '★' : t.n}</i><small>${t.n}まい</small></li>`).join('')}</ol></div>`
+    + P.map((p, k) => k < done ? `<button type="button" class="pi got${k >= seen ? ' new' : ''}" data-p="${k}"><span class="pf">${Pic.svg(k)}</span><b>${p.name}</b><small>★${p.need}</small></button>`
+      : k === i ? `<div class="pi now"><span class="pf">${Pic.svg(k, have)}</span><b>？？？</b><small>★${have}/${p.need}</small></div>`
+      : `<div class="pi"><span class="pf">${Pic.svg(k, 0)}<i>？</i></span><b>？？？</b><small>★${p.need}</small></div>`).join('');
+  if (seen !== done) { save.picGot = done; persist(); } // NEW は1回見たら消える
+}
+$('pgal').onclick = e => {
+  if (e.target.closest('.pgo')) { // つぎの面へ。章が★待ちで止まっている・全部クリアしたときは、★3まだの面をえらべる画面へ
+    const n = nextStage(); return n >= 0 ? start(n) : show('select');
+  }
+  const b = e.target.closest('.pi.got'); if (!b) return;
+  const k = +b.dataset.p;
+  noteCard({ title: Pic.PICS[k].name, art: `<span class="pf big">${Pic.svg(k)}</span>`, lead: `★${Pic.PICS[k].need}で|かんせいした絵`, yes: 'とじる' });
+};
 function drawBadges() {
   const n = BADGES.filter(b => save.badges[b.id]).length;
   $('bdgN').textContent = `${n}/${BADGES.length}`;
@@ -1136,12 +1188,9 @@ addEventListener('resize', fitBest);
 function showIntro(st) {
   const L = st.practice ? st.pi : L0(); // P58 れんしゅうは、もとの面の案内を出す
   $('bSt').classList.toggle('bfrom', !!st.from);
-  const debut = L === 0 && st === STAGES[0] && !mainClear(); // はじめての1面: 帯にロゴ、下に「このアプリについて」
-  $('bSt').classList.toggle('blogo', debut);
-  $('bSt').textContent = debut ? 'PENGUIN SLIDE!' : st.from ? `${st.from}さんの問題` : st.moved ? `${D.label(st.moved)}の面` : st.sneak ? 'おためし' : st.practice ? 'れんしゅう' : st.id === 'custom' ? 'おためし' : st.daily ? 'DAILY' : st.endless ? (run?.course ? 'COURSE' : 'ENDLESS') : st.ev ? `${EV[st.ev].tag} ${st.evn}/5` : `STAGE ${L + 1}`;
-  $('bSt').classList.toggle('ja', !debut && !st.from && /[\u3040-\u30ff\u4e00-\u9fff]/.test($('bSt').textContent)); // R-2 日本語が入るときは和文の太字（Lilita One に日本語が無い）
-  $('bName').textContent = debut ? '' : st.name || '';
-  if (debut) { $('hint').innerHTML = '<button type="button" id="hAbout">このアプリについて</button>'; $('hAbout').onclick = () => { aboutFrom = 'game'; $('aboutBtn').onclick(); }; }
+  $('bSt').textContent = st.from ? `${st.from}さんの問題` : st.moved ? `${D.label(st.moved)}の面` : st.sneak ? 'おためし' : st.practice ? 'れんしゅう' : st.id === 'custom' ? 'おためし' : st.daily ? 'DAILY' : st.endless ? (run?.course ? 'COURSE' : 'ENDLESS') : st.ev ? `${EV[st.ev].tag} ${st.evn}/5` : `STAGE ${L + 1}`;
+  $('bSt').classList.toggle('ja', !st.from && /[\u3040-\u30ff\u4e00-\u9fff]/.test($('bSt').textContent)); // R-2 日本語が入るときは和文の太字（Lilita One に日本語が無い）
+  $('bName').textContent = st.name || '';
   $('bOpt').textContent = s.opt > 0 ? s.opt : '?';
   const b = save.best[st.id];
   $('bBest').hidden = !b; $('bBest').textContent = b ? `最速 ${Rank.fmt(b)}` : '';
@@ -1984,6 +2033,7 @@ async function end() {
   const chSt = L >= 0 ? STAGES.slice((chapOf(L) - 1) * 10, chapOf(L) * 10) : [], totNow = chSt.reduce((a, x) => a + starsOf(x), 0), totMax = chSt.length * 3 || 1, totUp = custom || daily || st.practice ? 0 : starsOf(st) - starsBefore;
   $('oTot').hidden = custom || !!daily || !!st.practice;
   if (!$('oTot').hidden) $('oTot').innerHTML = `${village(chSt, st, !starsBefore)}<small>この章の★</small><b>${totNow}</b><small>/ ${totMax}</small><i class="tbar"><i style="width:${Math.round(totNow * 100 / totMax)}%"></i></i>${totUp > 0 ? `<span class="tplus">+${totUp}</span>` : ''}`; // デザイン v45
+  drawOPic(totUp);
   $('over').hidden = false; $('over').querySelector('.card').scrollTop = 0; liftBoard();
   if (missed >= 2) findFork(st, ms);
   clearMain = !custom && !daily && L >= 0 ? st : null; askedOn = null; // 本編のクリア画面。P81 きょうの1問の案内は「つぎへ」を押したときに（dailyReady）
@@ -2331,7 +2381,7 @@ async function backCard(title = 'おかえり！') {
 }
 // タイトルのひとこと: 封の手紙があるあいだは、手紙のことを知らせる
 const TAG = $('title').querySelector('.tag').textContent;
-function drawTag() { $('title').querySelector('.tag').textContent = save.mail?.at && !save.mail.got ? (save.mail.at < visit.day ? 'てがみが とどいているよ' : 'あした てがみが ひらけるよ') : TAG; }
+function drawTag() { $('title').querySelector('.tag').classList.toggle('mail', !!save.mail?.at && !save.mail.got); $('title').querySelector('.tag').textContent = save.mail?.at && !save.mail.got ? (save.mail.at < visit.day ? 'てがみが とどいているよ' : 'あした てがみが ひらけるよ') : TAG; }
 // P84 ちょい見せ
 const sneakReady = () => noteOk() && L === 9 && !!CUR && CUR === STAGES[9] && !save.note?.sneak && STAGES.length > 30 && !starsOf(STAGES[30]);
 const sneakNext = () => { L = 9; if (unlocked(10)) start(10); else show('select'); };
@@ -2460,14 +2510,14 @@ $('setTut').onclick = () => { save.tut2 = save.tut2?.gift ? { gift: 1 } : {}; pe
 // 進み具合は save.tut2 = { ステップ名: 1 }。「とばす」で { all: 1 }（せっていの「もういちど見る」で消える）。
 // 前から遊んでいる人（本編10面以上クリア）には出さない。1面の指ガイド（save.tut）は今のまま。
 // 指す場所が見つからないときは、そのステップは出さずに済みにする（止まらない）。
-function coach({ at, text, sub = '', step = '', tap = false, doText = '', okToo = false }) { // okToo: 押してもらう吹き出しにも OK を出す（押さずに閉じられる）
+function coach({ at, text, sub = '', step = '', tap = false, doText = '', okToo = false, soft = false }) { // okToo: 押してもらう吹き出しにも OK を出す（押さずに閉じられる）。soft: 「とばす」を出さず、ほかの所を押せば閉じる
   return new Promise(done => {
     const els = (Array.isArray(at) ? at : [at]).filter(Boolean).slice(0, 2);
     const rs = els.map(e => { const r = e.getBoundingClientRect(), p = 8; return { x: r.left - p, y: r.top - p, w: r.width + p * 2, h: r.height + p * 2 }; });
     const W = innerWidth, H = innerHeight, o = document.createElement('div'); o.className = 'coach';
     o.innerHTML = `<svg class="cm-dim" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><mask id="cmMask"><rect width="${W}" height="${H}" fill="#fff"/>${rs.map(r => `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="18" fill="#000"/>`).join('')}</mask></defs><rect class="fill" width="${W}" height="${H}" mask="url(#cmMask)"/></svg>`
       + rs.map(r => `<i class="cm-ring" style="left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px"></i>`).join('')
-      + `<div class="cm-box">${step ? `<span class="cm-step">${step}</span>` : ''}<p class="cm-t"></p>${tap ? `<p class="cm-do">${doText || 'おしてみよう'}</p>${okToo ? '<button type="button" class="cm-ok">OK</button>' : ''}` : '<button type="button" class="cm-ok">OK</button>'}<button type="button" class="cm-skip">チュートリアルをとばす</button></div>`;
+      + `<div class="cm-box">${step ? `<span class="cm-step">${step}</span>` : ''}<p class="cm-t"></p>${tap ? `<p class="cm-do">${doText || 'おしてみよう'}</p>${okToo ? '<button type="button" class="cm-ok">OK</button>' : ''}` : '<button type="button" class="cm-ok">OK</button>'}${soft ? '' : '<button type="button" class="cm-skip">チュートリアルをとばす</button>'}</div>`;
     const t = o.querySelector('.cm-t'); setJa(t, text); if (sub) t.insertAdjacentHTML('beforeend', `<small>${esc(sub)}</small>`);
     document.body.appendChild(o);
     // 吹き出しの位置: 1つ目の場所が上半分なら下へ、下半分なら上へ。しっぽは場所の真ん中に向ける
@@ -2479,9 +2529,10 @@ function coach({ at, text, sub = '', step = '', tap = false, doText = '', okToo 
     box.style.setProperty('--tail', Math.min(bx.width - 24, Math.max(24, r0.x + r0.w / 2 - bx.left)) + 'px');
     const end = v => { if (coachClose === close) coachClose = null; o.remove(); done(v); }, close = () => end({});
     coachClose = close;
-    o.querySelector('.cm-skip').onclick = () => end({ skip: true });
+    o.querySelector('.cm-skip')?.addEventListener('click', () => end({ skip: true }));
     o.querySelector('.cm-ok')?.addEventListener('click', () => end({}));
-    if (tap) o.addEventListener('click', e => { const k = rs.findIndex(r => e.clientX >= r.x && e.clientX <= r.x + r.w && e.clientY >= r.y && e.clientY <= r.y + r.h); if (k >= 0) { end({}); els[k].click(); } });
+    if (tap) o.addEventListener('click', e => { const k = rs.findIndex(r => e.clientX >= r.x && e.clientX <= r.x + r.w && e.clientY >= r.y && e.clientY <= r.y + r.h); if (k >= 0) { end({}); els[k].click(); } else if (soft) end({}); });
+    if (soft) addEventListener('resize', () => end({ moved: true }), { once: true }); // 画面の大きさが変わったら、場所をはかり直して出しなおす（firstGuide）
   });
 }
 
@@ -2500,18 +2551,29 @@ async function tut(k, opts) {
   if (r.skip) { save.tut2 = { ...(save.tut2 || {}), all: 1 }; persist(); return false; }
   return true;
 }
+// はじめてのホーム: 「あそぶ」を押す場所を教える（加藤さん 2026-12-27）。1面をクリアするまで、アプリを開くたびに1回
+let guided = false;
+async function firstGuide() {
+  if (guided || !noteOk() || save.tut2?.all) return;
+  await Promise.race([document.fonts?.ready, wait(1500)]); await wait(500); // 文字の形が決まってから場所をはかる
+  if ($('title').hidden || noteBusy() || guided) return;
+  guided = true; tutBusy = true;
+  Mx.track('tut', { step: 't1', skip: false });
+  for (let k = 0; k < 5; k++) { const r = await coach({ at: $('play'), text: 'ようこそ！|「あそぶ」を|おしてみよう', tap: true, doText: 'ここを おしてね', soft: true }); if (!r.moved || $('title').hidden) break; await wait(200); }
+  tutBusy = false;
+}
 // タイトルにもどったとき（5・8・9・10面のクリアのあと）。1回に1つだけ
 async function tutTitle() {
+  if (!mainClear() && !dailyEver()) return firstGuide();
   if (save.tut2?.all) return;
   await wait(700); if ($('title').hidden || tutBusy || !$('homeGift').hidden || !$('homeAsk').hidden || !$('noteCard').hidden) return;
   const done = i => !!STAGES[i] && starsOf(STAGES[i]) > 0;
+  if (tutOn('pic')) return tut('pic', { at: $('picCard'), text: '★を|あつめるたびに、|絵が|できていくよ！', sub: 'なんの絵かな？' });
   if (done(4) && tutOn('t5')) (save.note ||= {}).day = 1; // ここで知らせるので、クリア画面の案内（P81）は出さない
   if (done(4) && tutOn('t5')) return tut('t5', { at: $('daily'), text: 'きょうの1問が|ひらいたよ！|毎日1問、|🔥つづけると|記録が|のびるよ', sub: 'ヒントは1日3回（やり直しでは戻らない）' }, 'title');
   if (done(7) && tutOn('t8')) return tut('t8', { at: $('ward'), text: '🐟コインが30たまると、きせかえと交換できるよ', sub: 'ヒント券とも交換できる', tap: true, doText: 'きせかえをおしてみよう', okToo: true }, 'title');
   if (done(8) && tutOn('t9')) return tut('t9', { at: [$('tSet'), $('bdgBtn')], text: '🏅コレクション・|⚙️せっていは|ここだよ。|📖ずかんは|せっていからも|開けるよ' }, 'title');
-  if (done(9) && tutOn('t10')) return shown($('tgoal')) // ★の目標がまだあれば目標を、もうもらっていれば「ステージをえらぶ」を指す
-    ? tut('t10', { at: $('tgoal'), text: '第1章クリア！|★を|あつめると|マフラーが|もらえるよ' }, 'title')
-    : tut('t10', { at: $('pick'), text: STAGES.slice(0, 10).every(st => starsOf(st) > 2) ? '第1章クリア！|ここから|すきな面を|えらべるよ' : '第1章クリア！|前の面に|もどって|★3を|ねらえるよ' }, 'title'); // 第1章がぜんぶ★3の人に「★3をねらえるよ」とは言わない
+  if (done(9) && tutOn('t10')) return tut('t10', { at: $('pick'), text: STAGES.slice(0, 10).every(st => starsOf(st) > 2) ? '第1章クリア！|ここから|すきな面を|えらべるよ' : '第1章クリア！|前の面に|もどって|★3を|ねらえるよ' }, 'title'); // 第1章がぜんぶ★3の人に「★3をねらえるよ」とは言わない
 }
 
 // ==== デザイン係 v44 P77 章のカードと章のとびら: js/app.js に追記 ====
@@ -2641,14 +2703,11 @@ const lineReady = Line.initLine().then(line => { lineInfo = line; $('ver').textC
   if (!save.tut2 && mainClear() >= 10) { save.tut2 = { all: 1 }; persist(); } // P64 前から遊んでいる人（10面以上クリア）にはチュートリアルを出さない
   if (!save.dailyOpen && (mainClear() >= 5 || Object.keys(save.daily).length)) { save.dailyOpen = 1; persist(); } // 前から遊んでいた人にはお知らせなしでそのまま出す
   drawTitle(); drawNews(); drawEvents(); drawRecap(); loadOpenEvents(); if (evNow()) setCh(evNow().key);
-  // まだ1面もクリアしていない人は、タイトルを通らずすぐ1面から（リンク・確認用のURLから来たときをのぞく）
-  const debut = noteOk() && !VIA_LINK && !mainClear() && !dailyEver() && !['map', 'home', 'event'].some(k => params.has(k));
   otoshidama();
   lineReady.then(homeIconOpen); // P80 ホーム画面のアイコンからひらいた
   if (!VIA_LINK) setTimeout(checkBadges, 600); // 前から遊んでいた人のコレクションも、ここでさかのぼって達成（リンクから来たときは帯に重ねないよう、クリア時にまとめて）
   if (params.has('map')) start(0);
   else if (!VIA_LINK && await resumeGame()) { /* P34 続きから */ }
-  else if (debut) start(0);
   else if (params.get('q') && (fst = friendStage())) start(-1, fst);
   else if (params.get('course')) { if (params.get('course') === D.jstDate()) startEndless(0, D.jstDate()); else { show('title'); openEMode(!endlessOpen()); } } // P40 シェアからきょうのコースへ（日がかわっていたら選ぶシート。まだ開いていない人は「おわったよ」）
   else if (D.isYmd(params.get('daily')) && params.get('daily') <= D.jstDate()) { challenge = readChallenge(); startDaily(params.get('daily')); }
@@ -2656,7 +2715,7 @@ const lineReady = Line.initLine().then(line => { lineInfo = line; $('ver').textC
     const i = STAGES.findIndex(st => st.id === params.get('st'));
     if (i >= 0) { challenge = readChallenge(); start(i); }
   }
-  if ($("game").hidden && !VIA_LINK && !debut) titleNotes(); // P64 タイトルで出すコーチマーク・カード（起動したとき）。途中から再開したとき（読みこみを待つ面も）は出さないよう、再開のあとで決める
+  if ($("game").hidden && !VIA_LINK) titleNotes(); // P64 タイトルで出すコーチマーク・カード（起動したとき）。途中から再開したとき（読みこみを待つ面も）は出さないよう、再開のあとで決める
   if (SHOW) showScreen(SHOW);
   setTimeout(() => (window.requestIdleCallback || setTimeout)(dailyWarm), 1500); // きょうの1問の盤面を、ひまな時に先に作っておく
   regSW();
