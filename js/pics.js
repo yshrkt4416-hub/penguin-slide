@@ -1,65 +1,27 @@
 // ★をあつめると完成するドット絵（加藤さん 2026-12-27）。
 // 本編の★の合計だけから計算する（セーブに新しい記録は要らない）。1枚目から順に、★1つで絵の1かけらが埋まる。
-// 絵は 16×16。rows の1文字が1ドット（C の色）。8文字の行は左右対称（右半分は自動で折り返す）。
+// 絵のドット（48×48）は js/pics-data.js。図形から tools/pics.mjs で作る。
 // need = その絵に要る★。16枚の合計が 900（本編300面 × ★3）になるようにする（tests/pics.mjs が見る）。
-// 色は絵のなかだけで使う。ペンギンの4色は、絵でもペンギンにだけ使う。
-const C = {
-  W: '#ffffff', w: '#d3e8f7', i: '#a4d4f2', s: '#5fc4f2', S: '#2f8fd6', N: '#1b4f92', n: '#0b2d5c', d: '#16264f',
-  p: '#f03d80', P: '#b8255c', b: '#2f7ae5', B: '#164fa8', y: '#ffd21f', Y: '#dba400', o: '#ff8533', O: '#d95f14',
-  k: '#ffa21c', m: '#2ed3b7', M: '#16a58d', g: '#1fae6a', G: '#0f7f4c', a: '#8af5cf', v: '#8f86ff', V: '#5a4fd6',
-  l: '#fff0a8', L: '#ffc93c', t: '#c98a52', T: '#8a5a34', K: '#5a3a1a', r: '#e0455c', R: '#a8283c', c: '#ffb3c9',
-};
+import { N, DOTS } from './pics-data.js';
+export { N };
 export const PICS = [
-  { id: 'kessho', name: 'ゆきのけっしょう', need: 12, rows: [
-    'SSSSSSSS', 'SSSSSSSW', 'SSWSSWSW', 'SSSWSSWW', 'SSSSWSSW', 'SSWSSWSW', 'SSSWSSWW', 'SWWWWWWW',
-    'SWWWWWWW', 'SSSWSSWW', 'SSWSSWSW', 'SSSSWSSW', 'SSSWSSWW', 'SSWSSWSW', 'SSSSSSSW', 'SSSSSSSS'] },
-  { id: 'daruma', name: 'ゆきだるま', need: 18, rows: [
-    'ssssssssssssssss', 'sWsssnnnnnsssssW', 'sssssnnnnnssWsss', 'sssssmmmmmssssss', 'sssnnnnnnnnnssss', 'ssssWWWWWWwsssss', 'sWsWWnWWnWWwssss', 'sssWWWWkkkWwssWs',
-    'sssWWWWWWWWwssss', 'ssssmmmmmmmssTss', 'sTsWWWmmWWWwTTss', 'ssTWWWmMWWWWTsss', 'ssWWWWWWWWWWwsss', 'ssWWWWnWWWWWwsWs', 'ssWWWWWWWWWwwsss', 'WWwWWWWWWWwwWWWW'] },
-  { id: 'tebukuro', name: 'あったかてぶくろ', need: 24, rows: [
-    'VVVVVVVVVVVVVVVV', 'VVVVVmmmmMVVVVVV', 'VWVVmmmmmmMVVVWV', 'VVVmmmmmmmmMVVVV', 'VVVmmmWWmmmMVVVV', 'VVVmWmWWmWmMVMMV', 'VVVmmWWWWmmMmmMV', 'VVVmWWWWWWmmmmMV',
-    'VVVmmWWWWmmmmMVV', 'VVVmWmWWmWmmMVVV', 'VWVmmmWWmmmMVVVV', 'VVVMmmmmmmMMVVVV', 'VVVWWWWWWWWwVVWV', 'VVVWwWWwWWwwVVVV', 'VVVWWWWWWWWwVVVV', 'VVVVVVVVVVVVVVVV'] },
-  { id: 'sakana', name: 'こおりのしたのさかな', need: 30, rows: [
-    'WWWWWWWWWWWWWWWW', 'wWWwwWWWWwWWWwwW', 'iiwwiiwwiiiwwiii', 'NNNNNNNNNNNNNNNN', 'NNNNNNSSSNNNNNNN', 'NsNNsssssssNNNNN', 'NNNssssssssssNNs', 'NNssnsssSssSssss',
-    'NsssssssSssSssss', 'NNWWWssSssSssNss', 'NNNWWWWWWWssNNNs', 'NNNNNWWWWWNNNNNN', 'NNNNNNNsSNNNNsNN', 'NNNsNNNNNNNNNNNN', 'NNNNNNNNNNsNNNNN', 'NNNNNNNNNNNNNNNN'] },
-  { id: 'cocoa', name: 'ゆきのひのココア', need: 36, rows: [
-    'nnnnnnnnnnnnnnnn', 'nWnnnnwnnnwnnnWn', 'nnnnnwnnnwnnnnnn', 'nnnnnnwnnnwnnnnn', 'nWnnnwnnnwnnnnnn', 'nnnTTTTTTTTTnnWn', 'nnTWWTTWWTTTTnnn', 'nnmWWTTWWTTmMmmn',
-    'nnmmmmmmmmmmMnmn', 'nnmmWmmWmmWmMnmn', 'nnmWWWWWWWmmMnmn', 'nnmmWmmWmmWmMmmn', 'nnmmmmmmmmmmMnnn', 'nnnmmmmmmmmMnnnn', 'tttttttttttttttt', 'TTTTTTTTTTTTTTTT'] },
-  { id: 'usagi', name: 'ゆきうさぎ', need: 42, rows: [
-    'iiiiiiiiiiiiiiii', 'iiWiiigGiigGiiii', 'iiiiiggGiggGiiWi', 'iiiiiggGiggGiiii', 'iWiiiggGiggGiiii', 'iiiiiigGigGiiiii', 'iiiiWWgWWgWWiiii', 'iiiWWWWWWWWWWiii',
-    'iiWWWWWWWWWWWWii', 'iiWWrWWWWWWWWwii', 'iWWWrWWWWWWWWWwi', 'icWWWWWWWWWWWWwW', 'iWWWWWWWWWWWWwwW', 'iiWWWWWWWWWwwwii', 'ssswwwwwwwwwwsss', 'ssssssssssssssss'] },
-  { id: 'momi', name: 'ゆきのもみのき', need: 48, rows: [
-    'NNNNNNNNNNNNNNNN', 'NWNNNNNLLNNNNNNN', 'NNNNNNLLLLNNNWNN', 'NNNNNNNLLNNNNNNN', 'NNNNNNWWWWNNNNNN', 'NNWNNWWggGWNNNNN', 'NNNNNggggGGNNNWN', 'NNNNWWWgWWWWNNNN',
-    'NNNNggggggGGNNNN', 'NWNggLgggrGGGNNN', 'NNWWWWgWWWWGWWNN', 'NNggggggggGGGGNN', 'NgggrgggLgggGGGN', 'NWWWNNNTTNNNWWWN', 'WWWWWWWTTWWWWWWW', 'wwwwwwwwwwwwwwww'] },
-  { id: 'kamakura', name: 'かまくらのあかり', need: 54, rows: [
-    'dddddddddddddddd', 'dWdddddddddddddd', 'dddddddddddWdddd', 'ddddddWWWWdddddd', 'ddddWWWWWWWwddWd', 'dddWWwWWWWwWwddd', 'ddWWWWWWWWWWWwdd', 'ddWWwWLLLLWwWwdd',
-    'dWWWWLllllLWWWwd', 'dWwWLllllllLWwwd', 'dWWWLlLllLlLWWwd', 'WWWWLllllllLWWww', 'WwWWLlTTTTlLWwww', 'WWWWLlTllTlLWWww', 'WWWWWllllllWWWWW', 'wwwwwwllllwwwwww'] },
-  { id: 'skate', name: 'スケートぐつ', need: 60, rows: [
-    'ssssssssssssssss', 'sssWWWWWwsssssWs', 'sWsWWWWWwsssssss', 'sssrrrrrRsssssss', 'sssrrrrWWsssWsss', 'sssrrrrrRsssssss', 'sssrrrrWWsssssss', 'sssrrrrrRRssssss',
-    'sssrrrrrWrRRssss', 'ssrrrrrrrWrrRsss', 'ssrrrrrrrrrrrRss', 'ssRRRRRRRRRRRRss', 'sssnnssssssnnsss', 'ssnnnnnnnnnnnnns', 'WWWWWWWWWWWWWWWW', 'iiwiiiwwiiiwiiii'] },
-  { id: 'koya', name: 'ゆきやまのこや', need: 66, rows: [
-    'VVVVVVVVVVVVVVVV', 'VVWVVVVVVVVVVVWV', 'VVVVVVVVVVwTTVVV', 'VWVVVVWWVVVwTVVV', 'VVVVVWWWWVVTTVVV', 'VVVVWWWWWWVTTVWV', 'VVVWWWWWWWWTTVVV', 'VVWWWWWWWWWWWVVV',
-    'VWWwwwwwwwwwwWVV', 'VVTttttttttttTVV', 'VVTtLLtttLLLtTVV', 'gVTtLLtttLlLtTVg', 'ggTtttttKLLLtTgg', 'gWTttKKttttttTWg', 'WWTttKKttttttTWW', 'WWWWWWWWWWWWWWWW'] },
-  { id: 'kujira', name: 'こおりのうみのくじら', need: 72, rows: [
-    'iiiiiiiiiiiiiiii', 'iiiiiWiWiiiiiiii', 'iiiiWiWiWiiiiWWi', 'iiiiiiWiiiiiWWWW', 'iiiiiiWiiiiiiiii', 'iiiNNNNNNiiiNiiN', 'iiNNNNNNNNiiNNNN', 'iNNNNNNNNNNiiNNi',
-    'iNNnNNNNNNNNNNNi', 'iNNNNNNNNNNNNNNi', 'iwWWWWNNNNNNNNii', 'sswWWWWWWNNNNsss', 'SsSwwwwwwwNNSsSS', 'SSSSSSSNNSSSSSSS', 'SWWSSSSSSSSSWWWS', 'SSSSSSSSSSSSSSSS'] },
-  { id: 'kuma', name: 'しろくまのともだち', need: 78, rows: [
-    'mmmmmmmm', 'mWmmmmmm', 'mmWWmmmm', 'mWWWWWWW', 'mWccWWWW', 'mWcWWWWW', 'mmWWWWWW', 'mWWWWnWW',
-    'mWWWWnWW', 'mWWcWWww', 'mWWcWwwn', 'mWWWWwwn', 'mmWWWwww', 'mmmWWWww', 'mmVVVVVV', 'mVVVVVVV'] },
-  { id: 'aurora', name: 'オーロラのよる', need: 84, rows: [
-    'dddddddddddddddd', 'dWddddaaddddddWd', 'ddddaaaaaddddddd', 'dddaammaaaddaadd', 'ddaammmmaaaaaaad', 'ddammvvmmaaaamma', 'daammvvvmmmmmmmm', 'daamvvdvvmmmmvvm',
-    'ddmmvddddvvvvvdd', 'dWdvvdddWddvdddd', 'dddddWddddddddWd', 'dddddddddWWddddd', 'dddWWddddWwwdddd', 'ddWWwwddWWwwwddd', 'dWWwwwwWWwwwwwdd', 'WWWWWWWWWWWWWWWW'] },
-  { id: 'toudai', name: 'ほしぞらのとうだい', need: 90, rows: [
-    'nnnnnnnnnnnnnnWn', 'nWnnnnnrrnnnnnnn', 'nnnnnnrrRRnnnnnn', 'llnnnnLLLLnnnnll', 'llllllLllLllllll', 'llnnnnLLLLnnnnll', 'nnnnnNNNNNNnnnnn', 'nnWnnnWWwwnnnWnn',
-    'nnnnnnrrRRnnnnnn', 'nnnnnnWWwwnnnnnn', 'nnnnnWWWwwwnnnnW', 'nWnnnrrrRRRnnnnn', 'nnnnnWWWwwwnnnnn', 'nWWWWWWWwwwWWWnn', 'SSwWWWWWWWWWwwSS', 'SsSSSsSSSSsSSSsS'] },
-  { id: 'oyako', name: 'ペンギンのおやこ', need: 93, rows: [
-    'iiiiiiiiiiiiiiii', 'iWiibbbbiiiiiiWi', 'iiibbbbbBiiiiiii', 'iibbWWbWWBiiiiii', 'iibbWnbnWBiiiiWi', 'iibbbkkbbBiiiiii', 'iibbWWWWbBiiiiii', 'ibbWWWWWWBBippii',
-    'ibbWWWWWWBBppppi', 'bbbWWWWWWBBWppWP', 'biBWWWWWWBinppnP', 'iiBWWWWWWBipkkpP', 'iibBWWWWBBpWWWWP', 'iiibBBBBBipWWWWP', 'WWWkkWWkkWWkWWkW', 'wwwwwwwwwwwwwwww'] },
-  { id: 'minna', name: 'みんないっしょ', need: 93, rows: [
-    'sssssssssssssssW', 'WsppPssWssbbBsss', 'spppPPsssbbbBBss', 'spnpnPsssbnbnBss', 'sppkpPsssbbkbBss', 'spWWWPsssbWWWBss', 'sPWWWPsWsBWWWBsW', 'sskskssssskskWss',
-    'WWWWWWWWWWWWWWWW', 'wwyyYwwwwwooOwww', 'wyyyYYwwwoooOOww', 'wynynYwwwononOww', 'wyykyYwwwookoOww', 'wyWWWYwwwoWWWOww', 'wYWWWYwwwOWWWOww', 'WWkWkWWWWWkWkWWW'] },
-].map(p => ({ ...p, rows: p.rows.map(r => r.length === 8 ? r + [...r].reverse().join('') : r) }));
-export const N = 16; // 1辺のドット数
+  { id: 'kikyu', name: 'ゆきやまのききゅう', need: 12 },
+  { id: 'daruma', name: 'ゆきだるま', need: 18 },
+  { id: 'tebukuro', name: 'あったかてぶくろ', need: 24 },
+  { id: 'sakana', name: 'こおりのしたのさかな', need: 30 },
+  { id: 'cocoa', name: 'ゆきのひのココア', need: 36 },
+  { id: 'usagi', name: 'ゆきうさぎ', need: 42 },
+  { id: 'momi', name: 'ゆきのもみのき', need: 48 },
+  { id: 'kamakura', name: 'かまくらのあかり', need: 54 },
+  { id: 'skate', name: 'スケートぐつ', need: 60 },
+  { id: 'koya', name: 'ゆきやまのこや', need: 66 },
+  { id: 'kujira', name: 'こおりのうみのくじら', need: 72 },
+  { id: 'kuma', name: 'しろくまのともだち', need: 78 },
+  { id: 'aurora', name: 'オーロラのよる', need: 84 },
+  { id: 'toudai', name: 'ほしぞらのとうだい', need: 90 },
+  { id: 'oyako', name: 'ペンギンのおやこ', need: 93 },
+  { id: 'minna', name: 'みんないっしょ', need: 93 },
+];
 
 // 称号: 完成した絵の枚数で決まる
 export const TITLES = [
@@ -79,31 +41,50 @@ export function at(stars) {
   return { i, have: i < PICS.length ? have : 0, done: i };
 }
 
-// ドットを need 個のかけらに分ける: ヒルベルト曲線（となりのマスをたどる一筆書き）にそって同じ数ずつ切るので、どのかけらもひとかたまりになる。
-// 埋まる順は絵ごとに決まった混ぜ方（毎回同じ）。少しずつ、何の絵かがわかってくる
-const HIL = Array.from({ length: N * N }, (_, d) => { let x = 0, y = 0; for (let k = 1, t = d; k < N; k *= 2) { const rx = 1 & (t / 2), ry = 1 & (t ^ rx); if (!ry) { if (rx) { x = k - 1 - x; y = k - 1 - y; } [x, y] = [y, x]; } x += k * rx; y += k * ry; t = Math.floor(t / 4); } return y * N + x; });
-const orders = {};
-export function pieces(i) { // かけらの配列（埋まる順）。1つ = マス番号（行×16＋列）の配列
-  if (orders[i]) return orders[i];
-  const n = PICS[i].need, ps = Array.from({ length: n }, (_, k) => HIL.slice(Math.round(k * N * N / n), Math.round((k + 1) * N * N / n)));
-  let x = 7919 * (i + 3);
-  for (let k = n - 1; k > 0; k--) { x = (x * 1103515245 + 12345) % 2147483648; const j = Math.floor(x / 65536) % (k + 1); [ps[k], ps[j]] = [ps[j], ps[k]]; }
-  return (orders[i] = ps);
+// 絵の色を1ドットずつの配列にもどす
+const cache = {};
+export function dots(i) {
+  if (cache[i]) return cache[i];
+  const [pal, run] = DOTS[PICS[i].id], cols = pal.split(' ').map(c => '#' + c), out = [];
+  for (const [, ch, n] of run.matchAll(/([a-zA-Z])(\d*)/g)) { const c = cols['abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'.indexOf(ch)]; for (let k = +n || 1; k; k--) out.push(c); }
+  return (cache[i] = out);
 }
 
+// ドットを need 個のかけらに分ける: ちらばらせた need 個の点から、近いところを1ドットずつ広げていく（どれもほぼ同じ大きさの、ひとかたまりのかけらになる）。
+// 埋まる順は絵ごとに決まった混ぜ方（毎回同じ）。少しずつ、何の絵かがわかってくる
+const orders = {};
+export function pieces(i) { // かけらの配列（埋まる順）。1つ = マス番号（行×N＋列）の配列
+  if (orders[i]) return orders[i];
+  const n = PICS[i].need;
+  let x = 7919 * (i + 3);
+  const rnd = m => { x = (x * 1103515245 + 12345) % 2147483648; return Math.floor(x / 65536) % m; };
+  let pts = Array.from({ length: n }, () => [rnd(N * 10) / 10, rnd(N * 10) / 10]), own = [];
+  for (let t = 0; t < 20; t++) { // 点を自分の持ち場のまん中へ動かして、大きさをそろえる
+    own = Array.from({ length: n }, () => []);
+    for (let k = 0; k < N * N; k++) { const px = k % N + .5, py = Math.floor(k / N) + .5; let b = 0, bd = 1e9; for (let j = 0; j < n; j++) { const d = (pts[j][0] - px) ** 2 + (pts[j][1] - py) ** 2; if (d < bd) { bd = d; b = j; } } own[b].push(k); }
+    pts = own.map((o, j) => o.length ? [o.reduce((a, k) => a + k % N + .5, 0) / o.length, o.reduce((a, k) => a + Math.floor(k / N) + .5, 0) / o.length] : [rnd(N * 10) / 10, rnd(N * 10) / 10]);
+  }
+  for (let k = n - 1; k > 0; k--) { const j = rnd(k + 1); [own[k], own[j]] = [own[j], own[k]]; }
+  return (orders[i] = own);
+}
+
+// マス番号の集まりを、色ごとに1つの path にまとめる（横に続くドットは1本の長方形）
+function paths(i, on) {
+  const d = dots(i), by = {};
+  for (let y = 0; y < N; y++) for (let x = 0; x < N;) {
+    const k = y * N + x; if (!on.has(k)) { x++; continue; }
+    const c = d[k], x0 = x; while (x < N && on.has(y * N + x) && d[y * N + x] === c) x++;
+    by[c] = (by[c] || '') + `M${x0} ${y}h${x - x0}v1h${x0 - x}z`;
+  }
+  return Object.entries(by).map(([c, p]) => `<path d="${p}" fill="${c}"/>`).join('');
+}
 // 絵の SVG。have = 埋まったかけらの数、from = 前に見たときの数（それより後のかけらは、ぽんと出る動きをつける）、next = つぎに埋まるかけらを光らせる
 export function svg(i, have = PICS[i].need, { from = have, next = false } = {}) {
-  const ps = pieces(i), rows = PICS[i].rows, cell = k => rows[Math.floor(k / N)][k % N];
-  const on = new Set(ps.slice(0, Math.min(from, have)).flat());
-  let h = '', blank = '';
-  for (let y = 0; y < N; y++) for (let x = 0; x < N;) { // 同じ色の並びは1つの長方形にまとめる
-    if (!on.has(y * N + x)) { blank += `M${x + .12} ${y + .12}h.76v.76h-.76z`; x++; continue; }
-    const c = cell(y * N + x), x0 = x;
-    while (x < N && on.has(y * N + x) && cell(y * N + x) === c) x++;
-    h += `<rect x="${x0}" y="${y}" width="${x - x0}" height="1" fill="${C[c]}"/>`;
-  }
-  const sq = k => `<rect x="${k % N}" y="${Math.floor(k / N)}" width="1" height="1" fill="${C[cell(k)]}"/>`;
-  const fresh = ps.slice(from, have).map((p, k) => `<g class="pxn" style="--d:${Math.min(k * 90, 1500)}ms">${p.map(sq).join('')}</g>`).join('');
+  const full = have >= PICS[i].need && from >= have, ps = have || next ? pieces(i) : [];
+  const old = full ? new Set(Array(N * N).keys()) : new Set(ps.slice(0, Math.min(from, have)).flat());
+  let blank = ''; // まだのところは、うすい方眼
+  if (!full) for (let k = 0; k < N; k += 3) blank += `M0 ${k}h${N}v.5h-${N}zM${k} 0h.5v${N}h-.5z`;
+  const fresh = ps.slice(from, have).map((p, k) => `<g class="pxn" style="--d:${Math.min(k * 90, 1500)}ms">${paths(i, new Set(p))}</g>`).join('');
   const nx = next && have < ps.length ? `<path class="pxnext" d="${ps[have].map(k => `M${k % N} ${Math.floor(k / N)}h1v1h-1z`).join('')}"/>` : '';
-  return `<svg class="px" viewBox="0 0 ${N} ${N}" shape-rendering="crispEdges" aria-hidden="true"><rect width="${N}" height="${N}" fill="#eef7fd"/>${blank ? `<path d="${blank}" fill="#cfe4f4"/>` : ''}${h}${fresh}${nx}</svg>`;
+  return `<svg class="px" viewBox="0 0 ${N} ${N}" shape-rendering="crispEdges" aria-hidden="true"><rect width="${N}" height="${N}" fill="#e3f0fa"/>${blank ? `<path d="${blank}" fill="#f6fbff"/>` : ''}${paths(i, old)}${fresh}${nx}</svg>`;
 }
