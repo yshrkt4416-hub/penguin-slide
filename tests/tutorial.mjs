@@ -1,6 +1,6 @@
 // CI 11: はじめての人として ?fresh=1 から1〜10面まで通す（P64 と 2026-12-25 の作り直し）。
 // 340×640 と 360×460（LINEの中の低いAndroid）で見る:
-//   ・ひらいたらタイトルを通らず1面から始まる。帯にロゴ、下に「このアプリについて」（ひらいて、1面にもどれる）
+//   ・ひらいたらホーム。「あそぶ」を指す吹き出しが出て、そこを押すと1面が始まる（加藤さん 2026-12-27）
 //   ・面の中とクリア画面では、吹き出しもコレクションの全画面演出も出ない（操作を止めない）。教えるのは帯の1行
 //   ・コレクションは2面クリアまで出さず、3面クリアから「つぎへ」を止めない1行で出る
 //   ・EXPECTED の吹き出し（タイトル）が、どれも1回ずつ出る。画面の中にあり、指している丸にかぶらない
@@ -11,7 +11,7 @@ import { mkdirSync } from 'node:fs';
 import { serve, launch, swipe, step } from './lib.mjs';
 
 // 出るはずの吹き出し（save.tut2 のキー）。チュートリアルを変えたらここも変える
-const EXPECTED = ['t8', 't9', 't10'];
+const EXPECTED = ['pic', 't8', 't9', 't10'];
 const SIZES = [[340, 640], [360, 460]];
 const FKEY = 'penguin-slide-fresh';
 const OUT = new URL('../test-results/tutorial/', import.meta.url);
@@ -63,10 +63,12 @@ for (const [w, h] of SIZES) {
   try {
     await page.goto(srv.url + '?fresh=1&nosw', { waitUntil: 'networkidle' }); await page.waitForTimeout(1500);
     const on = id => page.$eval('#' + id, e => e.getBoundingClientRect().width > 0);
-    if (await on('title') || !await on('game') || await page.textContent('#lvn') !== '1') fails.push(`${sz}: ひらいたらすぐ1面、にならない`);
-    if (!/PENGUIN SLIDE/.test(await page.textContent('#bSt'))) fails.push(`${sz}: 1面の帯にロゴがない`);
-    await mclick(page, '#hAbout'); await page.waitForTimeout(400); if (!await on('about')) fails.push(`${sz}: 1面から「このアプリについて」がひらかない`);
-    await page.$eval('#aboutBack', e => e.click()); await page.waitForTimeout(600); if (!await on('game')) fails.push(`${sz}: 「このアプリについて」から1面にもどらない`);
+    if (!await on('title') || await on('game')) fails.push(`${sz}: ひらいたらホーム、にならない`);
+    await page.waitForSelector('.coach', { timeout: 4000 }).catch(() => {}); await page.waitForTimeout(400);
+    await page.screenshot({ path: new URL(`${sz}_first.png`, OUT).pathname });
+    if (!/「あそぶ」をおしてみよう/.test(await page.$eval('.coach .cm-t', e => e.innerText.replace(/\s+/g, '')).catch(() => ''))) fails.push(`${sz}: はじめてのホームで「あそぶ」の吹き出しが出ない`);
+    await mclick(page, '#play'); await page.waitForTimeout(2400); // 座標で押す（丸の中が #play に重なっていること）
+    if (!await on('game') || await page.textContent('#lvn') !== '1' || await shownNow(page)) fails.push(`${sz}: 「あそぶ」を押しても1面が始まらない`);
     let tickets = 0;
     for (let n = 1; n <= 10; n++) {
       const rule = (await page.textContent('#bRule')).trim(); if (n <= 7 && n !== 6 && !rule) fails.push(`${sz} ${n}面: 帯の1行がない`);
@@ -80,7 +82,7 @@ for (const [w, h] of SIZES) {
         await page.waitForFunction(() => !document.getElementById('noteCard').hidden, null, { timeout: 6000 }).catch(() => {});
         if (!await on('noteCard') || !/きょうの1問/.test(await page.textContent('#ncT'))) fails.push(`${sz}: 5面の「つぎへ」で「きょうの1問」の案内が出ない`);
         await page.waitForTimeout(400); await mclick(page, '#ncNo'); await page.waitForTimeout(2400);
-      } else if ([8, 9, 10].includes(n)) { // えらぶ → もどる でタイトルへ
+      } else if ([2, 8, 9, 10].includes(n)) { // えらぶ → もどる でタイトルへ
         await page.$eval('#oSel', e => e.click()); await page.waitForTimeout(1000); await page.$eval('#selBack', e => e.click());
         if (n === 8) { // P82 はじめてのホームでは封の手紙。閉じて開きなおすと、いつもの吹き出し
           await page.waitForTimeout(1500); if (!/おたのしみ/.test(await page.textContent('#ncT'))) fails.push(`${sz}: ホームで封の手紙が出ない`);

@@ -27,11 +27,11 @@
   <section class="screen" id="title">
     <p class="trial" id="trial" hidden>🧪 おためし中</p>
     <div class="logo">PENGUIN<br> SLIDE!</div>
-    <div class="hero" id="hero"></div>
     <p class="tag">ペンギンをすべらせて、おうちに帰そう</p>
+    <div class="hero" id="hero"></div>
+    <!-- ★で完成していくドット絵（js/pics.js）。押すとコレクションへ -->
+    <button type="button" class="pcard" id="picCard"></button>
     <div class="nband" id="nband" hidden><button type="button" class="ngo"><i>🔔</i><span></span><b>見る</b></button><button type="button" class="nx" aria-label="とじる">×</button></div>
-    <p class="tprog" id="tprog" hidden></p>
-    <p class="tgoal" id="tgoal" hidden></p>
     <div class="menu">
       <button type="button" class="xmasb" id="xmas" hidden><b>ペンギンのクリスマス</b></button>
       <button type="button" class="nyb" id="newyear" hidden><b>ペンギンのおしょうがつ</b></button>
@@ -134,8 +134,10 @@
   </section>
 
   <section class="screen" id="badges" hidden>
-    <header class="bar"><button type="button" class="ghost sm" id="bdgBack">もどる</button><h2>コレクション</h2><div class="pill"><small>あつめた</small><span id="bdgN">0/20</span></div></header>
-    <div class="bgrid" id="bgrid"></div>
+    <header class="bar"><button type="button" class="ghost sm" id="bdgBack">もどる</button><h2>コレクション</h2><div class="pill"><small id="bdgL">絵</small><span id="bdgN">0/16</span></div></header>
+    <div class="coltab" role="tablist"><button type="button" role="tab" id="tabPic" aria-controls="pgal">★で できる絵</button><button type="button" role="tab" id="tabBdg" aria-controls="bgrid">メダル</button></div>
+    <div class="pgal" id="pgal" role="tabpanel"></div>
+    <div class="bgrid" id="bgrid" role="tabpanel" hidden></div>
   </section>
 
   <!-- このアプリについて（タイトルから1タップ。ゲーム画面には何も増やさない） -->
@@ -303,6 +305,7 @@
       <div class="res">
         <p class="rtime"><small>クリアタイム</small><b id="oTime">0.0秒</b><span class="nb" id="oBest" hidden>自己ベスト！</span></p>
         <p class="rtot" id="oTot" hidden></p>
+        <p class="rpic" id="oPic" hidden></p>
         <p class="rrank" id="oRank"></p>
         <p class="rstreak" id="oStreak" hidden></p>
         <p class="rticket" id="oTicket" hidden></p>
