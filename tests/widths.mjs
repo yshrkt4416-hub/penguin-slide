@@ -147,6 +147,7 @@ try {
           const ok = await page.$eval(btn, e => { if (e.hidden) return false; e.click(); return true; }).catch(() => false);
           if (!ok) { console.log(`--  ${sz}/${root}: ${btn} が見えないので飛ばす`); continue; }
           await page.waitForTimeout(600); await check(page, root, root, `${sz}/${root}`);
+          if (root === 'about') for (const k of ['privacy', 'terms']) { await page.$eval(`[data-legal="${k}"]`, e => e.click()); await page.waitForTimeout(300); await check(page, 'legal', k, `${sz}/${k}`); await page.$eval('#legalBack', e => e.click()); }
         }
         await home(page); await page.$eval('#pick', e => e.click()); await page.waitForTimeout(500);
         if (await page.$eval('#zkSel', e => (e.click(), true)).catch(() => false)) { await page.waitForTimeout(600); await check(page, 'zukan', 'zukan', `${sz}/zukan`); }
