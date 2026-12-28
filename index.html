@@ -152,14 +152,20 @@
     <div class="doc">
       <h3>PENGUIN SLIDE!</h3>
       <p>ペンギンを氷の上ですべらせて、同じ色のおうちに帰すパズルゲームです。</p>
-      <h3>プライバシーポリシー</h3>
-      <div id="policy"></div>
-      <p><a href="privacy.html" target="_blank" rel="noopener">プライバシーポリシー（単独ページ）</a></p>
-      <h3>データを消すには</h3>
-      <p>端末の保存データを消すと、進み具合はすべて最初に戻ります。</p>
+      <div class="lglinks"><button type="button" data-legal="privacy">プライバシーポリシー</button><button type="button" data-legal="terms">利用規約</button></div>
       <p class="docver" id="aboutVer"></p>
-      <h3>運営者情報</h3>
-      <dl id="opInfo"></dl>
+      <div id="opInfo"></div>
+    </div>
+  </section>
+
+  <!-- プライバシーポリシー・利用規約（「このアプリについて」から1タップ。文は js/policy.js。単独ページ privacy.html・terms.html も同じ文） -->
+  <section class="screen" id="legal" hidden>
+    <header class="bar">
+      <button type="button" class="ghost sm" id="legalBack">もどる</button>
+      <h2 id="legalBar"></h2>
+      <span style="width:64px"></span>
+    </header>
+    <div class="doc" id="legalDoc">
     </div>
   </section>
 

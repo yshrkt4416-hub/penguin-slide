@@ -6,11 +6,11 @@ import * as Rank from './ranking.js';
 import * as D from './daily.js';
 import { HOME_SHORTCUT, BETA, key } from './config.js';
 import * as M from './monetize.js';
-import { policyHTML, operatorMissing, fillOperator } from './policy.js';
+import { LEGAL, operatorMissing, operatorHTML } from './policy.js';
 import * as Mx from './metrics.js';
 import * as Pic from './pics.js';
 
-const VERSION = '1.5.6';
+const VERSION = '1.5.7';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -107,7 +107,7 @@ function show(name) {
   coachClose?.(); noteClose?.(); // 画面が変わったら、出ている説明は閉じる
   if (name !== 'game') { nearQuit(); stopDemo(); mQuit(); stopClock(); hideFinger(); clearResume(); }
   Snd.duck(false);
-  for (const s of ['title', 'select', 'game', 'about', 'shop', 'badges', 'editor', 'zukan']) $(s).hidden = s !== name;
+  for (const s of ['title', 'select', 'game', 'about', 'legal', 'shop', 'badges', 'editor', 'zukan']) $(s).hidden = s !== name;
   $('over').hidden = true;
   if (name === 'game') barFit();
   if (name === 'editor') edOpen();
@@ -121,7 +121,7 @@ function show(name) {
     if (lb) { seeStage(lb); lb.classList.add('last'); } // 遊んでいた面のあたりを見せて、枠を光らせる
     chOfScroll();
   }
-  if (name === 'title' || name === 'about') setCh(save.lastCh || 1);
+  if (name === 'title' || name === 'about' || name === 'legal') setCh(save.lastCh || 1);
   if (name === 'title') { drawTitle(); drawTitleGoal(); drawNews(); drawEvents(); drawRecap(); if (evNow()) setCh(evNow().key); requestAnimationFrame(titleFade); titleNotes(); }
   checkBadges();
   if (name === 'shop') { shopOver = null; drawShop(); Mx.track('shop_open', { from: shopFrom }); }
@@ -457,12 +457,20 @@ function seeStage(b) {
 $('selBack').onclick = () => show('title');
 // このアプリについて
 $('aboutBtn').onclick = () => {
-  fillOperator($('opInfo'));
+  $('opInfo').innerHTML = (DEV && operatorMissing() ? '<p class="opwarn">⚠ OPERATOR未記入（js/config.js）。審査の前に運営者名と問い合わせ先を入れてください</p>' : '') + operatorHTML();
   $('aboutVer').textContent = 'バージョン ' + $('ver').textContent;
-  $('policy').innerHTML = (DEV && operatorMissing() ? '<p class="opwarn">⚠ OPERATOR未記入（js/config.js）。審査の前に運営者名と問い合わせ先を入れてください</p>' : '') + policyHTML();
   show('about');
 };
 $('aboutBack').onclick = () => show('title');
+// プライバシーポリシー・利用規約（文は js/policy.js）
+function openLegal(k) {
+  const d = LEGAL[k];
+  $('legalBar').textContent = d.bar;
+  $('legalDoc').innerHTML = `<h1>${d.title}</h1>` + d.html();
+  show('legal'); $('legalDoc').scrollTop = 0;
+}
+$('about').addEventListener('click', e => { const b = e.target.closest('[data-legal]'); if (b) openLegal(b.dataset.legal); });
+$('legalBack').onclick = () => show('about');
 // P48 ≡ はメニュー（つづける／ずかん／もどる）。開いている間はタイマーを止める。
 const justWon = () => !!s && E.won(s) && !demo; // クリアが決まったあと（クリア画面が出るまでの間も）は、もどす・さいしょから・家・≡ を受けつけない
 const leaveGame = () => { if (CUR?.sneak) return show('select'); if (CUR?.practice) return openZukan(prFrom); if (CUR?.endless) return endlessOver(); show(STAGES.length === 1 || CUR?.daily || CUR?.ev || CUR?.moved ? 'title' : 'select'); };

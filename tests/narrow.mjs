@@ -97,6 +97,7 @@ try {
       const ok = await page.$eval(btn, e => { if (e.hidden) return false; e.click(); return true; });
       if (!ok) { console.log(`--  ${root}: ボタン ${btn} が見えないので飛ばす`); continue; }
       await page.waitForTimeout(600); await check(page, root, root);
+      if (root === 'about') for (const k of ['privacy', 'terms']) { await page.$eval(`[data-legal="${k}"]`, e => e.click()); await page.waitForTimeout(300); await check(page, 'legal', k); await page.$eval('#legalBack', e => e.click()); }
     }
     // ショップ（ステージ選択の「えらぶ」から）
     await page.$eval('#pick', e => e.click()); await page.waitForTimeout(500);
