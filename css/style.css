@@ -363,15 +363,20 @@ button.daily.wait b{animation:blink .8s ease-in-out infinite}
 .ver{display:flex;flex-direction:column;align-items:center;gap:2px}
 button.link{background:none;box-shadow:none;min-height:32px;padding:4px 10px;font-size:12px;color:#fff;text-decoration:underline;font-weight:800}
 button.link:active{transform:none;box-shadow:none}
-#about .doc{flex:1;overflow-y:auto;margin-top:12px;background:#fff;border-radius:20px;padding:14px 16px 18px;box-shadow:0 5px 0 #0b3f7a;font-size:14px;line-height:1.7;-webkit-user-select:text;user-select:text}
-#about h3{font-size:16px;margin:14px 0 4px;color:#0b3f7a}
-#about h3:first-child{margin-top:0;font:400 22px "Lilita One";color:var(--b)}
-#about p{margin:0 0 8px}
-#about a{color:var(--b);font-weight:800}
-#about dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:6px 0 0;font-size:13px}
-#about dl[hidden]{display:none}
-#about dt{color:#3a6aa3;font-weight:800}
-#about dd{margin:0}
+:is(#about,#legal) .doc{flex:1;overflow-y:auto;margin-top:12px;background:#fff;border-radius:20px;padding:14px 16px 18px;box-shadow:0 5px 0 #0b3f7a;font-size:14px;line-height:1.7;-webkit-user-select:text;user-select:text}
+:is(#about,#legal) h3{font-size:16px;margin:14px 0 4px;color:#0b3f7a}
+:is(#about,#legal) h3:first-child{margin-top:0;font:400 22px "Lilita One";color:var(--b)}
+:is(#about,#legal) p{margin:0 0 8px}
+:is(#about,#legal) :is(p,li){text-wrap:pretty}
+:is(#about,#legal) a{color:var(--b);font-weight:800}
+:is(#about,#legal) dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:6px 0 8px;font-size:13px}
+:is(#about,#legal) dl[hidden]{display:none}
+:is(#about,#legal) dt{color:#3a6aa3;font-weight:800}
+:is(#about,#legal) dd{margin:0}
+:is(#about,#legal) .doc h1{font-size:18px;margin:0 0 8px;color:#0b3f7a}
+:is(#about,#legal) .doc h2{font-size:16px;margin:18px 0 4px;color:#0b3f7a}
+:is(#about,#legal) .doc ul{margin:0 0 8px;padding-left:1.3em}
+#about .lglinks{display:flex;flex-direction:column;gap:12px;margin:14px 0 18px}
 .docver{font-size:12px;color:#3a6aa3;margin-top:14px!important}
 /* P10 ヒント券・広告の差し込み口（ADS オフの間はバナーもダミーも出ない） */
 button.hintb.ticket .hn{min-width:38px;font-size:13px;padding:0 4px}
