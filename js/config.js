@@ -31,8 +31,8 @@ export const RANK_URL = '';
 export const METRICS_URL = 'https://script.google.com/macros/s/AKfycbxOvWBycTv3sY5eQiA5J9YCMqpigIs7VOuGt1PS_rMTg8oDBYz0I7bOnCQaKZ4CActb/exec';
 
 // 「このアプリについて」画面に出す運営者情報。空の項目は表示しない（審査前に必ず入れる）。
-// name はLINE Developersのプロバイダー名と同じ表記にする。contact は個人情報の出ない窓口（フォームのURLなど。https:// ならリンクになる）。
-export const OPERATOR = { name: 'katodev', contact: '' };
+// name はLINE Developersのプロバイダー名と同じ表記にする。contact は個人情報の出ない窓口（メールアドレスはそのままの文字で出る。https:// ならリンクになる）。
+export const OPERATOR = { name: 'katodev', contact: 'info@katodev.net' };
 
 // 広告・アプリ内課金のスイッチ（P10）。当面は両方オフ（審査・インボイス登録の後にオンにする）。
 // 開発用: URL に ?ads=mock を付けると、ダミーの広告枠と「広告を見てヒント+1」を試せる。
