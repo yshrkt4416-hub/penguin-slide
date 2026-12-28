@@ -30,7 +30,7 @@ export const RANK_URL = '';
 // P38 計測の送り先（空なら何も送らない）。入れるとプライバシーポリシーの文も切り替わる。
 export const METRICS_URL = 'https://script.google.com/macros/s/AKfycbxOvWBycTv3sY5eQiA5J9YCMqpigIs7VOuGt1PS_rMTg8oDBYz0I7bOnCQaKZ4CActb/exec';
 
-// 「このアプリについて」画面に出す運営者情報。空の項目は表示しない（審査前に必ず入れる）。
+// プライバシーポリシーと利用規約の最後に出す運営者情報。空の項目は表示しない（審査前に必ず入れる）。
 // name はLINE Developersのプロバイダー名と同じ表記にする。contact は個人情報の出ない窓口（メールアドレスはそのままの文字で出る。https:// ならリンクになる）。
 // 氏名（本名）と住所は書かない。画面には「氏名・住所 請求があれば回答します」と出る（js/policy.js ON_REQUEST）。
 export const OPERATOR = { name: 'katodev', contact: 'info@katodev.net' };

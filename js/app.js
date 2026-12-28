@@ -6,11 +6,11 @@ import * as Rank from './ranking.js';
 import * as D from './daily.js';
 import { HOME_SHORTCUT, BETA, key } from './config.js';
 import * as M from './monetize.js';
-import { LEGAL, operatorMissing, operatorHTML } from './policy.js';
+import { LEGAL, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 import * as Pic from './pics.js';
 
-const VERSION = '1.5.7';
+const VERSION = '1.5.8';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -457,7 +457,6 @@ function seeStage(b) {
 $('selBack').onclick = () => show('title');
 // このアプリについて
 $('aboutBtn').onclick = () => {
-  $('opInfo').innerHTML = (DEV && operatorMissing() ? '<p class="opwarn">⚠ OPERATOR未記入（js/config.js）。審査の前に運営者名と問い合わせ先を入れてください</p>' : '') + operatorHTML();
   $('aboutVer').textContent = 'バージョン ' + $('ver').textContent;
   show('about');
 };
@@ -466,7 +465,7 @@ $('aboutBack').onclick = () => show('title');
 function openLegal(k) {
   const d = LEGAL[k];
   $('legalBar').textContent = d.bar;
-  $('legalDoc').innerHTML = `<h1>${d.title}</h1>` + d.html();
+  $('legalDoc').innerHTML = (DEV && operatorMissing() ? '<p class="opwarn">⚠ OPERATOR未記入（js/config.js）。審査の前に運営者名と問い合わせ先を入れてください</p>' : '') + `<h1>${d.title}</h1>` + d.html();
   show('legal'); $('legalDoc').scrollTop = 0;
 }
 $('about').addEventListener('click', e => { const b = e.target.closest('[data-legal]'); if (b) openLegal(b.dataset.legal); });

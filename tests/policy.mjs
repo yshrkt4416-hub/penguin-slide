@@ -51,7 +51,7 @@ try {
   for (const [f, d] of Object.entries(PAGES)) if (readFileSync(join(ROOT, f), 'utf8') !== legalPage(d)) fails.push(`${f} が js/policy.js の文とずれている。node tools/legal-pages.mjs で作り直す`);
   if (!/LEGAL\[/.test(readFileSync(join(ROOT, 'js/app.js'), 'utf8'))) fails.push('アプリの画面 (app.js) が LEGAL を使っていない（文が二重管理になる）');
   // 運営者情報は各ページのいちばん下に1回だけ。氏名・住所は書かず「ご請求があれば…」を出す
-  for (const d of Object.values(LEGAL)) { const h = d.html(); if (!h.endsWith(operatorHTML()) || h.split('運営者情報').length !== 2 || !h.includes(ON_REQUEST)) fails.push(`${d.title}: 運営者情報がいちばん下に1回だけ、になっていない`); }
+  for (const d of Object.values(LEGAL)) { const h = d.html(), n = h.split('<h2>').length - 1; if (!h.endsWith(operatorHTML(n)) || h.split('運営者情報').length !== 2 || !h.includes(ON_REQUEST)) fails.push(`${d.title}: 運営者情報がいちばん下に1回だけ、になっていない`); }
 } finally { rmSync(dir, { recursive: true, force: true }); }
 console.log(`${n} 通りの設定でポリシー文を確認`);
 for (const w of warns) console.log('注意（赤にしない）: ' + w);
