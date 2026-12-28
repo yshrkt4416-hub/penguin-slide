@@ -10,7 +10,7 @@ import { policyHTML, operatorMissing, fillOperator } from './policy.js';
 import * as Mx from './metrics.js';
 import * as Pic from './pics.js';
 
-const VERSION = '1.5.1';
+const VERSION = '1.5.3';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -1161,7 +1161,8 @@ LAND.addEventListener('change', () => {
 
 // ---------- ステージの帯と、はじめての人向けの案内 ----------
 // 帯は盤面を覆わないので、表示中でもすぐ遊べる。タイマーは最初の1手から。
-const EDGE_TIP = { sea: '🌊 まわりは海！はしまですべると落ちるよ（1手ムダに）' };
+const EDGE_TIP = { sea: '🌊 カベなし、まわりは海！|すべりでるとドボン！（1手ムダに）' };
+const EDGE_LINE = '<span class="sealine">🌊 まわりは海！<wbr>はしはドボン！</span>'; // ほかの案内が出る面でも、海のことは1行そえる
 // 1〜7面は、操作を止めずに帯の1行で教える（6面は自分で「なるほど」と気づく面なので何も言わない）
 const TUTORIAL = [
   'ペンギンをスワイプ！ぶつかるまで止まらないよ',
@@ -1205,6 +1206,7 @@ function showIntro(st) {
   $('bRule').classList.toggle('first', !!fst);
   if (rule && (fst || rule === iceTip || rule === MIX_TIP || (L === 80 && rule === TURN_TIP()) || (L === 90 && rule === WARP_TIP()))) $('bRule').innerHTML = rule; else setJa($('bRule'), rule); // 氷の見本だけ絵を入れる
   $('bRule').classList.toggle('sea', s.sea && rule === EDGE_TIP.sea);
+  if (s.sea && rule && rule !== EDGE_TIP.sea && !st.practice) $('bRule').insertAdjacentHTML('beforeend', EDGE_LINE);
   const band = $('band'); band.classList.remove('in'); void band.offsetWidth; band.classList.add('in');
   Snd.play('ready');
   setTimeout(pulseNests, 300);
@@ -1223,6 +1225,38 @@ function showFinger() {
   { const [dr, dc] = E.DIRS[m.dir], room = dr > 0 ? s.R - 1 - p.r : dr < 0 ? p.r : dc > 0 ? s.C - 1 - p.j : p.j; fingerEl.style.setProperty('--fl', Math.max(.6, Math.min(1.6, room - .2))); } // 盤の内側で動かす
   put(fingerEl, pos(p.r, p.j)); boardEl.appendChild(fingerEl);
 }
+// 海の面のお手本: 本物のペンギンの1羽が、うすい姿ではしから海へ落ちてみせる（はじめの3回だけ）。盤にさわったらすぐ消える。
+const SEA_DEMO = 3;
+let ghostEl = null;
+function hideGhost() { ghostEl?.remove(); ghostEl = null; }
+async function seaDemo(st) {
+  if (window.__noTut || demo || (save.seaDemo || 0) >= SEA_DEMO && !SHOW) return;
+  await wait(900);
+  if (CUR !== st || s.moves || busy || sel || $('game').hidden) return;
+  // いちばん長くすべって落ちる手（まっすぐ外へ出るもの）を見せる
+  let best = null;
+  for (const p of s.pens) for (const dir of Object.keys(DIR_V)) {
+    if (p.kid || p.home) continue;
+    const m = E.slide(E.clone(s), p.id, dir);
+    if (!m?.fall || m.hole || m.cells.some(([r, j]) => r !== p.r && j !== p.j)) continue;
+    if (!best || m.cells.length > best.cells.length) best = { p, dir, cells: m.cells };
+  }
+  if (!best) return;
+  if (!SHOW) { save.seaDemo = (save.seaDemo || 0) + 1; persist(); }
+  const { p, dir, cells } = best, [dx, dy] = DIR_V[dir], from = pos(p.r, p.j), last = cells.length ? pos(...cells[cells.length - 1]) : from;
+  const off = { x: last.x + dx * cs * .8, y: last.y + dy * cs * .8 }, at = q => ({ left: q.x + 'px', top: q.y + 'px' });
+  hideGhost();
+  const g = ghostEl = document.createElement('div');
+  g.className = 'pg otehon'; g.innerHTML = A.penguin(p.c); put(g, from); boardEl.appendChild(g);
+  try {
+    await g.animate([at(from), at(off)], { duration: 260 + 110 * cells.length, easing: 'ease-in', fill: 'forwards' }).finished;
+    if (ghostEl !== g) return;
+    put(g, off); splash(off); pop('ドボン！', { x: Math.max(cs, Math.min(boardEl.clientWidth - cs, off.x)), y: off.y }, 'bad');
+    await g.animate([{ transform: 'none', opacity: .6 }, { transform: 'translateY(30%) scale(.3)', opacity: 0 }], { duration: 320, easing: 'ease-in', fill: 'forwards' }).finished;
+  } catch { /* 途中で消した */ }
+  if (ghostEl === g) hideGhost();
+}
+$('area').addEventListener('pointerdown', hideGhost, true);
 function hideFinger() { fingerEl?.remove(); fingerEl = null; }
 $('area').addEventListener('pointerdown', hideFinger, true);
 
@@ -1252,8 +1286,9 @@ function start(i, stage) {
   $('oRetry').textContent = 'もう一度'; $('oSel').hidden = false;
   $('hb').hidden = !!st.practice; // P58 れんしゅうはヒントなし（券を使わない）
   $('lvn').textContent = st.practice ? '練' : st.id === 'custom' ? '?' : st.moved ? '岩' : st.daily ? D.label(st.daily) : st.endless ? '∞' + st.endless : st.ev ? EV[st.ev].mark + st.evn : i + 1;
-  setJa($('hint'), s.sea ? 'ペンギンをスワイプ。🌊はしは海に注意' : 'ペンギンをスワイプ。タップすると向きが出るよ');
-  hideFinger();
+  setJa($('hint'), s.sea ? '🌊 はしにカベなし！|すべりでるとドボン！' : 'ペンギンをスワイプ。タップすると向きが出るよ');
+  $('hint').classList.toggle('sea', s.sea);
+  hideFinger(); hideGhost();
   boardEl.classList.toggle('sea', s.sea);
   boardEl.classList.toggle('wall', !s.sea);
   grid.innerHTML = s.t.map(r => r.map(t => {
@@ -1274,7 +1309,7 @@ function start(i, stage) {
     boardEl.appendChild(e); els.set(p.id, e);
   }
   layout(); hud(); markHomes(); paintIce();
-  showIntro(st); drawLives(); drawUndo(); saveResume(); pickLast();
+  showIntro(st); if (s.sea) seaDemo(st); drawLives(); drawUndo(); saveResume(); pickLast();
   if (!st.practice) Mx.track('start', { st: mSt(st), kind: mKind(st), opt: s.opt });
 }
 
@@ -1286,7 +1321,44 @@ function layout() {
   cs = Math.max(22, Math.floor(Math.min((w - pad * 2) / s.C, (h - pad * 2 - 16) / s.R, 72))); // 低い画面（LINEの中 360×460）で7行でも下のボタンが出るよう、最小は22px
   document.documentElement.style.setProperty('--cs', cs + 'px');
   grid.style.gridTemplateColumns = `repeat(${s.C}, ${cs}px)`;
-  place(); showArrows(); liftBoard();
+  place(); showArrows(); liftBoard(); drawSea();
+}
+// 海の面の絵（加藤さん 2026-12-27 B案「はしが割れた流氷」）: 盤=割れた氷の板（.slab）、まわり=画面いっぱいの海と氷のかけら（#seaBg）。
+// 線で囲むと「止まるカベ」に見えるので、枠は描かない。大きさが変わったときだけ描き直す。
+let seaKey = '';
+function drawSea() {
+  if (!s.sea) { boardEl.querySelector('.slab')?.remove(); seaKey = ''; return; }
+  const ar = $('app').getBoundingClientRect(), br = $('area').getBoundingClientRect(), W = boardEl.offsetWidth, H = boardEl.offsetHeight;
+  if (!br.width || !W) return;
+  const w = Math.round(ar.width), bx = br.left - ar.left + (br.width - W) / 2, by = br.top - ar.top + (br.height - H) / 2; // 盤は #area の真ん中（クリア画面で盤が動いていても、もとの場所で描く）
+  const key = [w, Math.round(ar.height), Math.round(bx), Math.round(by), W, H].join();
+  if (key === seaKey) return;
+  seaKey = key;
+  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; // いつも同じ形に割れる
+  const n1 = v => v.toFixed(1), poly = q => 'M' + q.map(p => p.map(n1).join(' ')).join('L') + 'Z';
+  // 氷の板: 各辺を11に分けて、外へ内へでこぼこさせる
+  const a = 8, x1 = W - a, y1 = H - a, pts = [];
+  for (const [ax, ay, ex, ey, nx, ny] of [[a, a, x1, a, 0, -1], [x1, a, x1, y1, 1, 0], [x1, y1, a, y1, 0, 1], [a, y1, a, a, -1, 0]])
+    for (let i = 0; i < 11; i++) { const k = (i + (i ? (rnd() - .5) * .5 : 0)) / 11, o = i ? (rnd() - .35) * 9 : -5; pts.push([ax + (ex - ax) * k + nx * o, ay + (ey - ay) * k + ny * o]); }
+  const d = poly(pts);
+  let slab = `<g transform="translate(0 15)" fill="none" stroke="#fff" stroke-linejoin="round"><path d="${d}" stroke-width="13" opacity=".28"/><path d="${d}" stroke-width="5" stroke-dasharray="26 9 12 14" stroke-linecap="round" opacity=".85"/></g>`;
+  for (let k = 14; k > 0; k -= 2) slab += `<path d="${d}" transform="translate(0 ${k})" fill="${k > 8 ? '#3f97d6' : '#86cdf3'}"/>`; // 氷の厚み
+  boardEl.querySelector('.slab')?.remove();
+  boardEl.insertAdjacentHTML('beforeend', `<svg class="slab" width="${W}" height="${H}" aria-hidden="true">${slab}<path d="${d}" fill="#f7fcff"/></svg>`);
+  // 海: 盤の少し上から画面の下まで
+  const top = Math.max(0, by - 34), h = Math.ceil(ar.height - top);
+  const wave = y => { let p = `M-52 ${y}`; for (let x = -52; x < w + 52; x += 52) p += 'q13 -7 26 0t26 0'; return p + `V${h}H-52Z`; };
+  let sea = `<path d="${wave(8)}" fill="#fff" opacity=".9"/><path d="${wave(13)}" fill="#1b86e3"/><linearGradient id="seaG" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#1b86e3" stop-opacity="0"/><stop offset="1" stop-color="#062f77"/></linearGradient><rect y="24" width="${w}" height="${h}" fill="url(#seaG)"/>`;
+  let rip = ''; for (let y = 34, k = 0; y < h; y += 26, k++) for (let x = (k % 2) * 34 - 10; x < w; x += 68) rip += `M${x} ${y}q7 -6 14 0t14 0`;
+  sea += `<path d="${rip}" fill="none" stroke="#8fd0ff" stroke-width="2.6" stroke-linecap="round" opacity=".55"/>`;
+  // はしから割れて流れていくかけら（場所は盤に対する割合。帯やボタンの後ろに回る）
+  for (const [fx, fy, dx, dy, r, t] of [[0, .16, -4, 0, 7, 0], [0, .52, -6, 0, 5, 1], [0, .83, 0, 0, 8, .5], [1, .33, 4, 0, 8, 1], [1, .69, 5, 0, 5, 0], [1, .91, 2, 0, 7, 2], [.19, 0, 0, -11, 8, 0], [.28, 0, 0, -14, 4, 0], [.7, 0, 0, -11, 7, 1], [.25, 1, 0, 24, 9, 0], [.35, 1, 0, 30, 5, 0], [.77, 1, 0, 23, 8, 1], [.64, 1, 0, 30, 5, 1]]) {
+    const x = bx + W * fx + dx, y = by - top + H * fy + dy;
+    const c = poly([...Array(6)].map((_, i) => { const g = i / 6 * Math.PI * 2 + t; return [x + Math.cos(g) * r * (.75 + rnd() * .4), y + Math.sin(g) * r * .8 * (.75 + rnd() * .4)]; }));
+    sea += `<path d="${c}" transform="translate(0 5)" fill="#5fb2e6"/><path d="${c}" fill="#f7fcff"/>`;
+  }
+  $('seaBg').style.top = top + 'px';
+  $('seaBg').innerHTML = `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${sea}</svg>`;
 }
 let relay = false; // すべっている間に大きさが変わったら、止まってから合わせ直す
 new ResizeObserver(() => { if (busy) relay = true; else layout(); }).observe($('area'));
@@ -1513,7 +1585,7 @@ function setJa(el, text) { // text の中の | はそこで折ってよい印（
   for (const { segment, isWordLike } of SEG.segment(text)) {
     // 助詞・記号などは前の語にくっつける
     if (cur && /[！。、？]$/.test(cur) && !/^[！。、？）」]/.test(segment)) { parts.push(cur); cur = ''; }
-    if (cur && (isWordLike && /^[\p{Script=Han}\p{Script=Katakana}A-Za-z0-9🌊🧊❄🕳🏁🔥]/u.test(segment) || /^[「（]/.test(segment)) && !/[「（]$/.test(cur) && !(/[0-9]$/.test(cur) && /^\p{Script=Han}/u.test(segment))) { parts.push(cur); cur = ''; } // 数字のすぐ後ろの漢字（1問・3回・10面）では折らない
+    if (cur && !(/ド$/.test(cur) && segment === 'ボン') && (isWordLike && /^[\p{Script=Han}\p{Script=Katakana}A-Za-z0-9🌊🧊❄🕳🏁🔥]/u.test(segment) || /^[「（]/.test(segment)) && !/[「（]$/.test(cur) && !(/[0-9]$/.test(cur) && /^\p{Script=Han}/u.test(segment))) { parts.push(cur); cur = ''; } // 数字のすぐ後ろの漢字（1問・3回・10面）と「ド／ボン」では折らない
     cur += segment;
   }
   if (cur) parts.push(cur);
@@ -2439,7 +2511,7 @@ const ZK = [
   { k: 'ice', name: 'こおり', text: 'ペンギンをスワイプ！ぶつかるまで止まらないよ', pic: () => `<div class="cell"><span class="pen">${A.penguin('b')}</span></div>`, has: () => true },
   { k: 'rock', name: 'いわ', text: 'ぶつかると止まるよ', pic: () => '<div class="cell rock"><i></i></div>', has: st => st.map.some(r => r.includes('#')) },
   { k: 'home', name: 'おうち', text: '同じ色のおうちでだけ止まるよ。ちがう色は通りぬける', pic: () => `<div class="cell" data-c="r">${A.home('r')}</div>`, has: () => true },
-  { k: 'sea', name: 'うみ', text: 'はしまですべると落ちるよ（1手ムダに）', pic: () => '<div class="cell"><span class="zsea"></span></div>', has: st => st.edge === 'sea' },
+  { k: 'sea', name: 'うみ', text: 'はしに|カベなし。|すべりでると|ドボン！（1手ムダに）', pic: () => '<div class="cell"><span class="zsea"></span></div>', has: st => st.edge === 'sea' },
   { k: 'crack', name: 'ひびの氷', text: '2回通ると穴になるよ', pic: () => `<div class="cell crack">${A.crack(1)}</div>`, has: st => st.map.some(r => /[xz]/.test(r)) },
   { k: 'fish', name: 'さかな', text: '上をすべると取れるよ。ぜんぶ取るとコンプリート！', pic: () => `<div class="cell fish">${A.fish()}</div>`, has: st => st.map.some(r => r.includes('f')) },
   { k: 'kid', name: 'こども', text: '親の|うしろに|ついてくるよ。ほかのペンギンには|カベになるよ', pic: () => `<div class="cell"><span class="kid">${A.penguin('r')}</span></div>`, has: st => st.map.some(r => /[1-4]/.test(r)) },

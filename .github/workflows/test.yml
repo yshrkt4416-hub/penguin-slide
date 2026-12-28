@@ -235,6 +235,9 @@ jobs:
       - name: ★で完成していくドット絵（データ・はじめての「あそぶ」の案内・コレクション・クリア画面・前からの人のセーブ）
         if: always()
         run: node tests/pics.mjs
+      - name: 海（ドボン）の面が始める前に分かる（注意の帯・海と割れた氷・お手本は3回だけ）
+        if: always()
+        run: node tests/seaedge.mjs
       - name: スクリーンショットを保存
         if: always()
         uses: actions/upload-artifact@v4
