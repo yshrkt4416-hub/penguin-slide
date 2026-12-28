@@ -8,12 +8,12 @@ const APP = 'PENGUIN SLIDE!';
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const operatorMissing = () => !OPERATOR.name || !OPERATOR.contact;
 
-// 運営者情報。各ページのいちばん下だけに出す。氏名（本名）と住所はアプリ内に書かず、この文にそろえる
+// 運営者情報。ポリシーと規約の最後の章だけに出す（「このアプリについて」には出さない）。氏名（本名）と住所はアプリ内に書かず、この文にそろえる
 export const ON_REQUEST = '運営者の氏名・住所は、ご請求があれば遅滞なく回答します。';
-export const operatorHTML = () => `<h2>運営者情報</h2><dl><dt>運営者</dt><dd>${esc(OPERATOR.name)}</dd><dt>お問い合わせ</dt><dd>${esc(OPERATOR.contact)}</dd></dl><p>${ON_REQUEST}</p>`;
+export const operatorHTML = n => `<h2>${n}. 運営者情報</h2><dl><dt>運営者</dt><dd>${esc(OPERATOR.name)}</dd><dt>お問い合わせ</dt><dd>${esc(OPERATOR.contact)}</dd></dl><p>${ON_REQUEST}</p>`;
 
 const ul = a => `<ul>${a.filter(Boolean).map(t => `<li>${t}</li>`).join('')}</ul>`;
-const page = (kind, intro, secs) => `<p>${intro}</p>` + secs.map(([h, ...b], i) => `<h2>${i + 1}. ${h}</h2>` + b.filter(Boolean).map(t => t.startsWith('<ul>') ? t : `<p>${t}</p>`).join('')).join('') + `<p>${kind}: ${LEGAL_DATE}</p>` + operatorHTML();
+const page = (kind, intro, secs) => `<p>${intro}</p>` + secs.map(([h, ...b], i) => `<h2>${i + 1}. ${h}</h2>` + b.filter(Boolean).map(t => t.startsWith('<ul>') ? t : `<p>${t}</p>`).join('')).join('') + `<p>${kind}: ${LEGAL_DATE}</p>` + operatorHTML(secs.length + 1);
 
 export function policyHTML() {
   const sends = !!((RANK_URL && RANK_URL !== 'mock') || METRICS_URL); // 運営者に届くものがあるか
@@ -71,7 +71,7 @@ export function termsHTML() {
     ['適用',
       'この規約は、このアプリを利用するすべての方と運営者との間に適用されます。利用をはじめた時点で、この規約に同意したものとします。'],
     ['利用できる人と料金',
-      'このアプリは、どなたでも無料で利用できます。通信にかかる料金は、ご自身の負担となります。',
+      'このアプリは、現在、無料で利用できます。通信にかかる料金は、ご自身の負担となります。',
       '未成年の方は、保護者の方の同意を得て利用してください。',
       'ゲームの中のさかなコインやヒント券は、このアプリの中だけで使えます。お金に換えたり、ほかの人にゆずったりすることはできません。'],
     ['禁止事項',
@@ -88,7 +88,7 @@ export function termsHTML() {
     ['免責',
       '運営者は、このアプリに不具合がないことや、いつでも利用できることを保証しません。',
       '進み具合はお使いの端末の中に保存されます。機種変更、故障、データの削除などで失われた場合、元に戻すことはできません。',
-      '運営者の責任によらない理由で生じた損害について、運営者は責任を負いません。運営者の過失で損害が生じたときは、通常生じる範囲の損害に限り責任を負います。ただし、運営者に故意または重大な過失があるときは、この限定は適用しません。'],
+      '運営者の責任によらない理由で利用者に生じた損害について、運営者は責任を負いません。運営者の責任による損害については、法令に従って責任を負います。'],
     ['規約の変更',
       '運営者は、利用する方の利益になる場合や、必要があって変更の内容が合理的な場合に、この規約を変えることがあります。変えるときは、変更後の内容と効力が生じる日を、前もってこのページやアプリの中でお知らせします。'],
     ['準拠法',
