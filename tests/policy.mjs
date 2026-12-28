@@ -50,6 +50,12 @@ try {
   if (!/policyHTML/.test(priv)) fails.push('privacy.html が policyHTML() を使っていない（文が二重管理になる）');
   if (!/policyHTML\(\)/.test(app)) fails.push('「このアプリについて」(app.js) が policyHTML() を使っていない');
   // privacy.html の「JS が動かなくても読める」本文が、いまの設定の policyHTML() と同じか（12/20: 計測オン後も「送られることはありません」が残っていた）
+  const { fillOperator, ON_REQUEST } = await import(pathToFileURL(join(ROOT, 'js/policy.js')).href);
+  // 氏名・住所は書かず「請求があれば回答します」を出す
+  globalThis.document = { createElement: () => ({ textContent: '', append() {} }) };
+  const rows = []; fillOperator({ append: (dt, dd) => rows.push([dt.textContent, dd.textContent]), children: rows });
+  delete globalThis.document;
+  if (!rows.some(([k, v]) => k === '氏名・住所' && v === ON_REQUEST)) fails.push('運営者の行に「氏名・住所 請求があれば回答します」が出ない');
   const { policyHTML: livePolicy } = await import(pathToFileURL(join(ROOT, 'js/policy.js')).href);
   const fixed = priv.match(/<div id="policy">([\s\S]*?)<\/div><!--/)?.[1];
   if (fixed !== livePolicy()) fails.push('privacy.html の固定の本文（JSなしで見える文）が、いまの設定のポリシー文と違う。policyHTML() の出力で書き直す');

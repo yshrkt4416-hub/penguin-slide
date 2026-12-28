@@ -10,7 +10,7 @@ import { policyHTML, operatorMissing, fillOperator } from './policy.js';
 import * as Mx from './metrics.js';
 import * as Pic from './pics.js';
 
-const VERSION = '1.5.4';
+const VERSION = '1.5.5';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む

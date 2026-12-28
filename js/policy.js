@@ -6,10 +6,13 @@ const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 // 運営者名（config.js OPERATOR.name）。空なら「運営者」。審査はポリシーの事業者名＝プロバイダー名の一致を見る
 export const operatorMissing = () => !OPERATOR.name;
 
-// 運営者・お問い合わせの行（ABOUT 画面と privacy.html の両方で使う）。空の項目は出さない。https:// の問い合わせ先はリンクにする
+// 氏名（本名）と住所はアプリ内に書かない。代わりに出す文。書き方はどの画面でもこの1つにそろえる（特商法の表記を足すときも同じ文を使う）
+export const ON_REQUEST = '請求があれば回答します';
+
+// 運営者・お問い合わせ・氏名と住所の行（ABOUT 画面と privacy.html の両方で使う）。空の項目は出さない。https:// の問い合わせ先はリンクにする
 export function fillOperator(dl) {
   dl.innerHTML = '';
-  for (const [k, v] of [['運営者', OPERATOR.name], ['お問い合わせ', OPERATOR.contact]]) {
+  for (const [k, v] of [['運営者', OPERATOR.name], ['お問い合わせ', OPERATOR.contact], ['氏名・住所', OPERATOR.contact && ON_REQUEST]]) {
     if (!v) continue;
     const dt = document.createElement('dt'), dd = document.createElement('dd');
     dt.textContent = k;
