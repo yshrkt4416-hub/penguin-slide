@@ -11,7 +11,7 @@ import * as Mx from './metrics.js';
 import * as Pic from './pics.js';
 import * as Up from './update.js';
 
-const VERSION = '1.7.4';
+const VERSION = '1.7.5';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -2542,7 +2542,7 @@ async function backCard(title = 'おかえり！') {
 const TAG = $('title').querySelector('.tag').textContent;
 function drawTag() { $('title').querySelector('.tag').classList.toggle('mail', !!save.mail?.at && !save.mail.got); $('title').querySelector('.tag').textContent = save.mail?.at && !save.mail.got ? (save.mail.at < visit.day ? 'てがみが とどいているよ' : 'あした てがみが ひらけるよ') : TAG; }
 // P84 ちょい見せ
-const sneakReady = () => noteOk() && L === 9 && !!CUR && CUR === STAGES[9] && !save.note?.sneak && STAGES.length > 30 && !starsOf(STAGES[30]);
+const sneakReady = () => noteOk() && L === 9 && unlocked(10) && !!CUR && CUR === STAGES[9] && !save.note?.sneak && STAGES.length > 30 && !starsOf(STAGES[30]);
 const sneakNext = () => { L = 9; if (unlocked(10)) start(10); else show('select'); };
 let nextBusy = false; // ちょい見せの面を読みこむ間は「つぎへ」を受けつけない（二度押しで先へ進まないように）
 async function sneakOffer() {

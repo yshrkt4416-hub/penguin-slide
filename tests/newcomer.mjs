@@ -98,6 +98,16 @@ await job('gate', async () => {
     ok(!errors.length, `${w}x${h} エラーなし ${errors[0] || ''}`); await ctx.close();
   }
 });
+await job('gate', async () => { // ★不足で10面をクリアした人の「STAGE n で ★をふやす」は、ちょい見せカードをはさまず、すぐその面へ
+  const { ctx, page } = await open({ tut: true, viewport: { width: 390, height: 753 } });
+  await ctx.addInitScript(k => { if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify({ first: '20270101', tut: 1, tut2: { all: 1, pic: 1 }, chMig: 1, stars: {} })); }, SAVE_KEY);
+  await page.goto(srv.url + '?nosw'); await ready(page); await page.evaluate(() => { PS.STAGES.slice(0, 9).forEach(x => { PS.save.stars[x.id] = 1; }); PS.start(9); }); await page.waitForTimeout(500);
+  await page.evaluate(() => { const E = PS.E, n = E.solveState(E.clone(PS.s)).length; for (const p of PS.s.pens) for (const d of ['up', 'down', 'left', 'right']) { const t = E.clone(PS.s), r = E.slide(t, p.id, d); if (r && (E.solveState(t) || []).length >= n) { PS.go(p.id, d); return; } } }); await page.waitForTimeout(900); // 1手より道 → ★2まで
+  await clear(page); await page.waitForTimeout(1500);
+  const t = await page.textContent('#oNext'); await page.evaluate(() => document.getElementById('oNext').click()); await page.waitForTimeout(900);
+  const q = await page.evaluate(() => ({ lv: +document.getElementById('lvn').textContent, note: !document.getElementById('noteCard').hidden, over: !document.getElementById('over').hidden }));
+  ok(/ふやす/.test(t) && !q.note && !q.over && q.lv < 10, `★不足の10面クリア → すぐ★をふやす面 ${t} ${JSON.stringify(q)}`); await ctx.close();
+});
 await job('gate', async () => { // ★をふやす面が同じ2つの往復にならない（2回だめなら次の面へ）／先の面のリンクから来た人は、まだの面へもどる
   const { ctx, page } = await open({ viewport: { width: 390, height: 753 } });
   await ctx.addInitScript(k => { if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify({ first: '20270101', tut: 1, tut2: { all: 1 }, chMig: 1, stars: {} })); }, SAVE_KEY);
