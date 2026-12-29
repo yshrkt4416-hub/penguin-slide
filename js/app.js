@@ -10,7 +10,7 @@ import { LEGAL, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 import * as Pic from './pics.js';
 
-const VERSION = '1.5.8';
+const VERSION = '1.5.9';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -153,7 +153,7 @@ function titleFade() {
 }
 let fitReq = 0;
 const fitSoon = () => { if (!fitReq) fitReq = requestAnimationFrame(() => { fitReq = 0; titleFade(); barFit(); }); };
-// ゲームの上バー（ST・手数/最短・タイム・ボタン）が1行に入りきらないとき、fit1〜fit6 を1つずつ足して詰める（文字を重ねない）
+// ゲームの上バー（ST・タイム・ボタン）が1行に入りきらないとき、fit1〜fit6 を1つずつ足して詰める（文字を重ねない）
 function barFit() {
   const b = document.querySelector('#game .bar'); if (!b || $('game').hidden) return;
   const steps = ['fit1', 'fit2', 'fit3', 'fit4', 'fit5', 'fit6'];
@@ -1199,7 +1199,6 @@ function showIntro(st) {
   $('bSt').textContent = st.from ? `${st.from}さんの問題` : st.moved ? `${D.label(st.moved)}の面` : st.sneak ? 'おためし' : st.practice ? 'れんしゅう' : st.id === 'custom' ? 'おためし' : st.daily ? 'DAILY' : st.endless ? (run?.course ? 'COURSE' : 'ENDLESS') : st.ev ? `${EV[st.ev].tag} ${st.evn}/5` : `STAGE ${L + 1}`;
   $('bSt').classList.toggle('ja', !st.from && /[\u3040-\u30ff\u4e00-\u9fff]/.test($('bSt').textContent)); // R-2 日本語が入るときは和文の太字（Lilita One に日本語が無い）
   $('bName').textContent = st.name || '';
-  $('bOpt').textContent = s.opt > 0 ? s.opt : '?';
   const b = save.best[st.id];
   $('bBest').hidden = !b; $('bBest').textContent = b ? `最速 ${Rank.fmt(b)}` : '';
   fitBest(); requestAnimationFrame(fitBest);
@@ -1462,10 +1461,21 @@ function markHomes() {
   grid.querySelectorAll('.cell.done').forEach(c => c.classList.remove('done'));
   for (const p of s.pens) if (p.home) cellEl(p.r, p.j).classList.add('done');
 }
-function hud() {
+// 手数の表（加藤さん 2026-12-29）: 目標（最短）・いま・あと を大きくならべ、下に目標の数だけのメモリ。目標をこえたら「あと」が赤い「オーバー」に変わる
+function drawGoal() {
+  const g = $('mvs'), o = s.opt > 0 ? s.opt : 0, left = o - s.moves, over = !!o && left < 0;
+  if (+$('mv').textContent !== s.moves) { g.classList.remove('tick'); void g.offsetWidth; g.classList.add('tick'); }
   $('mv').textContent = s.moves;
-  $('op').textContent = s.opt > 0 ? s.opt : '-';
-  $('mv').parentElement.classList.toggle('excess', s.opt > 0 && s.moves > s.opt);
+  $('op').textContent = o || '?';
+  $('lfL').textContent = over ? 'オーバー' : 'あと';
+  $('lf').textContent = o ? Math.abs(left) : '?';
+  g.classList.toggle('excess', over);
+  const p = $('mPips');
+  if (p.children.length !== o) p.innerHTML = '<i></i>'.repeat(o);
+  [...p.children].forEach((e, i) => e.classList.toggle('on', i < s.moves));
+}
+function hud() {
+  drawGoal();
   barFit();
   $('ud').disabled = !hist.length;
   $('bFish').hidden = !s.fish0;
@@ -2798,5 +2808,5 @@ const lineReady = Line.initLine().then(line => { lineInfo = line; $('ver').textC
   if (SHOW) showScreen(SHOW);
   setTimeout(() => (window.requestIdleCallback || setTimeout)(dailyWarm), 1500); // きょうの1問の盤面を、ひまな時に先に作っておく
   regSW();
-  window.PS = { E, STAGES, start, go, save, get cur() { return CUR; }, get s() { return s; }, reset: () => { localStorage.removeItem(SAVE_KEY); location.reload(); }, cfxNow: () => checkBadges() }; // コンソールからいじる用（cfxNow: 検査でコレクションの演出をすぐ出して閉じる）
+  window.PS = { E, STAGES, start, go, hud, save, get cur() { return CUR; }, get s() { return s; }, reset: () => { localStorage.removeItem(SAVE_KEY); location.reload(); }, cfxNow: () => checkBadges() }; // コンソールからいじる用（cfxNow: 検査でコレクションの演出をすぐ出して閉じる）
 })();
