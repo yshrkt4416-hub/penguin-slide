@@ -209,9 +209,9 @@ job('fork', async () => { // 最短を逃したとき（「最短の手順を見
 });
 job('board', async () => { // 差し替えた面（stages.json の v）
   const i = stages.findIndex(s => s.v), st = stages[i], other = stages[i - 1];
-  const e = await env({ save: { ...at(i + 1), mail: { got: DAY1 }, best: { [st.id]: 1234, [other.id]: 2345 }, mv: { [st.id]: 30 } } }), p = e.page;
+  const e = await env({ save: { ...at(i + 1), mail: { got: DAY1 }, best: { [st.id]: 1234, [other.id]: 2345 }, mv: { [st.id]: 30 }, near: { id: st.id, day: 1, k: 2 }, miss: { [st.id]: 2, [other.id]: 1 } } }), p = e.page;
   await p.addInitScript(id => sessionStorage.setItem('penguin-slide-resume-v1', JSON.stringify({ st: id, moves: [[1, 'up']], ms: 900 })), st.id);
-  await e.go(); const s = await e.save(); ok(s.stars[st.id] === 3 && !s.best[st.id] && !s.mv[st.id] && s.best[other.id] === 2345, '★は残り、差し替えた面の最速だけ取り直し'); ok(await e.vis('title'), '前の盤面の途中の手順では再開しない'); await e.ctx.close();
+  await e.go(); const s = await e.save(); ok(s.stars[st.id] === 3 && !s.best[st.id] && !s.mv[st.id] && s.best[other.id] === 2345, '★は残り、差し替えた面の最速だけ取り直し'); ok(!s.near && !s.miss[st.id] && s.miss[other.id] === 1, '差し替えた面は「おしい面。あとn手」に出さない（盤がちがうので）'); ok(await e.vis('title'), '前の盤面の途中の手順では再開しない'); await e.ctx.close();
   for (const [v, w] of [['', false], ['&v=' + st.v, true]]) { const n = await env({ save: at(i + 1) }); await n.go(`&st=${st.id}&m=9&t=3000${v}`); ok(/ともだちの記録/.test(await n.page.textContent('#bRule')) === w, `リンクの記録（${v || '前の盤面'}）は${w ? '比べる' : '比べない'}`); await n.ctx.close(); }
 });
 job('visit', async () => { // 「おかえり！」は開いた直後だけ（加藤さん 12/25）

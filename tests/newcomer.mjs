@@ -41,6 +41,10 @@ await job('home', async () => {
     ok(await page.$eval('#game', e => !e.hidden), 'お手本を押しても1面が始まる'); await ctx.close(); }
 });
 await job('finger', async () => {
+  for (const [w, h] of [[320, 568], [360, 560], [390, 753]]) { const { ctx, page } = await open({ viewport: { width: w, height: h } }); await page.goto(srv.url + '?nosw'); await ready(page); await page.evaluate(() => PS.start(2)); await page.waitForTimeout(900);
+    await page.evaluate(() => document.querySelector('#hb, #hintBtn, .hintb')?.click()); await page.waitForSelector('.hintmsg', { timeout: 8000 }); await page.waitForTimeout(300);
+    const g = await page.evaluate(() => { const r = e => document.querySelector(e).getBoundingClientRect(), c = [...document.querySelectorAll('#grid .cell')].pop().getBoundingClientRect(); return { m: r('.hintmsg').bottom, t: r('.hintmsg').top, b: r('#rs').top, c: c.bottom }; });
+    ok(g.m <= g.b && g.t >= g.c, `${w}x${h} ヒントの吹き出しがボタンにもマスにもかぶらない ${JSON.stringify(g)}`); await ctx.close(); }
   { const { ctx, page } = await open(); await page.goto(srv.url + '?nosw'); await ready(page); await page.waitForTimeout(300); const r = await rect(page, '#picCard');
     await page.mouse.move(r.l + 40, r.t + 30); await page.mouse.down(); await page.mouse.move(r.l + 100, r.t + 32, { steps: 4 }); await page.mouse.up(); await page.waitForTimeout(400);
     ok(await page.$eval('#game', e => !e.hidden), 'ホームのお手本をまねてスワイプしても1面が始まる'); await ctx.close(); }

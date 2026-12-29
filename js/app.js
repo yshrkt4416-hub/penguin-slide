@@ -11,7 +11,7 @@ import * as Mx from './metrics.js';
 import * as Pic from './pics.js';
 import * as Up from './update.js';
 
-const VERSION = '1.7.3';
+const VERSION = '1.7.4';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -62,7 +62,7 @@ const unlocked = i => DEV || i === 0 || starsOf(STAGES[i]) > 0 || (starsOf(STAGE
 // 面を差し替えたら stages.json のその面に "v": 2, 3… を付ける。★は残し、前の盤面の最速タイムと最多手数だけ取り直しにする（save.bv = { 面id: 見た版 }）
 function migrateBoards() {
   const bv = save.bv ||= {}; let ch = false;
-  for (const st of STAGES) if (st.v && bv[st.id] !== st.v) { bv[st.id] = st.v; delete save.best[st.id]; if (save.mv) delete save.mv[st.id]; ch = true; }
+  for (const st of STAGES) if (st.v && bv[st.id] !== st.v) { bv[st.id] = st.v; delete save.best[st.id]; if (save.mv) delete save.mv[st.id]; if (save.near?.id === st.id) delete save.near; delete save.miss?.[st.id]; delete save.forked?.[st.id]; ch = true; }
   if (ch) persist();
 }
 
@@ -1352,7 +1352,7 @@ function start(i, stage, keep) {
   $('lvn').textContent = st.practice ? '練' : st.id === 'custom' ? '?' : st.moved ? '岩' : st.daily ? D.label(st.daily) : st.endless ? '∞' + st.endless : st.ev ? EV[st.ev].mark + st.evn : i + 1;
   setJa($('hint'), s.sea ? '🌊 はしにカベなし！|すべりでるとドボン！' : L === 0 && st.id !== 'custom' ? 'ぶつかるまで 止まらないよ' : L === 1 ? '目標の手数で 帰ると ★3つ！' : 'ペンギンをスワイプ。タップすると向きが出るよ');
   $('hint').classList.toggle('sea', s.sea);
-  $('hint').style.visibility = !s.sea && L >= 2 && L < 10 ? 'hidden' : ''; // 3〜10面は、同じ操作の説明をくりかえさない（場所は残す）
+  $('hint').style.visibility = !s.sea && L >= 2 ? 'hidden' : ''; // 3面からは、同じ操作の説明をくりかえさない（場所は残す）
   $('tm').parentElement.style.visibility = L >= 0 && L < 7 ? 'hidden' : ''; // 1〜7面はタイマーを見せない（せかされて見えるので。記録はとる）
   hideFinger(); hideGhost();
   boardEl.classList.toggle('sea', s.sea);
@@ -1983,7 +1983,7 @@ async function go(id, dir, auto) {
   } else {
     if (r.by != null) { // なかまがカベになって止めた
       Snd.play('kon');
-      { const w = s.pens.find(q => q.id === r.by); pop('コン！', pos(w.r, w.j)); } // 「なかまを カベにする」ひらめきを、目でもわかるように
+      { const w = s.pens.find(q => q.id === r.by); pop('コン！', pos(w.r ? w.r - .5 : 1.35, w.j)); } // 「なかまを カベにする」ひらめきを、目でもわかるように
       els.get(r.by).animate([{ transform: 'none' }, { transform: `translate(${dc * 12}px,${dr * 12}px)` }, { transform: 'none' }], { duration: 220, delay: 40 });
     }
     Snd.play('bump'); vib(r.by != null ? [15, 40, 25] : 10); face(e, 'bump');
