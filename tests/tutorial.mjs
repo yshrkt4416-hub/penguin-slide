@@ -70,7 +70,7 @@ for (const [w, h] of SIZES) {
     if (!await on('game') || await page.textContent('#lvn') !== '1' || await shownNow(page)) fails.push(`${sz}: 「あそぶ」を押しても1面が始まらない`);
     let tickets = 0;
     for (let n = 1; n <= 10; n++) {
-      const rule = (await page.textContent('#bRule')).trim(); if (n <= 7 && n !== 6 && !rule) fails.push(`${sz} ${n}面: 帯の1行がない`);
+      const rule = (await page.textContent('#bRule')).trim(); if (n <= 5 && !rule) fails.push(`${sz} ${n}面: 帯の1行がない`);
       await playToClear(`game${n}`); await page.waitForTimeout(1300); await calm(`game${n}-clear`);
       const badge = await on('oBadge'); if (n < 3 && badge) fails.push(`${sz} ${n}面: コレクションが早く出た`); if (n === 3 && !badge) fails.push(`${sz}: 3面クリアでコレクションの1行が出ない`);
       await page.screenshot({ path: new URL(`${sz}_clear${n}.png`, OUT).pathname });

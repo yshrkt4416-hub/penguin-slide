@@ -41,6 +41,17 @@ await job('home', async () => {
     ok(await page.$eval('#game', e => !e.hidden), 'お手本を押しても1面が始まる'); await ctx.close(); }
 });
 await job('finger', async () => {
+  { const { ctx, page } = await open(); await page.goto(srv.url + '?nosw'); await ready(page); await page.waitForTimeout(300); const r = await rect(page, '#picCard');
+    await page.mouse.move(r.l + 40, r.t + 30); await page.mouse.down(); await page.mouse.move(r.l + 100, r.t + 32, { steps: 4 }); await page.mouse.up(); await page.waitForTimeout(400);
+    ok(await page.$eval('#game', e => !e.hidden), 'ホームのお手本をまねてスワイプしても1面が始まる'); await ctx.close(); }
+  for (const [w, h] of [[320, 568], [360, 560]]) { const { ctx, page } = await open({ viewport: { width: w, height: h } }); await page.goto(srv.url + '?nosw'); await ready(page); await tap(page, '#play'); await page.waitForTimeout(900);
+    const d = async () => page.evaluate(() => { const f = document.querySelector('.finger'), p = document.querySelector('#board .pg'); return Math.hypot(parseFloat(f.style.left) - parseFloat(p.style.left), parseFloat(f.style.top) - parseFloat(p.style.top)); });
+    const a = await d(); await page.setViewportSize({ width: w, height: h - 60 }); await page.waitForTimeout(400); const b = await d(); ok(a < 1 && b < 1, `${w}x${h} 指のお手本がペンギンの上から始まる（高さが変わっても） ${a} ${b}`); await ctx.close(); }
+  { const { ctx, page } = await open(); await page.goto(srv.url + '?nosw'); await ready(page); await page.evaluate(() => PS.start(3)); await page.waitForTimeout(500);
+    const ids = await page.evaluate(() => PS.s.pens.map(p => p.id)); let m = await page.evaluate(() => { for (const d of ['up', 'down', 'left', 'right']) { const t = PS.E.clone(PS.s); const r = PS.E.slide(t, PS.s.pens[0].id, d); if (r && !r.home) return d; } }); await swipe(page, ids[0], m); await page.waitForTimeout(700);
+    const o = await page.evaluate(() => { const s = PS.s, b = s.pens[1], at = [...document.querySelectorAll('#board .pg')][1].getBoundingClientRect(), d = ['up', 'down', 'left', 'right'].find(d => { const r = PS.E.slide(PS.E.clone(s), b.id, d); return r; }); return { x: at.left + at.width / 2, y: at.top + at.height / 2, w: at.width, d, r: b.r, j: b.j }; });
+    const V = { up: [0, -60], down: [0, 60], left: [-60, 0], right: [60, 0] }[o.d], x = o.x - o.w * .75, y = o.y; await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + V[0], y + V[1], { steps: 4 }); await page.mouse.up(); await page.waitForTimeout(800);
+    ok(await page.evaluate(o => PS.s.pens[1].r !== o.r || PS.s.pens[1].j !== o.j || PS.s.pens[1].home, o), '2ひきの面: 指の近くにいる子が動く（前に動かした子ではなく）'); await ctx.close(); }
   const { ctx, page } = await open(); await page.goto(srv.url + '?nosw'); await ready(page); await tap(page, '#play'); await page.waitForTimeout(600);
   ok(!!await page.$('.finger'), '1面: 指のお手本が出る'); await tap(page, '#board .pg'); await page.waitForTimeout(100); ok(!await page.$('.finger'), 'さわると消える');
   await page.waitForTimeout(2600); ok(!!await page.$('.finger') && !!await page.$('.arw.on'), 'まだ動かしていなければ、また出る（出した矢印はそのまま）');

@@ -11,7 +11,7 @@ import * as Mx from './metrics.js';
 import * as Pic from './pics.js';
 import * as Up from './update.js';
 
-const VERSION = '1.7.2';
+const VERSION = '1.7.3';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -736,6 +736,11 @@ function drawPicCard() {
   if (save.picSeen !== total) { save.picSeen = total; persist(); }
 }
 $('picCard').onclick = () => { if (isFirst()) $('play').click(); else show('badges'); };
+// はじめての人はお手本をまねて指をすべらせる。すべらせても始める
+let pcDown = null;
+$('picCard').addEventListener('pointerdown', e => { pcDown = isFirst() ? { x: e.clientX, y: e.clientY } : null; });
+addEventListener('pointerup', e => { const d = pcDown; pcDown = null; if (d && !$('title').hidden && Math.hypot(e.clientX - d.x, e.clientY - d.y) >= 12) $('play').click(); });
+addEventListener('pointercancel', () => { pcDown = null; });
 // クリア画面の1行: 増えた★で絵のかけらが埋まるようす。完成したらお祝い（10面をこえたら全画面の演出も。はじめのうちは「つぎへ」を止めない）
 function drawOPic(up) {
   const total = starSum(), now = Pic.at(total), was = Pic.at(total - up), made = now.done > was.done;
@@ -1224,7 +1229,6 @@ const TUTORIAL = [
   'まちがえたら「もどす」で1手もどれるよ',
   'こまったら💡ヒントを|おしてね',
   '',
-  'ペンギンをタップしたあとは、|画面の下をスワイプしても うごくよ',
 ];
 // 帯の面の名前は必ず全部見せる。入りきらないときは「最速」の札を出さない（最速タイムはクリア画面に出る）。
 // 札を省いても入りきらない（長い名前＋魚の数）ときは、379px 以下と同じように折り返す（.btop.wrap）
@@ -1275,6 +1279,7 @@ function showFinger() {
   fingerEl.className = 'finger'; fingerEl.innerHTML = A.finger();
   fingerEl.style.setProperty('--dx', DIR_V[m.dir][0]); fingerEl.style.setProperty('--dy', DIR_V[m.dir][1]);
   { const [dr, dc] = E.DIRS[m.dir], room = dr > 0 ? s.R - 1 - p.r : dr < 0 ? p.r : dc > 0 ? s.C - 1 - p.j : p.j; fingerEl.style.setProperty('--fl', Math.max(.6, Math.min(1.6, room - .2))); } // 盤の内側で動かす
+  fingerEl.dataset.r = p.r; fingerEl.dataset.j = p.j;
   put(fingerEl, pos(p.r, p.j)); boardEl.appendChild(fingerEl);
 }
 // 海の面のお手本: 本物のペンギンの1羽が、うすい姿ではしから海へ落ちてみせる（はじめの3回だけ）。盤にさわったらすぐ消える。
@@ -1347,6 +1352,8 @@ function start(i, stage, keep) {
   $('lvn').textContent = st.practice ? '練' : st.id === 'custom' ? '?' : st.moved ? '岩' : st.daily ? D.label(st.daily) : st.endless ? '∞' + st.endless : st.ev ? EV[st.ev].mark + st.evn : i + 1;
   setJa($('hint'), s.sea ? '🌊 はしにカベなし！|すべりでるとドボン！' : L === 0 && st.id !== 'custom' ? 'ぶつかるまで 止まらないよ' : L === 1 ? '目標の手数で 帰ると ★3つ！' : 'ペンギンをスワイプ。タップすると向きが出るよ');
   $('hint').classList.toggle('sea', s.sea);
+  $('hint').style.visibility = !s.sea && L >= 2 && L < 10 ? 'hidden' : ''; // 3〜10面は、同じ操作の説明をくりかえさない（場所は残す）
+  $('tm').parentElement.style.visibility = L >= 0 && L < 7 ? 'hidden' : ''; // 1〜7面はタイマーを見せない（せかされて見えるので。記録はとる）
   hideFinger(); hideGhost();
   boardEl.classList.toggle('sea', s.sea);
   boardEl.classList.toggle('wall', !s.sea);
@@ -1381,6 +1388,7 @@ function layout() {
   document.documentElement.style.setProperty('--cs', cs + 'px');
   grid.style.gridTemplateColumns = `repeat(${s.C}, ${cs}px)`;
   place(); showArrows(); liftBoard(); drawSea();
+  if (fingerEl) put(fingerEl, pos(+fingerEl.dataset.r, +fingerEl.dataset.j)); // 大きさが変わったら、指も合わせ直す
 }
 // 海の面の絵（加藤さん 2026-12-27 B案「はしが割れた流氷」）: 盤=割れた氷の板（.slab）、まわり=画面いっぱいの海と氷のかけら（#seaBg）。
 // 線で囲むと「止まるカベ」に見えるので、枠は描かない。大きさが変わったときだけ描き直す。
@@ -1822,11 +1830,10 @@ addEventListener('pointercancel', () => { drag = null; });
 // 盤の空いた所・盤のまわりからのスワイプ: 選んでいるペンギン、なければ指のいちばん近く（1.3マス以内）のペンギンを動かす
 $('game').addEventListener('pointerdown', e => {
   if (e.target.closest('.pg,.arw,button,a') || demo || !s || $('game').hidden) return;
-  let id = sel && s.pens.find(q => q.id === sel && !q.home) ? sel : lastPen()?.id ?? null;
-  if (!id) {
-    let best = Infinity;
-    for (const q of s.pens) { if (q.home || q.kid) continue; const el = els.get(q.id); if (!el) continue; const r = el.getBoundingClientRect(), dd = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)); if (dd < best && dd < r.width * 1.3) { best = dd; id = q.id; } }
-  }
+  // 指の近く（1.3マス以内）にペンギンがいれば、その子。いなければ、選んでいる子
+  let id = null, best = Infinity;
+  for (const q of s.pens) { if (q.home || q.kid) continue; const el = els.get(q.id); if (!el) continue; const r = el.getBoundingClientRect(), dd = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)); if (dd < best && dd < r.width * 1.3) { best = dd; id = q.id; } }
+  id ??= sel && s.pens.find(q => q.id === sel && !q.home) ? sel : lastPen()?.id ?? null;
   if (!id) { if (e.target.closest('#board')) { sel = null; clearHint(); showArrows(); } return; }
   e.preventDefault(); drag = { id, x: e.clientX, y: e.clientY, done: false, board: true };
 });
@@ -1976,9 +1983,10 @@ async function go(id, dir, auto) {
   } else {
     if (r.by != null) { // なかまがカベになって止めた
       Snd.play('kon');
-      els.get(r.by).animate([{ transform: 'none' }, { transform: `translate(${dc * 7}px,${dr * 7}px)` }, { transform: 'none' }], { duration: 220, delay: 40 });
+      { const w = s.pens.find(q => q.id === r.by); pop('コン！', pos(w.r, w.j)); } // 「なかまを カベにする」ひらめきを、目でもわかるように
+      els.get(r.by).animate([{ transform: 'none' }, { transform: `translate(${dc * 12}px,${dr * 12}px)` }, { transform: 'none' }], { duration: 220, delay: 40 });
     }
-    Snd.play('bump'); vib(10); face(e, 'bump');
+    Snd.play('bump'); vib(r.by != null ? [15, 40, 25] : 10); face(e, 'bump');
     const fc = cellEl(...r.cells[r.cells.length - 1]);
     if (fc.classList.contains('flake')) { fc.classList.remove('stop'); void fc.offsetWidth; fc.classList.add('stop'); }
     await e.animate([{ transform: 'none' }, { transform: `translate(${dc * 5}px,${dr * 5}px) scale(${dc ? .9 : 1.1},${dr ? .9 : 1.1})` }, { transform: 'none' }],
@@ -2145,7 +2153,7 @@ async function end() {
   $('oRetry').hidden = endless; // エンドレスはやり直さず先へ
   // P26 ★3まであと何手か。「もう一度」を目立たせる（「次へ」は大きいまま）
   const d3 = !endless && s.opt > 0 && n < 3 ? s.moves - s.opt : 0;
-  $('o3').hidden = !d3; if (d3) $('o3').innerHTML = `あと<b>${d3}</b>手 ちぢむ道が あるよ`;
+  $('o3').hidden = !d3; if (d3) $('o3').innerHTML = `あと<b>${d3}</b>手 みじかくできるよ`;
   $('oRetry').textContent = d3 && s.pens.filter(p => !p.kid).length > 1 ? '順番を変えて もう一度' : 'もう一度';
   const missed = d3 && L >= 0 && !custom && !st.was ? noteMiss(st, d3) : 0; // この面で最短を逃した回数
   if (n === 3 && save.near?.id === st.id) { delete save.near; persist(); }
@@ -2523,7 +2531,7 @@ async function backCard(title = 'おかえり！') {
   save.back = visit.day; if (mv) delete save.moved; else delete save.near;
   persist();
   const when = (mv ? mv.ymd : nr.day) === D.prevDay(visit.day) ? 'きのう' : 'このまえ';
-  const lead = mv ? `${when}の1問、|岩が1つ|うごいたよ${mv.opt >= 9 ? `|（最短${mv.opt}手）` : ''}` : nr.k ? `${when}の|おしい面。|${nr.k === 1 ? 'あと1手で|★3だったよ' : `あと${nr.k}手|ちぢむ道が|あるよ`}` : `${when}|とちゅうだった面。|つづきを|すべろう`;
+  const lead = mv ? `${when}の1問、|岩が1つ|うごいたよ${mv.opt >= 9 ? `|（最短${mv.opt}手）` : ''}` : nr.k ? `${when}の|おしい面。|${nr.k === 1 ? 'あと1手で|★3だったよ' : `あと${nr.k}手|みじかく|できるよ`}` : `${when}|とちゅうだった面。|つづきを|すべろう`;
   const go = ns >= 0 && ns !== nr?.i ? `つづきから STAGE ${ns + 1}` : '';
   Mx.track('back', { step: 'show', kind: mv ? 'moved' : 'near' });
   const r = await noteCard({ title, art: '', lead, body: A.miniMap(mv ? mv.map : STAGES[nr.i].map, mv?.to), yes: mv ? 'すべってみる' : nr.k ? 'もう一度 すべる' : `STAGE ${nr.i + 1} へ`, no: go, home: 'ホームへ' });
