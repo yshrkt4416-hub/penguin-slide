@@ -16,6 +16,8 @@ const sw = await readFile(join(ROOT, 'sw.js'), 'utf8');
 const app = await readFile(join(ROOT, 'js/app.js'), 'utf8');
 const V = sw.match(/const V = '([^']+)'/)?.[1], VER = app.match(/const VERSION = '([^']+)'/)?.[1];
 if (V !== VER) fail(`sw.js の V (${V}) が app.js の VERSION (${VER}) と違う。sw.js の V も上げてください`);
+const WV = (await readFile(join(ROOT, 'js/solver-worker.js'), 'utf8')).match(/const V = '([^']+)'/)?.[1];
+if (WV !== VER) fail(`js/solver-worker.js の V (${WV}) が app.js の VERSION (${VER}) と違う`);
 const FILES = [...sw.match(/const FILES = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
 for (const f of FILES) if (f !== './' && !existsSync(join(ROOT, f))) fail(`sw.js の FILES にある ${f} がない`);
 const need = [];
