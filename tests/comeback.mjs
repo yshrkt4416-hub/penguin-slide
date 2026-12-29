@@ -19,6 +19,7 @@ const stars = n => Object.fromEntries(stages.slice(0, n).map(s => [s.id, 3]));
 const srv = await serve(), { browser, open } = await launch();
 const fails = [], ok = (c, m) => { console.log(`${c ? 'OK' : 'NG'}  ${m}`); if (!c) fails.push(m); };
 const DAY1 = '20270112';
+const BV = Object.fromEntries(stages.filter(x => x.v).map(x => [x.id, x.v])); // いまの版の盤で遊んだ人（前の版の盤の記録は、差しかえたときに消える → board）
 const at = n => ({ tut: 1, tut2: { all: 1 }, first: DAY1, lastOpen: DAY1, nohintMig: 1, chMig: 1, dailyOpen: 1, badges: {}, coins: { free: 50, paid: 0 }, stars: stars(n) });
 
 async function env({ save = null, day = '2027-01-12', size = [390, 753] } = {}) {
@@ -177,7 +178,7 @@ job('flow', async () => { // 10面 → ちょい見せ → 第2章
 });
 job('back', async () => { // 岩が1つうごいた面 → きょうの1問
   const mv = { ymd: DAY1, map: ['....#', '...R.', '...bB', '#....', 'r.#..'], opt: 6, to: [3, 0] };
-  const old = { ...at(6), note: { day: 1 }, mail: { got: DAY1 }, moved: mv, near: { id: stages[4].id, day: DAY1, k: 1 } };
+  const old = { ...at(6), note: { day: 1 }, mail: { got: DAY1 }, moved: mv, near: { id: stages[4].id, day: DAY1, k: 1 }, bv: BV };
   let e = await env({ save: old }), p = e.page; await e.go(); ok(!await e.vis('noteCard'), '同じ日には出ない'); await e.ctx.close();
   e = await env({ save: old, day: '2027-01-13' }); p = e.page; await e.go();
   ok(await e.card(/おかえり/) && /きのうの1問/.test(await p.textContent('#ncP')) && !!await p.$('#ncBody .minimap'), 'つぎの日に「きのうの1問、岩が1つうごいたよ」'); await e.shot('11-moved');
@@ -187,7 +188,7 @@ job('back', async () => { // 岩が1つうごいた面 → きょうの1問
   await p.$eval('#oNext', b => b.click()); await p.waitForTimeout(3500); ok(await p.evaluate(() => PS.cur?.daily) === '20270113', 'きょうの1問が始まる');
   await p.evaluate(() => sessionStorage.clear()); await p.$eval('#gHome', b => b.click()); await p.waitForTimeout(400); await p.$eval('#ghYes', b => b.click()); await p.waitForTimeout(400); await e.go(); ok(!await e.vis('noteCard'), '1日に1枚だけ');
   ok(!e.errors.length, 'エラーなし ' + (e.errors[0] || '')); await e.ctx.close();
-  const o = { ...at(6), note: { day: 1 }, mail: { got: DAY1 }, near: { id: stages[4].id, day: DAY1, k: 1 } };
+  const o = { ...at(6), note: { day: 1 }, mail: { got: DAY1 }, near: { id: stages[4].id, day: DAY1, k: 1 }, bv: BV };
   o.stars[stages[4].id] = 2; e = await env({ save: o, day: '2027-01-13' }); p = e.page; await e.go(); ok(await e.card(/おかえり/) && /おしい面/.test(await p.textContent('#ncP')) && /あと1手/.test(await p.textContent('#ncP')), '「きのうのおしい面。あと1手で★3だったよ」'); await e.shot('12-near');
   await p.click('#ncYes'); await p.waitForTimeout(1500); ok(await p.textContent('#lvn') === '5', 'その面が始まる'); await e.ctx.close();
   e = await env({ save: { ...at(6), note: { day: 1 }, mail: { got: DAY1 } } }); p = e.page; await e.go(); await p.evaluate(() => PS.start(6)); await p.waitForTimeout(1200); // 途中でやめる
