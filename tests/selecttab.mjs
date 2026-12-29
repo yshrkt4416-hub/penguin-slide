@@ -55,7 +55,7 @@ for (const size of [[320, 504], [360, 640], [390, 844]]) {
       await waitCard(p); await p.waitForTimeout(400);
       const s1 = await state(p);
       ok(cardSeen(s1) && s1.cardCh === 2, `${sz} A: 押すとカギの章カードが見える所に来る（カード ${s0.card?.t}〜${s0.card?.b} → ${s1.card?.t}〜${s1.card?.b}、条件の行 ${s1.line?.t}〜${s1.line?.b}、リスト ${s1.st.t}〜${s1.st.b}、スクロール ${s0.scroll} → ${s1.scroll}）`);
-      ok(/あと★5/.test(s1.text), `${sz} A: カードに「あと★5」が書いてある（${s1.text}）`);
+      ok(/あと★2/.test(s1.text), `${sz} A: カードに「あと★2」が書いてある（${s1.text}）`);
       ok(s1.select && !s1.game && s1.cur === 1 && s1.first === 0, `${sz} A: 章は開かない・面は始まらない（今の章 ${s1.cur}、はじめの面 ${s1.first + 1}、ゲーム画面 ${s1.game}）`);
       ok(s1.moved.every(v => v === 0), `${sz} A: 画面全体はずれない（scrollY・html・#app・#app の上 = ${s1.moved.join(',')}）`);
       const t2 = await tabAt(p, 2); ok(t2 && t2.lock && t2.aria === 'true', `${sz} A: 押した後もカギのタブのまま`);

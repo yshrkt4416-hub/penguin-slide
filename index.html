@@ -80,7 +80,7 @@
     var t = document.getElementById('title'), p = document.getElementById('play');
     try {
       var f = /[?&]fresh=1/.test(location.search), k = 'penguin-slide-' + (/\/beta\//.test(location.pathname) ? 'beta-' : '') + (f ? 'fresh' : 'save-v1'), v = JSON.parse(localStorage.getItem(k) || '{}') || {};
-      if (Object.keys(v.stars || {}).length || Object.keys(v.daily || {}).length) { t.classList.remove('first'); document.getElementById('picCard').classList.remove('demo'); p.innerHTML = '<span id="playMain">つづきから</span>'; }
+      if (Object.keys(v.stars || {}).length || Object.values(v.daily || {}).some(function (d) { return d && d.stars; })) { t.classList.remove('first'); var c = document.getElementById('picCard'); c.classList.remove('demo'); c.innerHTML = '<span class="pf"></span><span class="pt"></span>'; p.innerHTML = '<span id="playMain">つづきから</span>'; }
     } catch (e) {}
     p.addEventListener('click', function () { if (p.classList.contains('wait')) { window.__early = 1; p.classList.add('early'); } });
   })();

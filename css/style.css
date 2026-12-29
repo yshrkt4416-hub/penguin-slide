@@ -2231,3 +2231,9 @@ p.hint.sea{background:#ffe3e3;color:#a81818}
 #title .links button{white-space:nowrap}
 #rs.nudge{animation:rsn .5s ease-in-out 3}
 @keyframes rsn{50%{transform:translateY(-5px);box-shadow:0 9px 0 rgba(6,22,52,.35)}}
+#title .links{gap:clamp(6px,2.4vw,10px)}
+#title .links button{padding-left:min(14px,2.4vw);padding-right:min(14px,2.4vw)}
+#game.won #gBack{visibility:hidden}
+#over .card .row .onx:not([hidden]){white-space:normal;overflow:visible;display:block;margin:4px auto 6px;padding:8px 12px;border-radius:14px;background:#e6f6ff;color:#0b2d5c;font-size:14px;font-weight:800;line-height:1.4}
+#over .card .row .onx b{font-size:18px;color:#a86f00}
+#over .card .row .onx .nw{white-space:nowrap}

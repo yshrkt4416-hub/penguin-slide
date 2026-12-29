@@ -2,9 +2,10 @@
 //   home   読みこみ中とあとで「あそぶ」の場所が動かない（4px まで）・スクロールなし／読みこみ中に押した「あそぶ」が効く／お手本を押しても始まる／ふりかえりを出さない
 //   finger 1面の指のお手本は、タップしただけなら少しおいてまた出る
 //   clear  1〜4面のクリア画面に 村のあかり・この章の★・コインを出さない（5面から出る）。解けた盤が見える。1ぴきの面で「順番を変えて」と言わない
+//   gate   次の章が★で閉じているとき: あと何★かを大きく出し、「つぎへ」が★をふやしやすい面へ。足りた瞬間に「ひらいたよ！」と出て章へ進む。クリア画面の家ボタンが効く
 //   play   すべっている間の「さいしょから」が効く／ヒントが0のとき「さいしょから」で3回にもどると教え、ボタンにかぶらない
 //   back   べつの日の最初のカードは1枚。閉じたら「つづきから」のホーム
-//   node tests/newcomer.mjs [home|finger|clear|play|back]
+//   node tests/newcomer.mjs [home|finger|clear|gate|play|back]
 import { serve, launch, swipe, SAVE_KEY } from './lib.mjs';
 const only = process.argv[2] || '', fails = []; let n = 0;
 const ok = (c, m) => { n++; if (!c) fails.push(m); console.log(`${c ? 'ok' : 'NG'}  ${m}`); };
@@ -34,14 +35,16 @@ await job('home', async () => {
   { const { ctx, page } = await open(); let free; const gate = new Promise(r => { free = r; });
     await page.route('**/js/app.js', async r => { await gate; r.continue().catch(() => {}); });
     await page.goto(srv.url + '?nosw', { waitUntil: 'commit' }); await page.waitForSelector('#play'); await page.waitForTimeout(300); await tap(page, '#play'); free();
-    ok(await page.waitForFunction(() => !document.getElementById('game').hidden, null, { timeout: 6000 }).then(() => true, () => false), '読みこみ中に押した「あそぶ」で、終わりしだい1面が始まる'); await ctx.close(); }
+    ok(await page.waitForFunction(() => !document.getElementById('game').hidden, null, { timeout: 6000 }).then(() => true, () => false), '読みこみ中に押した「あそぶ」で、終わりしだい1面が始まる');
+    await page.waitForTimeout(500); await page.$eval('#gHome', b => b.click()); await page.waitForTimeout(400); ok(!await page.$eval('#play', e => /early|wait/.test(e.className)), 'そのあとホームにもどると、くるくるは残らない'); await ctx.close(); }
   { const { ctx, page } = await open(); await page.goto(srv.url + '?nosw'); await ready(page); await page.waitForTimeout(300); await tap(page, '#picCard'); await page.waitForTimeout(300);
     ok(await page.$eval('#game', e => !e.hidden), 'お手本を押しても1面が始まる'); await ctx.close(); }
 });
 await job('finger', async () => {
   const { ctx, page } = await open(); await page.goto(srv.url + '?nosw'); await ready(page); await tap(page, '#play'); await page.waitForTimeout(600);
   ok(!!await page.$('.finger'), '1面: 指のお手本が出る'); await tap(page, '#board .pg'); await page.waitForTimeout(100); ok(!await page.$('.finger'), 'さわると消える');
-  await page.waitForTimeout(2600); ok(!!await page.$('.finger'), 'まだ動かしていなければ、また出る');
+  await page.waitForTimeout(2600); ok(!!await page.$('.finger') && !!await page.$('.arw.on'), 'まだ動かしていなければ、また出る（出した矢印はそのまま）');
+  await page.click('#hb'); await page.waitForTimeout(400); await tap(page, '#hb'); await page.waitForTimeout(2600); ok(!!await page.$('.arw.hint'), 'ヒントの矢印は、指のお手本に消されない');
   const [m] = await plan(page); await swipe(page, ...m); await page.waitForTimeout(3000); ok(!await page.$('.finger') && await page.textContent('#mv') === '1', '1手動いたら、もう出ない'); await ctx.close();
 });
 await job('clear', async () => {
@@ -56,6 +59,39 @@ await job('clear', async () => {
     ok(i < 4 ? !tot && !coin && !tuck : tot && coin, `${i + 1}面クリア: 村・章の★${tot ? 'あり' : 'なし'}／コイン${coin ? 'あり' : 'なし'}／盤${tuck ? 'かくれる' : '見える'}`);
   }
   ok(await page.evaluate(() => PS.save.coins.free > 0), '見せていない間も、コインは貯まっている'); ok(!errors.length, 'エラーなし ' + (errors[0] || '')); await ctx.close();
+});
+await job('gate', async () => {
+  for (const [w, h] of [[320, 568], [360, 560], [390, 753]]) for (const c of [1, 2]) {
+    const { ctx, page, errors } = await open({ viewport: { width: w, height: h } });
+    await ctx.addInitScript(([k, c]) => { window.__c = c; if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify({ first: '20270101', tut: 1, tut2: { all: 1 }, chMig: 1, stars: {} })); }, [SAVE_KEY, c]);
+    await page.goto(srv.url + '?nosw'); await ready(page);
+    await page.evaluate(c => { const st = PS.save.stars; PS.STAGES.slice(0, c * 10 - 1).forEach((x, i) => { st[x.id] = c === 2 && i < 10 ? 3 : 1; }); if (c === 2) PS.save.chOpen = { 2: 1 }; }, c); // その章はぜんぶ★1
+    const last = c * 10 - 1; await page.evaluate(i => PS.start(i), last); await page.waitForTimeout(500);
+    await clear(page); // 最後の面は★3 → ★9+3
+    const need = [0, 0, 12, 13][c + 1], left = need - 12;
+    const o = await page.evaluate(() => { const v = id => { const e = document.getElementById(id), r = e.getBoundingClientRect(); return e.hidden || !r.height ? '' : e.textContent; }, n = document.getElementById('oNx'), b = document.getElementById('oNext'); return { nx: v('oNx'), next: v('oNext'), pre: !!document.querySelector('.nextch'), cut: n.scrollWidth > n.clientWidth || b.scrollWidth > b.clientWidth }; });
+    if (left <= 0) ok(!o.nx && o.next === 'つぎへ', `${w}x${h} 第${c}章: ★12で足りて、そのまま次の章へ ${JSON.stringify(o)}`);
+    else {
+      ok(o.nx.includes(`あと★${left}`) && /STAGE \d+ で ★をふやす/.test(o.next) && !o.pre && !o.cut, `${w}x${h} 第${c}章: あと何★と、★をふやす面を出す ${JSON.stringify(o)}`);
+      await page.screenshot({ path: new URL(`../test-results/newcomer-gate-${w}.png`, import.meta.url).pathname }).catch(() => {});
+      await tap(page, '#oNext'); await page.waitForTimeout(600); const lv = +await page.textContent('#lvn'); ok(lv > (c - 1) * 10 && lv < c * 10, `${w}x${h} 押すと、その章のやさしい面（${lv}面）がすぐ始まる`);
+      await clear(page); const q = await page.evaluate(() => ({ t: document.querySelector('.nextch')?.textContent, next: document.getElementById('oNext').textContent }));
+      ok(/ひらいたよ/.test(q.t || '') && q.next === `第${c + 1}章へ`, `${w}x${h} ★が足りた瞬間に知らせる ${JSON.stringify(q)}`);
+      await tap(page, '#oNext'); await page.waitForTimeout(600); ok(await page.textContent('#lvn') === String(c * 10 + 1), `${w}x${h} 「つぎへ」で新しい章の1面目へ`);
+      await clear(page); await tap(page, '#gHome'); await page.waitForTimeout(400); ok(await page.$eval('#title', e => !e.hidden), `${w}x${h} クリア画面の家ボタンでホームへ`);
+    }
+    ok(!errors.length, `${w}x${h} エラーなし ${errors[0] || ''}`); await ctx.close();
+  }
+});
+await job('gate', async () => { // ★をふやす面が同じ2つの往復にならない（2回だめなら次の面へ）／先の面のリンクから来た人は、まだの面へもどる
+  const { ctx, page } = await open({ viewport: { width: 390, height: 753 } });
+  await ctx.addInitScript(k => { if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify({ first: '20270101', tut: 1, tut2: { all: 1 }, chMig: 1, stars: {} })); }, SAVE_KEY);
+  await page.goto(srv.url + '?nosw'); await ready(page);
+  await page.evaluate(() => { PS.STAGES.slice(0, 10).forEach(x => { PS.save.stars[x.id] = 1; }); }); const seen = new Set();
+  for (let k = 0; k < 6; k++) { await page.evaluate(() => { document.querySelector('#gHome').click(); }); await page.evaluate(() => document.getElementById('play').click()); await page.waitForTimeout(80); const id = await page.evaluate(() => { const c = PS.cur.id; (PS.save.miss ||= {})[c] = (PS.save.miss[c] || 0) + 1; return c; }); seen.add(id); }
+  ok(seen.size === 3, `★をあつめる: 6回で3つの面をすすめる（${[...seen]}）`); await ctx.close();
+  const q = await open(); await q.page.goto(srv.url + '?nosw&st=s21'); await ready(q.page); await q.page.waitForTimeout(500); await clear(q.page);
+  ok(!/ふやす/.test(await q.page.textContent('#oNext')), `リンクから先の面をクリアした人に「★をふやす」を出さない（${await q.page.textContent('#oNext')}）`); await q.ctx.close();
 });
 await job('play', async () => {
   const { ctx, page, errors } = await open({ viewport: { width: 390, height: 753 } }); await page.goto(srv.url + '?nosw'); await ready(page);
