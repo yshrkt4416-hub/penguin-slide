@@ -11,7 +11,7 @@ import * as Mx from './metrics.js';
 import * as Pic from './pics.js';
 import * as Up from './update.js';
 
-const VERSION = '1.7.5';
+const VERSION = '1.7.6';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -121,8 +121,16 @@ $('setSheet').querySelector('.srows').onclick = e => {
 };
 
 let coachClose = null; // 出ているチュートリアルの説明を閉じる関数
+// 「ホームへ」「えらぶ」などの二度押しで、次の画面の同じ場所のボタンまで押してしまわない（切りかわって0.4秒、同じ場所だけ）
+let tapAt = null, swAt = null;
+addEventListener('click', e => {
+  if (!e.isTrusted || !e.detail) return;
+  if (swAt && performance.now() - swAt.t < 400 && Math.hypot(e.clientX - swAt.x, e.clientY - swAt.y) < 30) { e.stopPropagation(); e.preventDefault(); return; }
+  tapAt = { t: performance.now(), x: e.clientX, y: e.clientY };
+}, true);
 function show(name) {
   coachClose?.(); noteClose?.(); // 画面が変わったら、出ている説明は閉じる
+  if (name !== 'game' && tapAt && performance.now() - tapAt.t < 100) swAt = { ...tapAt, t: performance.now() };
   if (name !== 'game') { nearQuit(); stopDemo(); mQuit(); stopClock(); hideFinger(); clearResume(); }
   Snd.duck(false);
   for (const s of ['title', 'select', 'game', 'about', 'legal', 'shop', 'badges', 'editor', 'zukan']) $(s).hidden = s !== name;
