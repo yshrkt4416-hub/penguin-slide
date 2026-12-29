@@ -93,8 +93,6 @@ button.big{font:800 28px "M PLUS Rounded 1c",sans-serif;letter-spacing:4px;paddi
 
 /* pills in game header */
 #game .bar .pill{padding:2px 8px}
-.pill .of{margin-left:2px}.pill .of b{font:400 16px "Lilita One";color:#0b3f7a;margin-left:2px}
-.pill.excess #mv{color:#e0335f}
 .pill.time{min-width:74px;justify-content:center}
 .pill.time span{font-variant-numeric:tabular-nums}
 .snd{margin-left:auto;padding:4px 10px}
@@ -214,8 +212,6 @@ body:has(#app[data-ch="2"]){background:#3c33a8}body:has(#app[data-ch="3"]){backg
   #game .bar{gap:5px}
   #game .bar .pill{padding:2px 6px;font-size:16px}
   #game .bar .pill>small:first-child{display:none}          /* 「ST」「手数」「⏱」の見出しを消す */
-  .pill .of{font-size:0}.pill .of::before{content:"/";font:800 13px "M PLUS Rounded 1c";color:#3a6aa3}
-  .pill .of b{font-size:15px}
   .pill.time{min-width:54px}
   #game .bar button.sm{padding:4px 9px}
   .bottom{gap:8px}
@@ -280,7 +276,7 @@ button.hintb.glow{animation:hbglow 1.4s ease-in-out infinite}
    HTML（#game の <p class="sname"> を置きかえ。旧 #intro のオーバーレイは削除）:
    <div class="band" id="band">
      <div class="btop"><b class="bst" id="bSt">STAGE 1</b><span class="bname" id="bName">はじめてのすべり</span>
-       <span class="bopt">最短<b id="bOpt">3</b>手</span></div>
+       </div>
      <p class="brule" id="bRule">ペンギンをスワイプ！ぶつかるまで止まらないよ</p>
    </div>
    JS: 面の開始ごとに #band の .in を付け直す（再生アニメ）。brule は 1・2面と海の面だけ文字を入れ、空なら非表示。
@@ -294,9 +290,6 @@ button.hintb.glow{animation:hbglow 1.4s ease-in-out infinite}
 .bst.ja{font:800 15px/1.35 "M PLUS Rounded 1c",sans-serif;letter-spacing:0}
 .bname{font-weight:800;font-size:14px;color:#3a6aa3}
 .bbest{font-weight:800;font-size:12px;color:#3a6aa3;background:#eef7ff;border-radius:999px;padding:0 8px}
-.bopt{font-weight:800;font-size:13px;color:#0b2d5c;background:#fff3c4;border-radius:999px;padding:0 10px 1px}
-.bopt b{font:400 22px/1 "Lilita One";color:var(--r);margin:0 2px;display:inline-block}
-.band.in .bopt b{animation:pop .45s .2s cubic-bezier(.3,1.8,.5,1) backwards}
 .brule{margin:4px 0 0;font-weight:800;font-size:14px;color:#0b2d5c;background:#e6f6ff;border-radius:12px;padding:4px 8px}
 .brule:empty{display:none}
 .brule.sea{background:#d9ecff;color:#0b5bb5}
@@ -528,7 +521,7 @@ button.daily[hidden]{display:none}
 /* 帯: 名前が長くても1行に（自己ベストがある面で3行にならないように） */
 .btop{flex-wrap:nowrap}
 .bname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.bbest,.bopt,.bst{flex:none}
+.bbest,.bst{flex:none}
 /* 「最速」の札を省いても面の名前が入りきらないとき（js の fitBest）は、379px 以下と同じように折り返す */
 .btop.wrap{flex-wrap:wrap}.btop.wrap .bname{white-space:normal;overflow:visible;text-overflow:clip}
 /* ==== デザイン係 v7（2026-12-18 18:20）: エンドレスのライフ制。v6 の後ろに追記 ==== */
@@ -623,7 +616,7 @@ body:has(#app[data-ch="5"]){background:#0a6f86}
 .cell.fish.got .fishi{animation:fgot .45s cubic-bezier(.3,1.4,.5,1) forwards}
 @keyframes fgot{40%{transform:translateY(-40%) scale(1.2)}to{transform:translateY(-90%) scale(.4);opacity:0}}
 
-/* 帯に魚の数: <span class="bfish">${A.fish()}<b>1</b>/3</span>（.btop の中、bopt の後） */
+/* 帯に魚の数: <span class="bfish">${A.fish()}<b>1</b>/3</span>（.btop の中） */
 .bfish{display:inline-flex;align-items:center;gap:2px;font-weight:800;font-size:13px;color:#07505e;background:#d9fff8;border-radius:999px;padding:0 9px 0 3px}
 .bfish svg{width:24px;height:24px}
 .bfish b{font:400 18px/1 "Lilita One";color:#0e8f95}
@@ -1021,8 +1014,7 @@ button:not(.ghost):disabled .coin{filter:grayscale(1);opacity:.6}
 #title .menu:has(.pick.big) .menu2{order:2}
 /* P32 小さい幅でも何の数字か分かるように（手数の「手」と⏱は残す）。ヒントは文字を消して💡と残り回数を残す */
 @media (max-width:374px){
-  #game .bar .pill:has(#mv)>small:first-child,#game .bar .pill.time>small:first-child{display:inline;font-size:10px;margin-right:1px}
-  #game .bar .pill:has(#mv)>small:first-child{font-size:0}#game .bar .pill:has(#mv)>small:first-child::before{content:"手";font:800 11px "M PLUS Rounded 1c";color:#3a6aa3}
+  #game .bar .pill.time>small:first-child{display:inline;font-size:10px;margin-right:1px}
   button.hintb .hi{display:inline;font-size:15px}
 }
 @media (max-width:330px){button.hintb .ht{display:none}
@@ -1922,16 +1914,11 @@ body.bigmark .pg .mkg,body.bigmark .cell .home .mkg{transform:scale(1.5)}
    pill はつぶさない（flex-shrink:0）。入りきらないときは app.js の barFit() が fit1→fit4 を順に足して詰める。 */
 #game .bar>*{flex-shrink:0}
 #game .bar .pill.time span{min-width:3ch;text-align:center}
-#game .bar.fit1 .pill .of{font-size:0}
-#game .bar.fit1 .pill .of::before{content:"/";font:800 13px "M PLUS Rounded 1c";color:#3a6aa3}
-#game .bar.fit1 .pill .of b{font-size:15px}
 #game .bar.fit2{gap:5px}
 #game .bar.fit2 .pill{padding:2px 6px}
 #game .bar.fit2 .pill:has(#lvn)>small:first-child{display:none}
 #game .bar.fit2 .hbtn{width:36px;min-width:36px}
 #game .bar.fit3 .pill{font-size:16px}
-#game .bar.fit3 .pill:has(#mv)>small:first-child{font-size:0}
-#game .bar.fit3 .pill:has(#mv)>small:first-child::before{content:"手";font:800 11px "M PLUS Rounded 1c";color:#3a6aa3}
 #game .bar.fit3 .pill.time{min-width:0}
 #game .bar.fit4{gap:4px}
 #game .bar.fit4 .pill{font-size:14px;padding:2px 5px;border-width:2px}
@@ -1939,7 +1926,6 @@ body.bigmark .pg .mkg,body.bigmark .cell .home .mkg{transform:scale(1.5)}
 #game .bar.fit4 button.sm{padding:4px 7px}
 #game .bar.fit4 .hbtn{width:36px;min-width:36px}
 #game .bar button.sm{min-width:36px}   /* V-4 ≡・🏠・🔊 の押せる幅は最小36px（fit4 でも 32px まで細くしない。そのぶん幅320では fit の段が早く進む） */
-#game .bar.fit5 .pill .of{display:none}   /* 最後の手: 最短は下の帯にも出ているので上バーからは外す */
 #game .bar.fit6 .pill.time{display:none}
 /* 12/20 一般公開前: 白いキャッチコピー（クリスマス・お正月・第8〜10章など）が白い氷山にかかると読めなかった → 暗いふちどりを付ける */
 :is(#app[data-ch="xmas"],#app[data-ch="newyear"],#app[data-ch="8"],#app[data-ch="9"],#app[data-ch="10"],#app[data-ch="setsubun"],#app[data-ch="valentine"],#app[data-ch="hina"]) #title .tag{
@@ -2181,3 +2167,33 @@ p.hint.sea{background:#ffe3e3;color:#a81818}
 .zsea{background:linear-gradient(90deg,#1b86e3,#0f5fb8)}
 .zsea::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(150deg,#e3f4ff,#bfe3fa);clip-path:polygon(0 0,50% 0,56% 18%,47% 36%,58% 55%,49% 74%,55% 100%,0 100%);filter:none}
 .zsea::after{left:50%}
+
+/* ==== 手数の表（加藤さん 2026-12-29「目標が何手で、今何手で、あと何手か」）====
+   帯の2段目に 目標（最短）・いま・あと を同じ大きさでならべる。「あと」だけ色つき（緑）、目標をこえたら赤の「オーバー」。
+   下のメモリは目標の数だけ。1手ごとに左からうまる。低い画面は見出しを数字の左に置いて1行にし、盤を小さくしない。 */
+.mvs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:5px}
+.mvc{border-radius:12px;background:#e6f0fb;color:#0b2d5c;padding:3px 4px 4px;display:flex;flex-direction:column;align-items:center;line-height:1.15;white-space:nowrap}
+.mvc small{font-weight:800;font-size:13px}
+.mvc small i{font-style:normal;font-size:11px}
+.mvc span{font-weight:800;font-size:14px;display:flex;align-items:baseline;gap:2px}
+.mvc b{font:400 38px/1 "Lilita One","M PLUS Rounded 1c",sans-serif}
+.mvc.now{background:#0b3f7a;color:#fff}
+.mvc.left{background:#0b7a3c;color:#fff}
+.mvs.excess .mvc.left{background:#c8202f}
+.mvs.tick .mvc.now b,.mvs.tick .mvc.left b{animation:mvtick .3s cubic-bezier(.3,1.8,.5,1)}
+@keyframes mvtick{from{transform:scale(1.35)}}
+.mpips{grid-column:1/-1;display:flex;gap:3px}
+.mpips:empty{display:none}
+.mpips i{flex:1;height:7px;border-radius:4px;background:#cddff0}
+.mpips i.on{background:#0b3f7a}
+.mvs.excess .mpips i{background:#c8202f}
+@media (max-height:640px){
+  .mvs{gap:4px 5px;margin-top:3px}
+  .mvc{flex-direction:row;justify-content:center;align-items:baseline;gap:5px;padding:1px 3px 2px;border-radius:10px}
+  .mvc small{font-size:12px}.mvc small i{display:none}
+  .mvs.excess{grid-template-columns:.85fr 1.07fr 1.25fr}.mvs.excess .mvc.left{gap:2px;padding:1px 1px 2px}.mvs.excess .mvc.left small{font-size:10px;letter-spacing:-.5px}
+  .mvc b{font-size:25px}.mvc span{font-size:12px}
+  .mpips i{height:5px}
+}
+@media (max-height:520px){.mpips{display:none}}
+@media (prefers-reduced-motion:reduce){.mvs.tick b{animation:none!important}}

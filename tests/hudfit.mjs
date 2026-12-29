@@ -1,6 +1,7 @@
 // ゲーム上バー（≡・ST・手数/最短・タイム・🏠・🔊）の文字が重ならないか（12/20 加藤さんの実機で「手数0 / 最短3」が重なっていた）。
 // 幅 320〜480 × いちばん長くなる表示（面番号 300・きょうの1問 12/31・どこまでも ∞999、手数 199、最短 19、タイム 59:59）で、
 // ① バーが横にあふれない ② となりの部品どうしが重ならない ③ pill の中の文字どうしが重ならず、枠からはみ出さない ④ 🏠 などボタンの絵が細くつぶれない を見る。
+// 手数の表（目標・いま・あと）が、どの幅・低い画面・文字1.3倍でも枠からはみ出さず、数が合っているかも見る。
 // 下のボタン列（もどす・さいしょから・おわる・ヒント）の字の切れと、ヒントの丸のかぶりも見る（ファイルの最後）。
 //   node tests/hudfit.mjs
 import { serve, launch } from './lib.mjs';
@@ -44,7 +45,7 @@ for (const W of WIDTHS) {
     for (const [t, nm, best] of [[null, null, ''], ['おしょうがつ 4/5', 'おせちのじゅうばこ', '最速 59:59'], ['バレンタイン 5/5', 'さんにんでおうちへ', '最速 59:59'], ['12/31の面', 'ペンギンのクリスマス', ''], ['れんしゅう', 'おせちのじゅうばこ', '最速 59:59'], ['おためし', 'ペンギンのクリスマス', '']]) {
       const bad = await page.evaluate(([t, nm, best]) => {
         const $ = id => document.getElementById(id), R = e => e.getBoundingClientRect(), out = [], st = $('bSt');
-        if (t) { st.textContent = t; $('bName').textContent = nm; $('bBest').hidden = !best; $('bBest').textContent = best; $('bOpt').textContent = '19'; }
+        if (t) { st.textContent = t; $('bName').textContent = nm; $('bBest').hidden = !best; $('bBest').textContent = best; $('op').textContent = '19'; }
         const cs = getComputedStyle(st), bd = $('band'), kids = [...bd.querySelector('.btop').children].filter(e => R(e).width > 0), rg = document.createRange();
         if (!/^"?M PLUS Rounded 1c/.test(cs.fontFamily) || +cs.fontWeight < 700) out.push(`和文の太字でない (${cs.fontWeight} ${cs.fontFamily})`);
         rg.selectNodeContents(st); const tr = [...rg.getClientRects()].filter(r => r.width > 0);
@@ -152,6 +153,34 @@ for (const W of [320, 360, 375, 393, 412]) {
   if (errors.length) fails.push(`${W}px 下のボタン列 1.3倍 pageerror: ${errors.join(' / ')}`);
   await page.close();
 }
+// 手数の表（加藤さん 2026-12-29）: 目標・いま・あと の3つが、枠からはみ出さず・重ならず・画面の中。「あと」＝目標−いま、こえたら赤い「オーバー」。メモリは目標の数
+let goalN = 0;
+await Promise.all([[320, 568], [360, 460], [375, 603], [390, 740], [430, 900]].map(async ([W, H]) => {
+  const { page, errors } = await open({ viewport: { width: W, height: H } });
+  await page.goto(srv.url + '?nosw&dev=1'); await page.waitForFunction(() => window.PS && PS.STAGES); await page.evaluate(() => document.fonts.ready);
+  for (const z of [1, 1.3]) {
+    if (z > 1) await page.evaluate(z => { const px = v => v.replace(/(\d+(?:\.\d+)?)px/, (m, n) => (n * z).toFixed(2) + 'px');
+      const walk = rules => { for (const r of rules) { if (r.cssRules) walk(r.cssRules); if (!r.style) continue; const fs = r.style.getPropertyValue('font-size'); if (/px/.test(fs)) r.style.setProperty('font-size', px(fs), r.style.getPropertyPriority('font-size')); } };
+      for (const sh of document.styleSheets) { try { walk(sh.cssRules); } catch (e) {} } }, z);
+    for (const [i, mv] of [[0, 0], [299, 5], [299, 18], [299, 19], [299, 188]]) {
+      const bad = await page.evaluate(async ([i, mv]) => {
+        PS.start(i); PS.s.moves = mv; PS.hud(); await new Promise(r => setTimeout(r, 700));
+        const $ = id => document.getElementById(id), R = e => e.getBoundingClientRect(), out = [], o = PS.s.opt, rg = document.createRange();
+        const cs = [...document.querySelectorAll('#mvs .mvc')], big = cs.map(c => parseFloat(getComputedStyle(c.querySelector('b')).fontSize));
+        if (+$('op').textContent !== o || +$('mv').textContent !== mv || +$('lf').textContent !== Math.abs(o - mv)) out.push(`数が合わない ${$('mvs').innerText}`);
+        if ($('lfL').textContent !== (mv > o ? 'オーバー' : 'あと')) out.push(`見出しが「${$('lfL').textContent}」`);
+        if ($('mPips').children.length !== o || $('mPips').querySelectorAll('.on').length !== Math.min(o, mv)) out.push('メモリの数が合わない');
+        if (Math.min(...big) < 25) out.push(`数字が小さい ${big}`);
+        for (const c of cs) { rg.selectNodeContents(c); const t = rg.getBoundingClientRect(), r = R(c); if (t.left < r.left + 1 || t.right > r.right - 1) out.push(`「${c.innerText.replace(/\s/g, '')}」が枠からはみ出す（左${Math.round(t.left - r.left)}・右${Math.round(r.right - t.right)}）`); if (r.left < 0 || r.right > innerWidth) out.push('画面の外'); }
+        if (R($('ud')).bottom > innerHeight + 1) out.push('下のボタン列が画面の外');
+        return out;
+      }, [i, mv]);
+      goalN++; if (bad.length) fails.push(`${W}x${H} 文字${z}倍 手数の表 [${i + 1}面 ${mv}手] ${bad.join('・')}`);
+    }
+  }
+  if (errors.length) fails.push(`${W}x${H} 手数の表 pageerror: ${errors.join(' / ')}`);
+  await page.close();
+}));
 await browser.close(); srv.close();
-console.log(fails.length ? `NG ${fails.length}件\n  ${fails.join('\n  ')}` : `OK  上バーは ${WIDTHS.length}幅 × ${CASES.length}通りで重ならない／帯の面の名前は ${bandN}通りで切れない／下のボタン列は ${rowN}通りで字が切れない・丸がかぶらない`);
+console.log(fails.length ? `NG ${fails.length}件\n  ${fails.join('\n  ')}` : `OK  上バーは ${WIDTHS.length}幅 × ${CASES.length}通りで重ならない／帯の面の名前は ${bandN}通りで切れない／手数の表は ${goalN}通りで収まる・数が合う／下のボタン列は ${rowN}通りで字が切れない・丸がかぶらない`);
 process.exit(fails.length ? 1 : 0);
