@@ -9,8 +9,9 @@ import * as M from './monetize.js';
 import { LEGAL, operatorMissing } from './policy.js';
 import * as Mx from './metrics.js';
 import * as Pic from './pics.js';
+import * as Up from './update.js';
 
-const VERSION = '1.5.9';
+const VERSION = '1.6.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -29,9 +30,26 @@ if (FRESH) try { if (!sessionStorage.getItem(key('penguin-slide-fresh-tab'))) { 
 if (BETA && !FRESH && params.get('copysave') === '1') try { const p = localStorage.getItem('penguin-slide-save-v1'); if (p) localStorage.setItem(SAVE_KEY, p); } catch (e) {}
 if (BETA) document.title = '[ベータ] ' + document.title;
 let wiping = false; // おためしをやり直す間は書かない
-let save = { stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 }, tickets: 0, chapAward: {}, first: '', wear: null, lastCh: 1, endless: { best: 0 }, coins: { free: 0, paid: 0 }, fish: {}, fcomp: {}, own: {}, xmas: {}, badges: {}, nohint: {} };
-try { save = { stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 }, tickets: 0, chapAward: {}, first: '', wear: null, lastCh: 1, endless: { best: 0 }, coins: { free: 0, paid: 0 }, fish: {}, fcomp: {}, own: {}, xmas: {}, badges: {}, nohint: {}, ...JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') }; } catch (e) {}
 const SHOW = params.get('show') || ''; // 画面確認用 ?show=…（このときはセーブを書きかえない）
+const SAVE0 = () => ({ stars: {}, best: {}, hints: {}, daily: {}, streak: { last: '', n: 0 }, tickets: 0, chapAward: {}, first: '', wear: null, lastCh: 1, endless: { best: 0 }, coins: { free: 0, paid: 0 }, fish: {}, fcomp: {}, own: {}, xmas: {}, badges: {}, nohint: {} });
+// セーブを読む。知らない項目（前や後の版のもの）もそのまま残す。
+// 読めたら控え（-bak）を取り、こわれて読めないときは、こわれた中身を -broken にとっておいて控えから始める（まっさらで上書きしない）
+const BAK_KEY = SAVE_KEY + '-bak';
+const parseSave = raw => {
+  const v = JSON.parse(raw), d = SAVE0();
+  if (!v || typeof v !== 'object' || Array.isArray(v)) throw new Error('save');
+  for (const k in d) if (d[k] && typeof d[k] === 'object' && (!v[k] || typeof v[k] !== 'object')) delete v[k]; // 形のちがう項目だけ、はじめの形にする
+  return { ...d, ...v };
+};
+function readSave() {
+  let raw = null;
+  try { raw = localStorage.getItem(SAVE_KEY); } catch (e) {}
+  if (!raw) return SAVE0();
+  try { const v = parseSave(raw); if (!SHOW) try { localStorage.setItem(BAK_KEY, raw); } catch (e) {} return v; } catch (e) { console.warn('[save] 読めないので控えを使う', e); }
+  if (!SHOW) try { localStorage.setItem(SAVE_KEY + '-broken', raw); } catch (e) {}
+  try { return parseSave(localStorage.getItem(BAK_KEY)); } catch (e) { return SAVE0(); }
+}
+let save = readSave();
 const persist = () => { if (SHOW || wiping) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
 const starsOf = st => save.stars[st.id] || 0;
 // クリア済みの面、または1つ前をクリアした面が遊べる（面の並び替えで古いセーブのクリア済み面が鍵にならないように）
@@ -224,7 +242,7 @@ function dailyOf(ymd) {
   if (dailyCache[ymd]) return Promise.resolve(dailyCache[ymd]);
   const kept = ymd === D.jstDate() && dailyKept(ymd); if (kept) return Promise.resolve(dailyCache[ymd] = kept);
   if (dailyMaking[ymd]) return dailyMaking[ymd]; // 作っている最中なら、できるのを待つ（2回作らない）
-  const p = worker ? new Promise(ok => { const n = ++wn; waiting.set(n, ok); worker.postMessage({ n, kind: 'daily', ymd }); }).then(st => st || D.dailyStage(ymd))
+  const p = worker ? new Promise(ok => { const n = ++wn; waiting.set(n, ok); worker.postMessage({ n, v: VERSION, kind: 'daily', ymd }); }).then(st => st || D.dailyStage(ymd))
     : Promise.resolve(D.dailyStage(ymd));
   return (dailyMaking[ymd] = p.then(st => { delete dailyMaking[ymd]; dailyKeep(st); return (dailyCache[ymd] = st); }));
 }
@@ -1273,12 +1291,13 @@ function pulseNests() {
 }
 
 // i: 面番号。デイリーなど一覧にない面は stage を渡す（このとき L は -1）
-function start(i, stage) {
+// keep: 続きから戻った面が、新しい版で差しかわっていたとき。始めたときの盤面のまま最後まで遊べるようにする（was の印つき）
+function start(i, stage, keep) {
   // P77 章のとびら: 第2章から、その章のはじめの面を初めて遊ぶときだけ
-  if (!stage && i > 0 && i % 10 === 0 && !SHOW && !demo && !window.__noTut && STAGES[i] && !starsOf(STAGES[i]) && !save.door?.[chapOf(i)]) { (save.door ||= {})[chapOf(i)] = 1; persist(); stopDemo(); chapDoor(chapOf(i)).then(() => start(i)); return; } // 検査（__noTut）では出さない
+  if (!stage && !keep && i > 0 && i % 10 === 0 && !SHOW && !demo && !window.__noTut && STAGES[i] && !starsOf(STAGES[i]) && !save.door?.[chapOf(i)]) { (save.door ||= {})[chapOf(i)] = 1; persist(); stopDemo(); chapDoor(chapOf(i)).then(() => start(i)); return; } // 検査（__noTut）では出さない
   stopDemo(); visit.fresh = false;
   if (!stage && i === 9 && noteOk() && !save.note?.sneak && STAGES.length > 30 && !starsOf(STAGES[30])) loadPractice().catch(() => { }); // P84 ちょい見せの面を先に読んでおく（「つぎへ」ですぐカードが出るように）
-  const st = stage || STAGES[i];
+  const st = stage || keep || STAGES[i];
   L = stage ? -1 : i; CUR = st; show('game');
   if (L >= 0) { save.lastCh = chapOf(L); save.lastSt = st.id; persist(); }
   setCh(L >= 0 ? chapOf(L) : st.ch || st.ev || save.lastCh || 1);
@@ -1489,7 +1508,7 @@ const justRetried = () => performance.now() - retryAt < 400;
 $('rs').onclick = () => {
   if (busy || justWon() || justRetried()) return;
   if (CUR?.endless && s.moves > 0) { if (loseLife()) return void setTimeout(endlessOver, 700); }
-  const keep = elapsed(), was = keep > 0; start(L, L < 0 ? CUR : undefined); clock.acc = keep; if (was) startClock(); }; // 最初からでもタイムは続く
+  const keep = elapsed(), was = keep > 0; start(L, L < 0 ? CUR : undefined, CUR?.was ? CUR : undefined); clock.acc = keep; if (was) startClock(); }; // 最初からでもタイムは続く
 // 動いている間（おうちに入る演出など）に押された「戻す」は、終わってからやる
 let undoQueued = false;
 const UNDO_ENDLESS = 3; // エンドレスの「戻す」は1面3回まで（ライフ制が効くように）
@@ -1515,7 +1534,7 @@ function resumeRef(st) {
 function saveResume() {
   if (demo) return;
   const ref = resumeRef(CUR);
-  try { if (ref && s && !E.won(s)) sessionStorage.setItem(RESUME_KEY, JSON.stringify({ ...ref, moves: moveSeq, ms: Math.round(elapsed()), hu: Hints.used, hc: hintCount, hm: moveLog.map(m => m.hint ? 1 : 0) })); } catch { /* 保存できない環境では何もしない */ }
+  try { if (ref && s && !E.won(s)) sessionStorage.setItem(RESUME_KEY, JSON.stringify({ ...ref, app: VERSION, b: CUR, moves: moveSeq, ms: Math.round(elapsed()), hu: Hints.used, hc: hintCount, hm: moveLog.map(m => m.hint ? 1 : 0) })); } catch { /* 保存できない環境では何もしない */ }
 }
 function clearResume() { try { sessionStorage.removeItem(RESUME_KEY); } catch { } }
 addEventListener('pagehide', () => { if (!$('game').hidden) { saveResume(); nearQuit(); mQuit(); Mx.flush(); } });
@@ -1537,18 +1556,21 @@ async function resumeGame() {
   let r = null;
   try { r = JSON.parse(sessionStorage.getItem(RESUME_KEY) || 'null'); } catch { }
   if (!r || !Array.isArray(r.moves)) return false;
-  let i = -1, st = null;
+  let i = -1, st = null, keep;
+  let kept = null; try { if (r.b?.map && r.b.opt > 0 && !E.check(r.b).length) kept = r.b; } catch { } // 始めたときの盤面
   try {
-    if (r.st) { i = STAGES.findIndex(x => x.id === r.st); if (i < 0 || !(DEV || unlocked(i)) || (r.v || 0) !== (STAGES[i].v || 0)) return clearResume(), false; } // 盤面が差し替わっていたら最初から
+    if (r.st) { i = STAGES.findIndex(x => x.id === r.st); if (i < 0) return clearResume(), false;
+      if (kept && kept.id === r.st && (r.app !== VERSION || kept.was)) { const b = STAGES[i], sig = x => JSON.stringify([x.map, x.opt, x.edge || '']); if (sig(b) !== sig(kept)) keep = { ...kept, was: 1 }; } // 途中で新しい版になり盤面や最短が変わった: 始めたときのまま続ける
+      else if (!(DEV || unlocked(i)) || (r.v || 0) !== (STAGES[i].v || 0)) return clearResume(), false; }
     else if (r.moved) { st = movedStageOf(r.moved); if (E.check(st).length) return clearResume(), false; }
-    else if (D.isYmd(r.daily) && r.daily <= D.jstDate()) { st = await dailyOf(r.daily); st.day0 = D.isYmd(r.d0) && r.d0 <= D.jstDate() ? r.d0 : D.jstDate(); }
-    else if (EV[r.ev]) st = (await loadEvent(EV[r.ev]))[r.evn - 1];
+    else if (D.isYmd(r.daily) && r.daily <= D.jstDate()) { st = kept?.daily === r.daily ? { ...kept } : await dailyOf(r.daily); st.day0 = D.isYmd(r.d0) && r.d0 <= D.jstDate() ? r.d0 : D.jstDate(); }
+    else if (EV[r.ev]) st = kept?.ev === r.ev && kept.evn === r.evn ? { ...kept } : (await loadEvent(EV[r.ev]))[r.evn - 1];
     else return clearResume(), false;
   } catch (e) { console.warn('[resume]', e); return false; }
   if (i < 0 && !st) return clearResume(), false;
   if (i >= 0) (save.door ||= {})[chapOf(i)] = 1; // 遊んでいた途中にもどるので、とびらは出さない（出すと start が早く戻り s が空のまま進む）
-  start(i, st || undefined);
-  if (!replay(r.moves)) start(i, st || undefined); // 念のため: クリア済みの形なら最初から
+  start(i, st || undefined, keep);
+  if (!replay(r.moves)) start(i, st || undefined, keep); // 念のため: クリア済みの形なら最初から
   // ヒントの使用（無料3回の残り・「じぶんの力で」・シェアの💡）も戻す
   Hints.used = r.hu || 0; hintCount = r.hc || 0;
   (r.hm || []).forEach((h, k) => { if (moveLog[k]) moveLog[k].hint = !!h; });
@@ -1626,7 +1648,7 @@ function aside(msg, done) {
   let w; try { w = new Worker(new URL('./solver-worker.js', import.meta.url), { type: 'module' }); } catch { return () => {}; }
   w.onerror = () => w.terminate();
   w.onmessage = e => { w.terminate(); done(e.data.value); };
-  w.postMessage({ n: 0, ...msg });
+  w.postMessage({ n: 0, v: VERSION, ...msg });
   return () => w.terminate();
 }
 // 面づくり（どこまでもの次の面・きょうの1問の先作り）も使い捨ての Worker で。Worker が使えない環境ではその場で計算（calc）
@@ -1635,12 +1657,12 @@ function stageAside(msg, calc) {
     let w; try { w = new Worker(new URL('./solver-worker.js', import.meta.url), { type: 'module' }); } catch { return ok(calc()); }
     w.onerror = () => { w.terminate(); ok(calc()); };
     w.onmessage = e => { w.terminate(); ok(e.data.stage || calc()); };
-    w.postMessage({ n: 0, ...msg });
+    w.postMessage({ n: 0, v: VERSION, ...msg });
   });
 }
 function solveAsync(state) {
   if (!worker) return Promise.resolve(E.solveState(state));
-  return new Promise(ok => { const n = ++wn; waiting.set(n, ok); worker.postMessage({ n, s: plain(state) }); })
+  return new Promise(ok => { const n = ++wn; waiting.set(n, ok); worker.postMessage({ n, v: VERSION, s: plain(state) }); })
     .then(path => path === undefined ? E.solveState(state) : path);
 }
 const planned = () => { const i = hintPlan ? hintPlan.keys.indexOf(posKey(s)) : -1; return i >= 0 ? hintPlan.moves[i] : undefined; };
@@ -1993,10 +2015,10 @@ async function end() {
     M.noteClear();
     const hadWear = wearOk();
     if (n > starsOf(st)) save.stars[st.id] = n;
-    if (s.moves > (save.mv?.[st.id] || 0)) (save.mv ||= {})[st.id] = s.moves; // P45 いちばん手こずった面（クリアしたときの最多手数）
+    if (!st.was && s.moves > (save.mv?.[st.id] || 0)) (save.mv ||= {})[st.id] = s.moves; // P45 いちばん手こずった面（クリアしたときの最多手数）
     gotWear = !hadWear && wearOk();
     if (gotWear) save.wearNew = true;
-    if (isBest) save.best[st.id] = Math.round(ms);
+    if (isBest && !st.was) save.best[st.id] = Math.round(ms); // 差しかわる前の盤面のタイムは、新しい盤面の記録にしない
     persist();
   }
   // 章（10面ごと）を全部クリアした最初の1回: ヒント券+3
@@ -2077,7 +2099,7 @@ async function end() {
   const d3 = !endless && s.opt > 0 && n < 3 ? s.moves - s.opt : 0;
   $('o3').hidden = !d3; if (d3) $('o3').innerHTML = `あと<b>${d3}</b>手 ちぢむ道が あるよ`;
   $('oRetry').textContent = d3 ? '順番を変えて もう一度' : 'もう一度';
-  const missed = d3 && L >= 0 && !custom ? noteMiss(st, d3) : 0; // この面で最短を逃した回数
+  const missed = d3 && L >= 0 && !custom && !st.was ? noteMiss(st, d3) : 0; // この面で最短を逃した回数
   if (n === 3 && save.near?.id === st.id) { delete save.near; persist(); }
   $('oWatch').hidden = missed < 2 || (!(save.tickets > 0) && !starsOf(STAGES[6])); // P46 最短の手順（ヒント券）は、わかれ道のヒントと同じく2回目から。はじめての人（券0で7面がまだ）には出さない＝押しても「ヒント券がないよ」で行き止まりになる
   $('oRetry').classList.toggle('push', !!d3);
@@ -2369,7 +2391,7 @@ $('hgClose').onclick = hgEnd;
 //   P83 べつの日に来たら「おかえり！」→ 手紙 → きょうの1問／つづきから
 //   P84 第1章のおわりに、ひびの氷をちょい見せ（★・コインなし。stages/practice.json の k: 'sneak'）   save.note.sneak
 const noteOk = () => !SHOW && !demo && !window.__noTut;
-const noteBusy = () => cfxOn || tutBusy || !!document.querySelector('.coach, .cfx, .chdoor') || ['homeAsk', 'homeGift', 'noteCard', 'calSheet', 'newsList', 'setSheet', 'eMode', 'recapSheet'].some(id => !$(id).hidden);
+const noteBusy = () => cfxOn || !!document.querySelector('.upd') || tutBusy || !!document.querySelector('.coach, .cfx, .chdoor') || ['homeAsk', 'homeGift', 'noteCard', 'calSheet', 'newsList', 'setSheet', 'eMode', 'recapSheet'].some(id => !$(id).hidden);
 let noteClose = null;
 // カードを1枚出して、押したボタン 'yes' | 'no' | 'home' を返す（画面が変わって閉じたときは null）
 function noteCard({ title, art = '', lead = '', body = '', yes, no = '', home = '' }) {
@@ -2497,7 +2519,22 @@ $('oRetry').onclick = () => {
   retryAt = performance.now();
   if (fork) startFork(); else start(L, L < 0 ? CUR : undefined);
 };
+// 新しい版が用意できていれば、「つぎへ」を押したときに切りかえてから、同じ行き先へ進む
 $('oNext').onclick = () => {
+  if (Up.busy()) return; // 切りかえを確かめている間の二度押しで、1面とばさないように
+  const p = Up.ready() && nextPlan();
+  if (p) Up.apply(p, () => !$('over').hidden).then(ok => { if (!ok && !$('over').hidden) goNext(); }); else goNext();
+};
+function nextPlan() { // 切りかえたあとの行き先。goNext と同じ順番。カードを出すときや、つづけて遊ぶ途中（どこまでも）では切りかえない
+  const o = $('over').classList, main = i => i >= 0 ? { st: STAGES[i].id } : null;
+  if (lineDone && o.contains('endless')) return run?.course ? { course: 1 } : { endless: 1 };
+  if (!lineDone || nextBusy || noteBusy() || toasting || toastQ.length || sneakReady() || dailyReady() || $('oNext').dataset.go1 || o.contains('all') || CUR?.endless) return null;
+  if (CUR?.moved && !todayDone()) return { today: 1 };
+  if (CUR?.daily || CUR?.moved) return main(nextStage());
+  if (CUR?.ev) return CUR.evn < 5 ? { ev: CUR.ev, k: CUR.evn } : { show: 'title' };
+  return L < 0 ? null : unlocked(L + 1) ? main(L + 1) : { show: 'select' };
+}
+function goNext() {
   if (nextBusy || !$('noteCard').hidden) return; // 読みこみ中・おしらせカードが出ている間は受けつけない
   if (sneakReady()) return sneakOffer(); // P84 第1章のおわり: 先の仕掛けをちょい見せ
   if (dailyReady()) return dailyOffer(); // P81 5〜9面: きょうの1問の案内（クリア画面を見せたあと、「つぎへ」で）
@@ -2510,7 +2547,7 @@ $('oNext').onclick = () => {
   if (CUR?.ev) return CUR.evn < 5 ? startEvent(EV[CUR.ev], CUR.evn) : show('title');
   if (L >= 0 && !unlocked(L + 1)) return show('select'); // P76 ★が足りない: 章の面をえらんで★をあつめる
   start(L + 1);
-};
+}
 // 割り込み広告はステージ選択へ戻るこの1か所だけ（ADS オフの間は何もしない）
 let chapterDone = false; // 章をクリアした直後（そのあと最初にステージ選択へ戻るときだけ true）
 async function toSelectWithAd() {
@@ -2754,10 +2791,47 @@ async function showClear(i, stars) {
 // P42 2回目からの起動を速くする（sw.js）。最初の読み込みが終わってから登録する。?nosw で外せる。
 function regSW() {
   const sw = navigator.serviceWorker;
-  if (!sw) return;
-  if (params.has('nosw')) { sw.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {}); return; }
-  const go = () => setTimeout(() => sw.register('sw.js').catch(e => console.warn('[sw]', e)), 1500);
+  if (params.has('nosw')) { sw?.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {}); return; }
+  if (SHOW) return;
+  const go = () => setTimeout(() => Up.watch(updHost), 1500);
   if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
+}
+// ---------- 新しい版への切りかえ（js/update.js）。ホーム・ステージ選択で何も出ていないときか、クリア画面の「つぎへ」でだけ ----------
+let touchAt = 0, lineDone = false;
+for (const ev of ['pointerdown', 'pointermove', 'wheel']) addEventListener(ev, () => { touchAt = performance.now(); }, { capture: true, passive: true });
+const updHost = {
+  idle: () => lineDone && !document.hidden && (!$('title').hidden || !$('select').hidden) && performance.now() - touchAt > 1200
+    && !noteBusy() && !toasting && !toastQ.length && !document.querySelector('.over:not([hidden])') && !['daily', 'endless'].some(id => $(id).classList.contains('wait')),
+  plan: () => ({ show: $('select').hidden ? 'title' : 'select' }),
+  // 記録が本当に端末に書けたかを読みなおして確かめる。書けない端末では切りかえない（読み込みなおすと消えてしまうため）
+  save: () => { persist(); try { const j = JSON.stringify(save); if (localStorage.getItem(SAVE_KEY) !== j) return false; localStorage.setItem(BAK_KEY, j); return true; } catch (e) { return false; } },
+  more: () => ({ cfx: cfxQ }), // まだ見せていないコレクションの演出も引きつぐ
+  cover: on => {
+    document.querySelector('.upd')?.remove(); if (!on) return;
+    const d = document.createElement('div'); d.className = 'upd'; d.setAttribute('role', 'status');
+    d.innerHTML = `<div class="upd-in"><div class="upd-p">${A.penguin('b')}</div><b>あたらしくするよ</b><p>ちょっとだけ まってね<br>きろくは そのままだよ</p></div>`;
+    $('app').appendChild(d);
+  },
+  url: () => { // シェアのリンクなど、1回だけ使う印は外す（同じ面へまた飛んだりしないように）。ほかの印は残す
+    const q = new URLSearchParams(params);
+    for (const k of ['liff.state', 'q', 'by', 'st', 'daily', 'course', 'm', 't', 'v', 'home', 'copysave']) q.delete(k);
+    return location.pathname + (String(q) && '?' + q) + location.hash;
+  },
+  warm: () => { loadPractice().catch(() => {}); }, // しまい場所がない端末では、あとで読むファイルを先に読んでおく
+};
+// 切りかえた直後: 行くはずだった面・画面へ
+async function afterUpdate({ plan: p, same }) {
+  if (Array.isArray(p.cfx)) cfxQ = p.cfx;
+  try {
+    if (p.st) { const i = STAGES.findIndex(x => x.id === p.st); if (i >= 0 && unlocked(i)) start(i); }
+    else if (p.today) await startDaily();
+    else if (EV[p.ev]) await startEvent(EV[p.ev], p.k);
+    else if (p.course || p.endless) await startEndless(0, p.course ? D.jstDate() : null);
+    else if (p.show === 'select') show('select');
+  } catch (e) { console.warn('[update]', e); }
+  if (same) return;
+  if (!$('game').hidden) { hintMsg('✨ あたらしくなったよ', true); const m = boardEl.querySelector('.hintmsg.top'); m?.classList.add('resume'); setTimeout(() => m?.remove(), 2000); }
+  else { toastQ.push({ icon: '✨', tier: 'silver', head: 'アップデート', name: 'あたらしくなったよ！' }); setTimeout(nextToast, 500); }
 }
 // LIFF の読み込み（LINEのサーバー）を待たずに遊べるようにする。LIFF はシェアとバージョン表示にしか使わない。
 const verText = line => `v${VERSION}${BETA ? ' / ベータ' : ''}${DEV ? ' / DEV' : ''}${FRESH ? ' / はじめから' : ''}${Mx.isTester() ? ' / テスト端末' : ''}${line?.ok ? (line.inClient ? ' / LINE' : ' / LIFF') : ''}`;
@@ -2765,7 +2839,7 @@ $('ver').textContent = verText();
 $('app').addEventListener('scroll', () => { $('app').scrollLeft = 0; $('app').scrollTop = 0; }); // はみ出した背景の山のぶん、画面全体がずれることがあるのを止める
 $('play').disabled = true;
 let lineInfo;
-const lineReady = Line.initLine().then(line => { lineInfo = line; $('ver').textContent = verText(line); });
+const lineReady = Line.initLine().then(line => { lineInfo = line; $('ver').textContent = verText(line); }).finally(() => { lineDone = true; });
 { // バージョン表示を3秒以内に7回たたくと「テスト端末」の印を付け外し（この端末の記録を集計から外す。加藤さん・家族の試し遊び用）。表示に「/ テスト端末」が出る
   let n = 0, tm = 0;
   $('ver').addEventListener('click', () => {
@@ -2774,6 +2848,7 @@ const lineReady = Line.initLine().then(line => { lineInfo = line; $('ver').textC
     n = 0; Mx.toggleTester(); $('ver').textContent = verText(lineInfo);
   });
 }
+const updated = Up.booted(VERSION);
 (async () => {
   try { STAGES = await loadStages(); }
   catch (e) { console.warn('[stages] load failed', e); $('play').textContent = '読み込みに失敗'; return; }
@@ -2784,7 +2859,7 @@ const lineReady = Line.initLine().then(line => { lineInfo = line; $('ver').textC
     const t = D.jstDate(), ymd = v => Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8));
     const day = Math.round((ymd(t) - ymd(save.first)) / 864e5) + 1, firstToday = save.lastOpen !== t;
     if (firstToday) { save.lastOpen = t; persist(); }
-    Mx.init({ v: VERSION, day, ...(FRESH ? { trial: true } : {}) }); /* おためし（?fresh=1）は集計から外せるように印だけ */ Mx.track('launch', { first_today: firstToday, cleared: mainClear(), coins: coinsNow() });
+    Mx.init({ v: VERSION, day, ...(FRESH ? { trial: true } : {}) }); /* おためし（?fresh=1）は集計から外せるように印だけ */ if (!updated || firstToday) Mx.track('launch', { /* 版の切りかえで開きなおした分は、起動の回数に数えない */  first_today: firstToday, cleared: mainClear(), coins: coinsNow() });
   }
   migrateBoards();
   applyWear(); setCh(save.lastCh || 1); drawTitleGoal(); drawCoins(); streakBrokeNotice();
@@ -2796,6 +2871,7 @@ const lineReady = Line.initLine().then(line => { lineInfo = line; $('ver').textC
   lineReady.then(homeIconOpen); // P80 ホーム画面のアイコンからひらいた
   if (!VIA_LINK) setTimeout(checkBadges, 600); // 前から遊んでいた人のコレクションも、ここでさかのぼって達成（リンクから来たときは帯に重ねないよう、クリア時にまとめて）
   if (params.has('map')) start(0);
+  else if (updated) await afterUpdate(updated);
   else if (!VIA_LINK && await resumeGame()) { /* P34 続きから */ }
   else if (params.get('q') && (fst = friendStage())) start(-1, fst);
   else if (params.get('course')) { if (params.get('course') === D.jstDate()) startEndless(0, D.jstDate()); else { show('title'); openEMode(!endlessOpen()); } } // P40 シェアからきょうのコースへ（日がかわっていたら選ぶシート。まだ開いていない人は「おわったよ」）
