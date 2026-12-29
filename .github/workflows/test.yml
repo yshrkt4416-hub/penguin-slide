@@ -260,6 +260,26 @@ jobs:
       - name: 12pxで動く・盤のまわりから動く・矢印・下スワイプの touchmove を止める・スクロールが要る所は動く
         run: node tests/swipe.mjs
 
+  update:
+    name: 遊んでいる途中の更新 ${{ matrix.only }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        only: ['play,sheet', 'menu,broken,full', 'endless,board,two,reopen']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: 新しい版が出ても面の途中をじゃましない・記録と報酬が減らない・区切りで切りかわる
+        run: node tests/update.mjs
+        env:
+          ONLY: ${{ matrix.only }}
+
   speed:
     name: 起動の速さ（sw.js）
     runs-on: ubuntu-latest

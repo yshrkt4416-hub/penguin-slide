@@ -29,4 +29,6 @@ if (hit.length && v0 === v1) {
   console.log(`NG  sw.js にしまうファイルを変えたのに VERSION が ${v1} のまま。js/app.js の VERSION と sw.js の V を上げてください（上げないと一度開いた人に届かない）`);
   process.exit(1);
 }
+const wv = readFileSync(join(ROOT, 'js/solver-worker.js'), 'utf8').match(/const V = '([^']+)'/)?.[1], sv = sw.match(/const V = '([^']+)'/)?.[1];
+if (wv !== v1 || sv !== v1) { console.log(`NG  版の番号がそろっていない: app.js ${v1} / sw.js ${sv} / solver-worker.js ${wv}`); process.exit(1); }
 console.log('OK');
