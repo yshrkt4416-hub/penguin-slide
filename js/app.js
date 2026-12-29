@@ -11,7 +11,7 @@ import * as Mx from './metrics.js';
 import * as Pic from './pics.js';
 import * as Up from './update.js';
 
-const VERSION = '1.7.6';
+const VERSION = '1.7.7';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -1147,7 +1147,7 @@ const go3List = () => { const g = gateAt(), c = g > 0 ? g / 10 : 0; return STAGE
 // 次の章が★で閉じているとき、★をふやしやすい面（その章で★3でない面のうち最短手数がいちばん少ない面。いまの面はあとまわし）。閉じていなければ -1
 // 2回やって★3にならなかった面は、つぎの面にゆずる（同じ2つの面の往復にならないように）
 const tries = i => save.miss?.[STAGES[i].id] || 0;
-const gateGo = (skip = -1) => { const g = gateAt(); if (g < 0) return -1; const l = go3List().sort((a, b) => (a === skip) - (b === skip) || (tries(a) >> 1) - (tries(b) >> 1) || STAGES[a].opt - STAGES[b].opt); return l.length ? l[0] : -1; };
+const gateGo = (skip = -1) => { const g = gateAt(); if (g < 0) return -1; const l = go3List().sort((a, b) => (a === skip) - (b === skip) || (tries(a) >> 1) - (tries(b) >> 1) || starsOf(STAGES[a]) - starsOf(STAGES[b]) || STAGES[a].opt - STAGES[b].opt); return l.length ? l[0] : -1; };
 function drawGo3() {
   const list = go3List();
   $('s3go').hidden = !list.length;
