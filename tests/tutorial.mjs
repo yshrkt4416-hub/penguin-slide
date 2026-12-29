@@ -64,14 +64,13 @@ for (const [w, h] of SIZES) {
     await page.goto(srv.url + '?fresh=1&nosw', { waitUntil: 'networkidle' }); await page.waitForTimeout(1500);
     const on = id => page.$eval('#' + id, e => e.getBoundingClientRect().width > 0);
     if (!await on('title') || await on('game')) fails.push(`${sz}: ひらいたらホーム、にならない`);
-    await page.waitForSelector('.coach', { timeout: 4000 }).catch(() => {}); await page.waitForTimeout(400);
     await page.screenshot({ path: new URL(`${sz}_first.png`, OUT).pathname });
-    if (!/「あそぶ」をおしてみよう/.test(await page.$eval('.coach .cm-t', e => e.innerText.replace(/\s+/g, '')).catch(() => ''))) fails.push(`${sz}: はじめてのホームで「あそぶ」の吹き出しが出ない`);
+    if (!await on('wel') || !/「あそぶ」をおしてみよう/.test(await page.textContent('#wel')) || await shownNow(page)) fails.push(`${sz}: はじめてのホームで「あそぶ」の吹き出しが出ない`);
     await mclick(page, '#play'); await page.waitForTimeout(2400); // 座標で押す（丸の中が #play に重なっていること）
     if (!await on('game') || await page.textContent('#lvn') !== '1' || await shownNow(page)) fails.push(`${sz}: 「あそぶ」を押しても1面が始まらない`);
     let tickets = 0;
     for (let n = 1; n <= 10; n++) {
-      const rule = (await page.textContent('#bRule')).trim(); if (n <= 7 && n !== 6 && !rule) fails.push(`${sz} ${n}面: 帯の1行がない`);
+      const rule = (await page.textContent('#bRule')).trim(); if (n <= 5 && !rule) fails.push(`${sz} ${n}面: 帯の1行がない`);
       await playToClear(`game${n}`); await page.waitForTimeout(1300); await calm(`game${n}-clear`);
       const badge = await on('oBadge'); if (n < 3 && badge) fails.push(`${sz} ${n}面: コレクションが早く出た`); if (n === 3 && !badge) fails.push(`${sz}: 3面クリアでコレクションの1行が出ない`);
       await page.screenshot({ path: new URL(`${sz}_clear${n}.png`, OUT).pathname });
@@ -81,7 +80,7 @@ for (const [w, h] of SIZES) {
         await page.$eval('#oNext', e => e.click());
         await page.waitForFunction(() => !document.getElementById('noteCard').hidden, null, { timeout: 6000 }).catch(() => {});
         if (!await on('noteCard') || !/きょうの1問/.test(await page.textContent('#ncT'))) fails.push(`${sz}: 5面の「つぎへ」で「きょうの1問」の案内が出ない`);
-        await page.waitForTimeout(400); await mclick(page, '#ncNo'); await page.waitForTimeout(2400);
+        await page.waitForTimeout(400); await mclick(page, '#ncYes'); await page.waitForTimeout(2400);
       } else if ([2, 8, 9, 10].includes(n)) { // えらぶ → もどる でタイトルへ
         await page.$eval('#oSel', e => e.click()); await page.waitForTimeout(1000); await page.$eval('#selBack', e => e.click());
         if (n === 8) { // P82 はじめてのホームでは封の手紙。閉じて開きなおすと、いつもの吹き出し

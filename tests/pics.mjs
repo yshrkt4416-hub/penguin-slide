@@ -31,14 +31,10 @@ try {
   // はじめてのホーム
   for (const [w, h] of [[320, 504], [360, 460], [390, 753]]) {
     const { ctx, page, errors } = await open({ tut: true, viewport: { width: w, height: h } });
-    await seed(page, null); await page.waitForSelector('.coach', { timeout: 5000 }); await page.waitForTimeout(400);
-    const b = await box(page, '.cm-box'), r = await box(page, '.cm-ring'), p = await box(page, '#play');
-    ok(b.x >= 0 && b.y >= 0 && b.r <= w && b.b <= h && (b.b <= r.y + 2 || b.y >= r.b - 2), `${w}x${h} はじめて: 吹き出しが画面の中で、「あそぶ」にかぶらない`);
-    ok(Math.abs(r.cx - p.cx) < 3 && Math.abs(r.cy - p.cy) < 3, `${w}x${h} はじめて: 丸が「あそぶ」を囲む`);
-    await page.setViewportSize({ width: w, height: h + 30 }); await page.waitForTimeout(700); const r2 = await box(page, '.cm-ring'), p2 = await box(page, '#play');
-    ok(Math.abs(r2.cy - p2.cy) < 3, `${w}x${h} はじめて: 画面の高さが変わっても、丸がついてくる`);
-    await page.mouse.click(8, 8); await page.waitForTimeout(300);
-    ok(!await page.$('.coach') && await page.$eval('#title', e => !e.hidden) && !!await page.$('#play .pfing'), `${w}x${h} はじめて: ほかの所を押すと閉じ、指の絵は残る`);
+    await seed(page, null); await page.waitForTimeout(900);
+    const b = await box(page, '#wel'), d = await box(page, '#picCard'), p = await box(page, '#play');
+    ok(b.x >= 0 && b.r <= w && b.b <= p.y + 2 && d.b <= b.y + 6, `${w}x${h} はじめて: 吹き出しが画面の中で、お手本にも「あそぶ」にもかぶらない ${JSON.stringify([d.b, b.y, b.b, p.y])}`);
+    ok(!await page.$('.coach') && !!await page.$('#play .pfing svg') && !!await page.$('#picCard .hdp svg'), `${w}x${h} はじめて: 画面を暗くしない。指の絵と、すべるお手本がある`);
     ok(!errors.length, `${w}x${h} はじめて: エラーなし ${errors[0] || ''}`);
     await ctx.close();
   }

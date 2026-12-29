@@ -12,7 +12,22 @@
 <meta property="og:description" content="ペンギンをすべらせて、おうちに帰そう">
 <meta property="og:image" content="https://yshrkt4416-hub.github.io/penguin-slide/assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="modulepreload" href="js/app.js">
 <link rel="modulepreload" href="js/engine.js">
+<link rel="modulepreload" href="js/art.js">
+<link rel="modulepreload" href="js/audio.js">
+<link rel="modulepreload" href="js/config.js">
+<link rel="modulepreload" href="js/daily.js">
+<link rel="modulepreload" href="js/line.js">
+<link rel="modulepreload" href="js/metrics.js">
+<link rel="modulepreload" href="js/monetize.js">
+<link rel="modulepreload" href="js/pics.js">
+<link rel="modulepreload" href="js/pics-data.js">
+<link rel="modulepreload" href="js/policy.js">
+<link rel="modulepreload" href="js/ranking.js">
+<link rel="modulepreload" href="js/flex.js">
+<link rel="modulepreload" href="js/gen.js">
+<link rel="modulepreload" href="js/update.js">
 <link rel="preload" href="stages/stages.json" as="fetch" crossorigin>
 <link rel="preload" href="fonts/LilitaOne-Regular.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="fonts/fonts.css">
@@ -26,13 +41,13 @@
   <div id="seaBg" aria-hidden="true"></div>
 
   <!-- タイトル -->
-  <section class="screen" id="title">
+  <section class="screen first" id="title">
     <p class="trial" id="trial" hidden>🧪 おためし中</p>
     <div class="logo">PENGUIN<br> SLIDE!</div>
     <p class="tag">ペンギンをすべらせて、おうちに帰そう</p>
-    <div class="hero" id="hero"></div>
+    <div class="hero" id="hero"><div></div><div></div><div></div><div></div></div>
     <!-- ★で完成していくドット絵（js/pics.js）。押すとコレクションへ -->
-    <button type="button" class="pcard" id="picCard"></button>
+    <button type="button" class="pcard demo" id="picCard" aria-label="あそぶ"><span class="hd"><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span><span class="cell rock"></span><span class="cell"></span><span class="cell rock"></span><span class="cell"></span><span class="cell"></span><span class="cell"></span></span></button>
     <div class="nband" id="nband" hidden><button type="button" class="ngo"><i>🔔</i><span></span><b>見る</b></button><button type="button" class="nx" aria-label="とじる">×</button></div>
     <div class="menu">
       <button type="button" class="xmasb" id="xmas" hidden><b>ペンギンのクリスマス</b></button>
@@ -42,7 +57,8 @@
       <button type="button" class="evb" data-ev="hina" id="hina" hidden><b>ペンギンのひなまつり</b></button>
       <button type="button" class="evb" data-ev="white" id="white" hidden><b>ペンギンのホワイトデー</b></button>
       <button type="button" class="recapb" id="recap" hidden><span class="rcy">2026</span><b>ことしのペンギン</b><small>ふりかえり</small></button>
-      <button type="button" class="big go" id="play"><span id="playMain">あそぶ</span></button>
+      <p class="wel" id="wel">ようこそ！<wbr>「あそぶ」を<wbr>おしてみよう</p>
+      <button type="button" class="big go wait" id="play"><span id="playMain">あそぶ</span><i class="pfing"></i></button>
       <button type="button" class="daily" id="daily" hidden><b>きょうの1問</b></button>
       <button type="button" class="ghost pick" id="pick" hidden>ステージをえらぶ</button>
       <div class="menu2">
@@ -55,8 +71,20 @@
     <span class="cpill tcoin" id="tCoin" hidden></span>
     <button type="button" class="ghost sm gear" id="tSet" aria-label="せってい">⚙️</button>
     <div class="links"><button type="button" class="link" id="bdgBtn">🏅 コレクション</button><button type="button" class="link" id="aboutBtn">このアプリについて</button></div>
-    <p class="ver"><span id="ver"></span></p>
+    <p class="ver"><span id="ver">&nbsp;</span></p>
   </section>
+
+  <script>
+  // 読みこみ中の見た目: 前に遊んだ人には「はじめての人」の吹き出しを出さない。読みこみが終わる前の「あそぶ」は覚えておき、終わったらすぐ始める（js/app.js）
+  (function () {
+    var t = document.getElementById('title'), p = document.getElementById('play');
+    try {
+      var f = /[?&]fresh=1/.test(location.search), k = 'penguin-slide-' + (/\/beta\//.test(location.pathname) ? 'beta-' : '') + (f ? 'fresh' : 'save-v1'), v = JSON.parse(localStorage.getItem(k) || '{}') || {};
+      if (Object.keys(v.stars || {}).length || Object.values(v.daily || {}).some(function (d) { return d && d.stars; })) { t.classList.remove('first'); var c = document.getElementById('picCard'); c.classList.remove('demo'); c.innerHTML = '<span class="pf"></span><span class="pt"></span>'; p.innerHTML = '<span id="playMain">つづきから</span>'; }
+    } catch (e) {}
+    p.addEventListener('click', function () { if (p.classList.contains('wait')) { window.__early = 1; p.classList.add('early'); } });
+  })();
+  </script>
 
   <!-- ステージ選択 -->
   <section class="screen" id="select" aria-label="ステージ" hidden>

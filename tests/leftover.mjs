@@ -80,7 +80,7 @@ job('wait', async () => { // ① 次の面を待っている間に「おわる�
 });
 
 job('shopback', async () => { // ② クリア画面「最短の手順を見る」→ 券0 →「きせかえへ」→ 交換 →「もどる」で、もとのクリア画面にもどる
-  const id = stages[5].id, e = await env({ save: { ...at(12), tickets: 0, chapAward: { 0: 1 }, miss: { [id]: 1 } } }), p = e.page;
+  const id = stages[5].id, e = await env({ save: { ...at(12), tickets: 0, chapAward: { 0: 1 }, miss: { [id]: 1 }, bv: { [id]: stages[5].v } } }), p = e.page;
   const snap = () => p.evaluate(k => { const sv = JSON.parse(localStorage.getItem(k)), on = x => !document.getElementById(x).hidden;
     return { over: on('over'), game: on('game'), title: on('title'), shop: on('shop'), ost: document.getElementById('ost').innerHTML, opp: document.getElementById('opp').textContent, tm: document.getElementById('oTime').textContent,
       watch: document.getElementById('oWatch').getBoundingClientRect().width > 0, stars: JSON.stringify(sv.stars), coins: sv.coins.free, tickets: sv.tickets || 0, miss: JSON.stringify(sv.miss) }; }, SAVE_KEY);
