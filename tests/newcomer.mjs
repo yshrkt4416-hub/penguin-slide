@@ -68,7 +68,7 @@ await job('gate', async () => {
     await page.evaluate(c => { const st = PS.save.stars; PS.STAGES.slice(0, c * 10 - 1).forEach((x, i) => { st[x.id] = c === 2 && i < 10 ? 3 : 1; }); if (c === 2) PS.save.chOpen = { 2: 1 }; }, c); // その章はぜんぶ★1
     const last = c * 10 - 1; await page.evaluate(i => PS.start(i), last); await page.waitForTimeout(500);
     await clear(page); // 最後の面は★3 → ★9+3
-    const need = [0, 0, 12, 14][c + 1], left = need - 12;
+    const need = [0, 0, 12, 13][c + 1], left = need - 12;
     const o = await page.evaluate(() => { const v = id => { const e = document.getElementById(id), r = e.getBoundingClientRect(); return e.hidden || !r.height ? '' : e.textContent; }, n = document.getElementById('oNx'), b = document.getElementById('oNext'); return { nx: v('oNx'), next: v('oNext'), pre: !!document.querySelector('.nextch'), cut: n.scrollWidth > n.clientWidth || b.scrollWidth > b.clientWidth }; });
     if (left <= 0) ok(!o.nx && o.next === 'つぎへ', `${w}x${h} 第${c}章: ★12で足りて、そのまま次の章へ ${JSON.stringify(o)}`);
     else {
@@ -82,6 +82,16 @@ await job('gate', async () => {
     }
     ok(!errors.length, `${w}x${h} エラーなし ${errors[0] || ''}`); await ctx.close();
   }
+});
+await job('gate', async () => { // ★をふやす面が同じ2つの往復にならない（2回だめなら次の面へ）／先の面のリンクから来た人は、まだの面へもどる
+  const { ctx, page } = await open({ viewport: { width: 390, height: 753 } });
+  await ctx.addInitScript(k => { if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify({ first: '20270101', tut: 1, tut2: { all: 1 }, chMig: 1, stars: {} })); }, SAVE_KEY);
+  await page.goto(srv.url + '?nosw'); await ready(page);
+  await page.evaluate(() => { PS.STAGES.slice(0, 10).forEach(x => { PS.save.stars[x.id] = 1; }); }); const seen = new Set();
+  for (let k = 0; k < 6; k++) { await page.evaluate(() => { document.querySelector('#gHome').click(); }); await page.evaluate(() => document.getElementById('play').click()); await page.waitForTimeout(80); const id = await page.evaluate(() => { const c = PS.cur.id; (PS.save.miss ||= {})[c] = (PS.save.miss[c] || 0) + 1; return c; }); seen.add(id); }
+  ok(seen.size === 3, `★をあつめる: 6回で3つの面をすすめる（${[...seen]}）`); await ctx.close();
+  const q = await open(); await q.page.goto(srv.url + '?nosw&st=s21'); await ready(q.page); await q.page.waitForTimeout(500); await clear(q.page);
+  ok(!/ふやす/.test(await q.page.textContent('#oNext')), `リンクから先の面をクリアした人に「★をふやす」を出さない（${await q.page.textContent('#oNext')}）`); await q.ctx.close();
 });
 await job('play', async () => {
   const { ctx, page, errors } = await open({ viewport: { width: 390, height: 753 } }); await page.goto(srv.url + '?nosw'); await ready(page);

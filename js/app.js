@@ -11,7 +11,7 @@ import * as Mx from './metrics.js';
 import * as Pic from './pics.js';
 import * as Up from './update.js';
 
-const VERSION = '1.7.1';
+const VERSION = '1.7.2';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -54,7 +54,7 @@ const persist = () => { if (SHOW || wiping) return; try { localStorage.setItem(S
 const starsOf = st => save.stars[st.id] || 0;
 // クリア済みの面、または1つ前をクリアした面が遊べる（面の並び替えで古いセーブのクリア済み面が鍵にならないように）
 // P76 章のはじめの面は、前の章の★が chNeed(c) 以上で開く（一度開いた章・前から開いていた章は save.chOpen で開いたまま）
-const chNeed = c => c === 2 ? 12 : c === 3 ? 14 : c === 4 ? 16 : 18; // 開く章 c に要る前の章の★。はじめのうちは少なく（2026-12-30: ★1ばかりの人が20面で必ず止まり、8面のやり直しになっていた。前は 15・18・18・18）
+const chNeed = c => ({ 2: 12, 3: 13, 4: 14, 5: 16 })[c] || 18; // 開く章 c に要る前の章の★。はじめのうちは少なく（2026-12-30: ★1ばかりの人が20面で必ず止まり、8面のやり直しになっていた。前は 15・18・18・18）
 const chGate = i => i > 0 && i % 10 === 0 && !save.chOpen?.[i / 10 + 1] && chapStars(i / 10) < chNeed(i / 10 + 1); // ★が足りなくて閉じている章のはじめ
 const gateAt = () => STAGES.findIndex((st, i) => chGate(i) && !starsOf(st) && starsOf(STAGES[i - 1]) > 0);
 const unlocked = i => DEV || i === 0 || starsOf(STAGES[i]) > 0 || (starsOf(STAGES[i - 1]) > 0 && !chGate(i));
@@ -619,6 +619,7 @@ function endlessOver() {
   boardEl.querySelector('.hintmsg.nextwait')?.remove(); // 「つぎの面を よういしているよ…」を結果のうしろに残さない
   fitCard();
   for (const a of $('band').getAnimations()) a.finish();
+  $('game').classList.add('won'); // 結果の後ろで押せない ≡ を見せない（次を始めると dropBoard が外す）
   $('game').classList.toggle('covered', $('game').getBoundingClientRect().bottom - o.querySelector('.card').offsetHeight < $('band').getBoundingClientRect().bottom + 6); // 低い画面: 結果カードが帯の字を半分かくさない
   Snd.play(best && got ? 'best' : 'clear'); Snd.duck(true);
 }
@@ -1131,7 +1132,9 @@ $('wearbar').onclick = e => {
 let go3Last = -1;
 const go3List = () => { const g = gateAt(), c = g > 0 ? g / 10 : 0; return STAGES.map((st, i) => i).filter(i => starsOf(STAGES[i]) > 0 && starsOf(STAGES[i]) < 3 && (!c || chapOf(i) === c)); }; // 次の章が★で閉じている間は、その★になる章の面だけ
 // 次の章が★で閉じているとき、★をふやしやすい面（その章で★3でない面のうち最短手数がいちばん少ない面。いまの面はあとまわし）。閉じていなければ -1
-const gateGo = (skip = -1) => { const g = gateAt(); if (g < 0) return -1; const l = go3List().sort((a, b) => (a === skip) - (b === skip) || STAGES[a].opt - STAGES[b].opt); return l.length ? l[0] : -1; };
+// 2回やって★3にならなかった面は、つぎの面にゆずる（同じ2つの面の往復にならないように）
+const tries = i => save.miss?.[STAGES[i].id] || 0;
+const gateGo = (skip = -1) => { const g = gateAt(); if (g < 0) return -1; const l = go3List().sort((a, b) => (a === skip) - (b === skip) || (tries(a) >> 1) - (tries(b) >> 1) || STAGES[a].opt - STAGES[b].opt); return l.length ? l[0] : -1; };
 function drawGo3() {
   const list = go3List();
   $('s3go').hidden = !list.length;
@@ -2123,13 +2126,14 @@ async function end() {
   // 次の章が★で閉じているとき: 「つぎへ」は★をふやしやすい面へ。いま足りたら「ひらいたよ！」と知らせて、「つぎへ」で新しい章へ
   openTo = -1;
   const c0 = L >= 0 ? chapOf(L) : 0, i1 = c0 * 10, opened = !custom && !daily && L >= 0 && !all && !!STAGES[i1] && !starsOf(STAGES[i1]) && starsOf(STAGES[i1 - 1]) > 0 && starsBefore > 0 && unlocked(i1) && chapStars(c0) - (starsOf(st) - starsBefore) < chNeed(c0 + 1) && chapStars(c0) >= chNeed(c0 + 1);
-  const short = !custom && !daily && L >= 0 && gateAt() === i1 ? chNeed(c0 + 1) - chapStars(c0) : 0;
+  const short = !custom && !daily && L >= 0 && gateAt() === i1 && !(nextStage() >= 0 && nextStage() < i1) ? chNeed(c0 + 1) - chapStars(c0) : 0; // リンクで先の面を遊んだ人（まだの面が残っている）は、続きの面へ
   if (opened) { openTo = i1; (save.chOpen ||= {})[c0 + 1] = 1; persist(); $('oNext').hidden = false; $('oNext').textContent = `第${c0 + 1}章へ`; }
   else if (short) { openTo = gateGo(L); if (openTo >= 0) { $('oNext').hidden = false; $('oNext').textContent = `STAGE ${openTo + 1} で ★をふやす`; } else if (gate) $('oNext').textContent = '★をあつめる'; }
+  else if (gate && ns >= 0 && ns < i1) { openTo = ns; $('oNext').textContent = `つづきの STAGE ${ns + 1} へ`; }
   if (st.moved) { $('oNext').hidden = false; $('oNext').textContent = todayDone() ? (ns >= 0 ? `つづきの STAGE ${ns + 1} へ` : 'ステージをえらぶ') : 'きょうの1問へ'; }
   if (xmas) $('oNext').textContent = st.evn < 5 ? `つぎの面へ（${st.evn + 1}/5）` : 'ホームへ';
   $('oSel').textContent = daily || endless || xmas || st.moved ? 'もどる' : 'えらぶ';
-  drawNextCh(opened ? c0 + 1 : !custom && !daily && !all && !short && L >= 0 && (L % 10 === 9 || L === STAGES.length - 1) ? chapOf(L) + 1 : 0);
+  drawNextCh(opened ? c0 + 1 : !custom && !daily && !all && !short && openTo < 0 && L >= 0 && (L % 10 === 9 || L === STAGES.length - 1) ? chapOf(L) + 1 : 0);
   if (opened) $('over').querySelector('.nextch small')?.replaceChildren(`第${c0 + 1}章が ひらいたよ！`);
   $('oNext').classList.toggle('long', daily || all || !!st.moved || openTo >= 0);
   // P29 シェアのリンクから来て、まだ1面をクリアしていない人には本編の1面をすすめる（もう一度・返信は小さく残る）
