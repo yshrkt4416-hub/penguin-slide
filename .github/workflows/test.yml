@@ -232,6 +232,8 @@ jobs:
       - name: はじめての人まわり（券0の「最短の手順を見る」・きせかえの吹き出しのOK・第1章クリアの文・0手の家ボタン・吹き出しの改行）
         if: always()
         run: node tests/firstplay.mjs
+      - name: はじめて来た人の動線（ホームの場所が動かない・クリア画面の情報の量・さいしょから・翌日のカード）
+        run: node tests/newcomer.mjs
       - name: ★で完成していくドット絵（データ・はじめての「あそぶ」の案内・コレクション・クリア画面・前からの人のセーブ）
         if: always()
         run: node tests/pics.mjs
