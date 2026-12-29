@@ -118,6 +118,18 @@ await job('gate', async () => { // ★をふやす面が同じ2つの往復に�
   const q = await open(); await q.page.goto(srv.url + '?nosw&st=s21'); await ready(q.page); await q.page.waitForTimeout(500); await clear(q.page);
   ok(!/ふやす/.test(await q.page.textContent('#oNext')), `リンクから先の面をクリアした人に「★をふやす」を出さない（${await q.page.textContent('#oNext')}）`); await q.ctx.close();
 });
+await job('play', async () => { // 「ホームへ」「えらぶ」「はい」の二度押しで、次の画面のボタンまで押さない（0.5秒たてば押せる）
+  for (const [w, h] of [[360, 560], [390, 753]]) for (const [a, b, to] of [['#gBack', '#gmLeave', 'select'], ['#gBack', '#gmHome', 'title'], ['#gHome', '#ghYes', 'title']]) {
+    const { ctx, page } = await open({ viewport: { width: w, height: h } });
+    await ctx.addInitScript(k => { if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify({ first: '20270101', tut: 1, tut2: { all: 1, pic: 1 }, chMig: 1, stars: { s01: 3, s02: 3, s03: 3 } })); }, SAVE_KEY);
+    await page.goto(srv.url + '?nosw'); await ready(page); await page.evaluate(() => PS.start(2)); await page.waitForTimeout(500);
+    const [m] = await plan(page); await go(page, ...m); await page.waitForTimeout(900); await tap(page, a); await page.waitForTimeout(500);
+    const r = await rect(page, b), x = (r.l + r.r) / 2, y = (r.t + r.b) / 2; await page.touchscreen.tap(x, y); await page.waitForTimeout(110); await page.touchscreen.tap(x, y); await page.waitForTimeout(700);
+    const on = await page.evaluate(() => ['title', 'select', 'game', 'shop', 'badges'].filter(i => !document.getElementById(i).hidden).join()); ok(on === to, `${w}x${h} ${b} の二度押し → ${on}`);
+    if (to === 'title') { await tap(page, '#play'); await page.waitForTimeout(500); ok(await page.$eval('#game', e => !e.hidden), `${w}x${h} そのあとは、ふつうに押せる`); }
+    await ctx.close();
+  }
+});
 await job('play', async () => {
   const { ctx, page, errors } = await open({ viewport: { width: 390, height: 753 } }); await page.goto(srv.url + '?nosw'); await ready(page);
   await page.evaluate(() => PS.start(4)); await page.waitForTimeout(500);
