@@ -1,7 +1,7 @@
 // 重い計算（ヒントの最短手順さがし、デイリーの盤面づくり）を別スレッドで動かして、画面が固まらないようにする
 import { solveState, forkAt } from './engine.js';
 import { dailyStage, endlessStage, movedStage } from './daily.js';
-const V = '1.6.0'; // app.js の VERSION と同じ（tests/version.mjs が見る）
+const V = '1.7.0'; // app.js の VERSION と同じ（tests/version.mjs が見る）
 onmessage = e => {
   const { n, kind } = e.data;
   if (e.data.v && e.data.v !== V) return postMessage({ n }); // 遊んでいる途中で新しい版が出て、画面と別の版の計算係が来た: 答えず、画面側で計算してもらう

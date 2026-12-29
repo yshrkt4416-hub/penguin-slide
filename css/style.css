@@ -491,7 +491,7 @@ body:has(#app[data-ch="4"]){background:#13235e}
 
 /* ---- P13 ★3未満の面の「★3へ」印（右上の小さなバッジ） ----
    クリア済みで★1〜2の面のボタンに .chal を付けるだけ。aria-label に「★3にちょうせん」を足す。 */
-.stages button.chal::after{content:"★3へ";position:absolute;top:-7px;right:-6px;font:800 11px/1 "M PLUS Rounded 1c";color:#fff;background:var(--r);border-radius:999px;padding:4px 6px 3px;box-shadow:0 2px 0 #b8195a;letter-spacing:0}
+.stages button.chal::after{content:"★3へ";position:absolute;top:-7px;right:-2px;font:800 11px/1 "M PLUS Rounded 1c";color:#fff;background:var(--r);border-radius:999px;padding:4px 6px 3px;box-shadow:0 2px 0 #b8195a;letter-spacing:0}
 /* デイリーのクリア画面: 「つづきの STAGE n へ」が折り返さないように */
 #oNext.long{letter-spacing:1px;font-size:20px;white-space:nowrap}
 /* タイトル: 声かけや目標が出ても「このアプリについて」がボタンに近づきすぎないように */
@@ -1979,7 +1979,7 @@ body.bigmark .pg .mkg,body.bigmark .cell .home .mkg{transform:scale(1.5)}
 
 /* ==== 「すべる・ひらめく・また来る」（v1.4.0） ==== */
 /* クリア画面は下から出る。いちばん下の同じ場所がいつも「つぎへ」（親指が動かない）。中身が多いときは上だけスクロールし、ボタンは残る */
-#over{align-items:flex-end;padding:0;background:linear-gradient(transparent 20%,rgba(8,40,90,.35))}
+#over{align-items:flex-end;padding:0;background:linear-gradient(transparent 40%,rgba(8,40,90,.16))}
 #over .card{width:100%;max-width:480px;max-height:80%;padding:14px 20px 0;border-radius:28px 28px 0 0;box-shadow:none;animation:sheet .28s cubic-bezier(.2,.9,.3,1)}
 @keyframes sheet{from{transform:translateY(60%)}}
 #over .card h2{font:800 25px/1.15 "M PLUS Rounded 1c",sans-serif;color:#0b3f7a;margin:0}
@@ -2204,3 +2204,30 @@ p.hint.sea{background:#ffe3e3;color:#a81818}
 .upd-p{width:84px;height:84px;margin:0 auto 10px}.upd-p svg{width:100%;height:100%}
 .upd-in b{display:block;font-weight:800;font-size:21px}
 .upd-in p{margin:8px 0 0;font-weight:800;font-size:14px;line-height:1.7;color:#3a6aa3}
+
+/* ==== v1.7.0 はじめての人のホーム（#title.first）: 絵のカードの場所に「すべって おうちに帰る」お手本。大きさは中身に関係なく決まる（読みこみ中と同じ） ==== */
+#title:not(.first) .wel{display:none}
+#title .wel{position:relative;margin:0 0 4px;padding:8px 16px;border-radius:16px;background:#fff;color:#0b2d5c;font-size:15px;font-weight:900;line-height:1.4;word-break:keep-all;box-shadow:0 4px 0 #8cc9ec}
+#title .wel::after{content:"";position:absolute;left:50%;bottom:-11px;width:16px;height:16px;background:#fff;border-radius:3px;transform:translateX(-50%) rotate(45deg);box-shadow:3px 3px 0 #8cc9ec}
+#title button.pcard.demo{--d:clamp(34px,6.8dvh,54px);display:flex;justify-content:center;width:auto;padding:8px;border-radius:20px}
+.hd{--ice:#e9f8ff;--ice2:#cdeefe;position:relative;display:grid;grid-template-columns:repeat(5,var(--d));grid-auto-rows:var(--d)}
+.hd .cell{display:block}
+.hdp{position:absolute;left:0;top:0;width:var(--d);height:var(--d);z-index:3;animation:hdgo 4.2s infinite}
+.hdp svg{width:100%;height:100%;overflow:visible;display:block}
+@keyframes hdgo{0%{transform:translate(0,0) scale(0)}7%{transform:translate(0,0) scale(1.12)}10%,20%{transform:translate(0,0) scale(1)}
+  34%{transform:translate(300%,0) scale(1);animation-timing-function:ease-out}36%{transform:translate(306%,0) scale(.92,1.06)}39%,49%{transform:translate(300%,0) scale(1)}
+  56%{transform:translate(300%,100%) scale(1)}62%{transform:translate(300%,72%) scale(1.14)}68%{transform:translate(300%,100%) scale(1,.92)}72%,92%{transform:translate(300%,100%) scale(1)}100%{transform:translate(300%,100%) scale(0)}}
+@media (prefers-reduced-motion:reduce){.hdp{animation:none}}
+#title.fit3 button.pcard.demo{--d:32px;padding:6px}
+#title.fit5 button.pcard.demo{--d:26px;padding:4px}
+#title.fit6 .wel{padding:4px 12px;font-size:13px}
+#title.fit8 button.pcard.demo{--d:20px}#title.fit9 button.pcard.demo{--d:16px;padding:3px}
+#play.early{filter:brightness(.92)}#play.early .pfing{display:none}
+#play.early::after{content:"";position:absolute;right:22px;top:50%;width:18px;height:18px;margin-top:-11px;border-radius:50%;border:3px solid rgba(255,255,255,.45);border-top-color:#fff;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* クリア画面: 帯の説明の1行はもう要らないので消し、そのぶん盤（解けたようす）を大きく見せる */
+#game.won .brule{display:none}
+#over .res>.rticket{max-width:100%;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+#title .links button{white-space:nowrap}
+#rs.nudge{animation:rsn .5s ease-in-out 3}
+@keyframes rsn{50%{transform:translateY(-5px);box-shadow:0 9px 0 rgba(6,22,52,.35)}}
