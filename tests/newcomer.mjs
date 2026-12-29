@@ -114,7 +114,9 @@ await job('gate', async () => { // ★をふやす面が同じ2つの往復に�
   await page.goto(srv.url + '?nosw'); await ready(page);
   await page.evaluate(() => { PS.STAGES.slice(0, 10).forEach(x => { PS.save.stars[x.id] = 1; }); }); const seen = new Set();
   for (let k = 0; k < 6; k++) { await page.evaluate(() => { document.querySelector('#gHome').click(); }); await page.evaluate(() => document.getElementById('play').click()); await page.waitForTimeout(80); const id = await page.evaluate(() => { const c = PS.cur.id; (PS.save.miss ||= {})[c] = (PS.save.miss[c] || 0) + 1; return c; }); seen.add(id); }
-  ok(seen.size === 3, `★をあつめる: 6回で3つの面をすすめる（${[...seen]}）`); await ctx.close();
+  ok(seen.size === 3, `★をあつめる: 6回で3つの面をすすめる（${[...seen]}）`);
+  await page.evaluate(() => { const S = PS.STAGES.slice(0, 10), m = [...S].sort((a, b) => a.opt - b.opt)[0]; PS.save.miss = {}; S.forEach(x => { PS.save.stars[x.id] = 1; }); PS.save.stars[m.id] = 2; document.querySelector('#gHome').click(); }); await page.evaluate(() => document.getElementById('play').click()); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => PS.save.stars[PS.cur.id]) === 1, '★をあつめる: ★2の面より、★1の面（ふやしやすい）を先にすすめる'); await ctx.close();
   const q = await open(); await q.page.goto(srv.url + '?nosw&st=s21'); await ready(q.page); await q.page.waitForTimeout(500); await clear(q.page);
   ok(!/ふやす/.test(await q.page.textContent('#oNext')), `リンクから先の面をクリアした人に「★をふやす」を出さない（${await q.page.textContent('#oNext')}）`); await q.ctx.close();
 });

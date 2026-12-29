@@ -1638,7 +1638,7 @@ body.bigmark .cell .home .mkg{translate:0 -4px}
 #title .logo{font-size:clamp(32px,min(15vw,8.6dvh),72px)}
 #title .hero{margin:clamp(4px,1.2dvh,12px) 0 clamp(2px,.6dvh,6px)}
 #title .hero>div{width:clamp(36px,8dvh,66px);height:clamp(36px,8dvh,66px)}
-#title .tag{margin:0 0 clamp(6px,1.8dvh,18px)}
+#title .tag{margin:0 0 clamp(6px,1.8dvh,18px);word-break:keep-all;overflow-wrap:anywhere} /* 文字が大きいときは「、」で折る */
 #title .nband{margin-top:0;margin-bottom:clamp(4px,1.1dvh,10px)}
 #title .menu{gap:clamp(7px,1.5dvh,14px);margin-bottom:0}
 #title .links{margin-top:clamp(8px,1.8dvh,16px)}
