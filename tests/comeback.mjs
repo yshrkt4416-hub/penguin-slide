@@ -19,6 +19,7 @@ const stars = n => Object.fromEntries(stages.slice(0, n).map(s => [s.id, 3]));
 const srv = await serve(), { browser, open } = await launch();
 const fails = [], ok = (c, m) => { console.log(`${c ? 'OK' : 'NG'}  ${m}`); if (!c) fails.push(m); };
 const DAY1 = '20270112';
+const BV = Object.fromEntries(stages.filter(x => x.v).map(x => [x.id, x.v])); // いまの版の盤で遊んだ人（前の版の盤の記録は、差しかえたときに消える → board）
 const at = n => ({ tut: 1, tut2: { all: 1 }, first: DAY1, lastOpen: DAY1, nohintMig: 1, chMig: 1, dailyOpen: 1, badges: {}, coins: { free: 50, paid: 0 }, stars: stars(n) });
 
 async function env({ save = null, day = '2027-01-12', size = [390, 753] } = {}) {
@@ -177,7 +178,7 @@ job('flow', async () => { // 10面 → ちょい見せ → 第2章
 });
 job('back', async () => { // 岩が1つうごいた面 → きょうの1問
   const mv = { ymd: DAY1, map: ['....#', '...R.', '...bB', '#....', 'r.#..'], opt: 6, to: [3, 0] };
-  const old = { ...at(6), note: { day: 1 }, mail: { got: DAY1 }, moved: mv, near: { id: stages[4].id, day: DAY1, k: 1 } };
+  const old = { ...at(6), note: { day: 1 }, mail: { got: DAY1 }, moved: mv, near: { id: stages[4].id, day: DAY1, k: 1 }, bv: BV };
   let e = await env({ save: old }), p = e.page; await e.go(); ok(!await e.vis('noteCard'), '同じ日には出ない'); await e.ctx.close();
   e = await env({ save: old, day: '2027-01-13' }); p = e.page; await e.go();
   ok(await e.card(/おかえり/) && /きのうの1問/.test(await p.textContent('#ncP')) && !!await p.$('#ncBody .minimap'), 'つぎの日に「きのうの1問、岩が1つうごいたよ」'); await e.shot('11-moved');
@@ -187,7 +188,7 @@ job('back', async () => { // 岩が1つうごいた面 → きょうの1問
   await p.$eval('#oNext', b => b.click()); await p.waitForTimeout(3500); ok(await p.evaluate(() => PS.cur?.daily) === '20270113', 'きょうの1問が始まる');
   await p.evaluate(() => sessionStorage.clear()); await p.$eval('#gHome', b => b.click()); await p.waitForTimeout(400); await p.$eval('#ghYes', b => b.click()); await p.waitForTimeout(400); await e.go(); ok(!await e.vis('noteCard'), '1日に1枚だけ');
   ok(!e.errors.length, 'エラーなし ' + (e.errors[0] || '')); await e.ctx.close();
-  const o = { ...at(6), note: { day: 1 }, mail: { got: DAY1 }, near: { id: stages[4].id, day: DAY1, k: 1 } };
+  const o = { ...at(6), note: { day: 1 }, mail: { got: DAY1 }, near: { id: stages[4].id, day: DAY1, k: 1 }, bv: BV };
   o.stars[stages[4].id] = 2; e = await env({ save: o, day: '2027-01-13' }); p = e.page; await e.go(); ok(await e.card(/おかえり/) && /おしい面/.test(await p.textContent('#ncP')) && /あと1手/.test(await p.textContent('#ncP')), '「きのうのおしい面。あと1手で★3だったよ」'); await e.shot('12-near');
   await p.click('#ncYes'); await p.waitForTimeout(1500); ok(await p.textContent('#lvn') === '5', 'その面が始まる'); await e.ctx.close();
   e = await env({ save: { ...at(6), note: { day: 1 }, mail: { got: DAY1 } } }); p = e.page; await e.go(); await p.evaluate(() => PS.start(6)); await p.waitForTimeout(1200); // 途中でやめる
@@ -201,7 +202,7 @@ job('fork', async () => { // 最短を逃したとき（「最短の手順を見
     const m = await p.evaluate(async () => { const E = await import('./js/engine.js'); const s = PS.s, k = E.solveState(s).length, a = E.solveState(s)[0], t = E.clone(s); E.slide(t, a.id, a.dir); for (const q of t.pens) if (!q.home) for (const d in E.DIRS) { const u = E.clone(t), r = E.slide(u, q.id, d), z = r && !r.fall && !E.won(u) && E.solveState(u); if (z && z.length + 2 > k) return [[a.id, a.dir], [q.id, d]]; } });
     for (const x of m) { await step(p, ...x); await p.waitForTimeout(400); } await e.solve();
   };
-  await miss(); ok(/ちぢむ道が あるよ/.test(await p.textContent('#o3')) && /順番を変えて/.test(await p.textContent('#oRetry')) && !await e.vis('oWatch'), '1回目は「あとn手 ちぢむ道が あるよ」だけ'); await e.shot('13-miss1');
+  await miss(); ok(/みじかくできるよ/.test(await p.textContent('#o3')) && /順番を変えて/.test(await p.textContent('#oRetry')) && !await e.vis('oWatch'), '1回目は「あとn手 みじかくできるよ」だけ'); await e.shot('13-miss1');
   await p.click('#oRetry'); await p.waitForTimeout(1200); await miss(); ok(/2手目が わかれ道/.test(await p.textContent('#o3')) && /わかれ道から/.test(await p.textContent('#oRetry')) && await e.vis('oWatch'), '2回目は「2手目が わかれ道だったよ」'); await e.shot('14-miss2');
   await p.click('#oRetry'); await p.waitForTimeout(1200); ok(await p.evaluate(() => PS.s.moves) === 1 && !await p.$eval('#ud', b => b.disabled), 'わかれ道の盤面（1手目のあと）から始まる'); await e.shot('15-fork');
   await e.solve(); ok(/発見/.test(await p.textContent('#over h2')) && (await e.save()).stars[stages[3].id] === 3, 'そこから最短で解くと「最短ルート 発見！」★3');
@@ -209,9 +210,9 @@ job('fork', async () => { // 最短を逃したとき（「最短の手順を見
 });
 job('board', async () => { // 差し替えた面（stages.json の v）
   const i = stages.findIndex(s => s.v), st = stages[i], other = stages[i - 1];
-  const e = await env({ save: { ...at(i + 1), mail: { got: DAY1 }, best: { [st.id]: 1234, [other.id]: 2345 }, mv: { [st.id]: 30 } } }), p = e.page;
+  const e = await env({ save: { ...at(i + 1), mail: { got: DAY1 }, best: { [st.id]: 1234, [other.id]: 2345 }, mv: { [st.id]: 30 }, near: { id: st.id, day: 1, k: 2 }, miss: { [st.id]: 2, [other.id]: 1 } } }), p = e.page;
   await p.addInitScript(id => sessionStorage.setItem('penguin-slide-resume-v1', JSON.stringify({ st: id, moves: [[1, 'up']], ms: 900 })), st.id);
-  await e.go(); const s = await e.save(); ok(s.stars[st.id] === 3 && !s.best[st.id] && !s.mv[st.id] && s.best[other.id] === 2345, '★は残り、差し替えた面の最速だけ取り直し'); ok(await e.vis('title'), '前の盤面の途中の手順では再開しない'); await e.ctx.close();
+  await e.go(); const s = await e.save(); ok(s.stars[st.id] === 3 && !s.best[st.id] && !s.mv[st.id] && s.best[other.id] === 2345, '★は残り、差し替えた面の最速だけ取り直し'); ok(!s.near && !s.miss[st.id] && s.miss[other.id] === 1, '差し替えた面は「おしい面。あとn手」に出さない（盤がちがうので）'); ok(await e.vis('title'), '前の盤面の途中の手順では再開しない'); await e.ctx.close();
   for (const [v, w] of [['', false], ['&v=' + st.v, true]]) { const n = await env({ save: at(i + 1) }); await n.go(`&st=${st.id}&m=9&t=3000${v}`); ok(/ともだちの記録/.test(await n.page.textContent('#bRule')) === w, `リンクの記録（${v || '前の盤面'}）は${w ? '比べる' : '比べない'}`); await n.ctx.close(); }
 });
 job('visit', async () => { // 「おかえり！」は開いた直後だけ（加藤さん 12/25）

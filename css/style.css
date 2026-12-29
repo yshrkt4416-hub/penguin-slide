@@ -163,7 +163,7 @@ button.hintb.zero .hn{color:#7da4c9}
 .arw.hint{background:#14b85a;box-shadow:0 4px 0 #0a7d3b;width:calc(var(--cs)*.74);height:calc(var(--cs)*.74);margin:calc(var(--cs)*-.37) 0 0 calc(var(--cs)*-.37);animation:hnudge .7s ease-in-out infinite}
 .arw.hint svg path{fill:#fff}
 @keyframes hnudge{50%{transform:translate(calc(var(--dx,0)*7px),calc(var(--dy,0)*7px))}}
-.hintmsg{position:absolute;left:50%;bottom:-6px;transform:translate(-50%,100%);background:#fff;color:#0b2d5c;font-weight:800;font-size:13px;border-radius:999px;padding:4px 14px;box-shadow:0 4px 0 #0b3f7a;white-space:nowrap;z-index:9}
+.hintmsg{position:absolute;left:50%;bottom:12px;transform:translate(-50%,100%);background:#fff;color:#0b2d5c;font-weight:800;font-size:13px;border-radius:999px;padding:4px 14px;box-shadow:0 4px 0 #0b3f7a;white-space:nowrap;z-index:9}
 
 /* ---- P4 指ガイド ----
    JS: <div class="finger">A.finger()</div> を board に置き、ペンギン中心から --dx/--dy 方向へ 1.6 マス直線移動をループ。
