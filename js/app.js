@@ -11,7 +11,7 @@ import * as Mx from './metrics.js';
 import * as Pic from './pics.js';
 import * as Up from './update.js';
 
-const VERSION = '1.7.7';
+const VERSION = '1.8.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -131,6 +131,7 @@ addEventListener('click', e => {
 function show(name) {
   coachClose?.(); noteClose?.(); // 画面が変わったら、出ている説明は閉じる
   if (name !== 'game' && tapAt && performance.now() - tapAt.t < 100) swAt = { ...tapAt, t: performance.now() };
+  if (name !== 'game') c3 = false;
   if (name !== 'game') { nearQuit(); stopDemo(); mQuit(); stopClock(); hideFinger(); clearResume(); }
   Snd.duck(false);
   for (const s of ['title', 'select', 'game', 'about', 'legal', 'shop', 'badges', 'editor', 'zukan']) $(s).hidden = s !== name;
@@ -202,6 +203,7 @@ function drawTitle() {
   $('title').classList.toggle('first', isFirst());
   $('pick').hidden = STAGES.length < 2 || !played;
   $('make').hidden = !makeOpen(); // P27 30面クリアで「つくって出題」
+  drawC3();
   $('pick').classList.toggle('big', n < 0); // 全クリア後は「ステージをえらぶ」が主役
   const t = D.jstDate(), done = !!save.daily[t]?.stars, k = streakNow();
   // P21/P64 はじめての人は「あそぶ」だけ。5面クリアで「きょうの1問」が出る（出た日に1回だけお知らせ）
@@ -1156,8 +1158,31 @@ function drawGo3() {
 $('s3go').onclick = () => {
   const list = go3List(); if (!list.length) return;
   const i = list.find(k => k > go3Last) ?? list[0];
-  go3Last = i; Snd.play('tap'); start(i);
+  go3Last = i; Snd.play('tap'); c3 = gateAt() < 0; start(i); // 章が★で閉じている間は、章をひらく流れ（gateGo）のまま
 };
+// ---------- ★3チャレンジ（加藤さん 2026-12-30）: 最短でクリアできなかった面だけを、ホームからまとめて遊ぶ ----------
+// c3 = チャレンジ中。クリアの「つぎへ」が、つぎの「★3まだの面」へ進む。ホームやステージ選択に出たら終わり
+let c3 = false;
+const c3List = () => STAGES.map((st, i) => i).filter(i => starsOf(STAGES[i]) > 0 && starsOf(STAGES[i]) < 3);
+const c3Next = i => { const l = c3List().filter(k => k !== i); return l.find(k => k > i) ?? l[0] ?? -1; }; // いまの面より先 → なければ最初にもどる。のこりがなければ -1
+function drawC3() {
+  const n = c3List().length;
+  $('c3btn').hidden = !n;
+  $('c3n').textContent = `あと${n}面`;
+}
+function openC3() {
+  const l = c3List(); if (!l.length) return;
+  $('c3Lead').innerHTML = `<span class="nw">最短の手数で 帰ると ★3つ！</span> <span class="nw">まだの面は あと<b>${l.length}</b>面</span>`;
+  $('c3Grid').innerHTML = l.map(i => `<button type="button" data-i="${i}" aria-label="ステージ${i + 1} ★${starsOf(STAGES[i])}">${i + 1}<span>${'★'.repeat(starsOf(STAGES[i]))}<i>${'★'.repeat(3 - starsOf(STAGES[i]))}</i></span></button>`).join('');
+  $('c3Go').textContent = `STAGE ${l[0] + 1} から じゅんばんに`;
+  $('c3Sheet').hidden = false; $('c3Grid').scrollTop = 0;
+}
+const c3Start = i => { $('c3Sheet').hidden = true; c3 = true; start(i); };
+$('c3btn').onclick = openC3;
+$('c3Go').onclick = () => { const l = c3List(); if (l.length) c3Start(l[0]); };
+$('c3Grid').onclick = e => { const b = e.target.closest('button'); if (b) c3Start(+b.dataset.i); };
+$('c3Close').onclick = () => { $('c3Sheet').hidden = true; };
+$('c3Sheet').onclick = e => { if (e.target === e.currentTarget) $('c3Sheet').hidden = true; };
 function drawSelect() {
   drawGo3();
   const total = STAGES.reduce((a, st) => a + starsOf(st), 0);
@@ -1231,7 +1256,7 @@ const EDGE_TIP = { sea: '🌊 カベなし、まわりは海！|すべりでる�
 const EDGE_LINE = '<span class="sealine">🌊 まわりは海！<wbr>はしはドボン！</span>'; // ほかの案内が出る面でも、海のことは1行そえる
 // 1〜7面は、操作を止めずに帯の1行で教える（6面は自分で「なるほど」と気づく面なので何も言わない）
 const TUTORIAL = [
-  'スワイプで すべらせて、|同じ色の おうちへ！',
+  'スワイプで すべらせて、|おうちに 帰してね！',
   'ペンギンをタップすると、動ける向きが出るよ',
   '同じ色のおうちでだけ止まるよ（ちがう色は通りぬける）',
   'まちがえたら「もどす」で1手もどれるよ',
@@ -1274,6 +1299,7 @@ function showIntro(st) {
   const band = $('band'); band.classList.remove('in'); void band.offsetWidth; band.classList.add('in');
   Snd.play('ready');
   setTimeout(pulseNests, 300);
+  if (L === 0 && st.id !== 'custom' && !st.was && !starsOf(st)) goalTag();
   if (L === 0 && !save.tut && st.id !== 'custom') showFinger();
   if (s.pens.length >= 3 && Hints.left(st)) setTimeout(() => { if (CUR === st) ensurePlan(); }, 800); // 重い面は先に答えを用意しておく
 }
@@ -1289,7 +1315,27 @@ function showFinger() {
   { const [dr, dc] = E.DIRS[m.dir], room = dr > 0 ? s.R - 1 - p.r : dr < 0 ? p.r : dc > 0 ? s.C - 1 - p.j : p.j; fingerEl.style.setProperty('--fl', Math.max(.6, Math.min(1.6, room - .2))); } // 盤の内側で動かす
   fingerEl.dataset.r = p.r; fingerEl.dataset.j = p.j;
   put(fingerEl, pos(p.r, p.j)); boardEl.appendChild(fingerEl);
+  slideDemo(p, m.dir);
 }
+// 1面だけ: 指のお手本といっしょに、うすいペンギンが はしまで すべって止まるようすを くりかえし見せる（1マスずつではなく、ぶつかるまで止まらないことが、さわる前に目でわかるように）
+let slideEl = null;
+function slideDemo(p, dir) {
+  slideEl?.remove();
+  const m = E.slide(E.clone(s), p.id, dir); if (!m?.cells.length) return;
+  const g = slideEl = document.createElement('div'), n = m.cells.length, [dx, dy] = DIR_V[dir], T = 2600, a = .2, b = a + (90 * n + 120) / T; // 指が動きはじめてから、すーっと
+  g.className = 'pg otehon slide'; g.innerHTML = A.penguin(p.c); put(g, pos(p.r, p.j)); boardEl.appendChild(g);
+  const at = k => `translate(${dx * k * 100}%,${dy * k * 100}%)`, hit = `${at(n)} scale(${dx ? .88 : 1.08},${dy ? .88 : 1.08})`; // .pg は1マスの大きさなので、% でマスの数になる（画面の大きさが変わってもずれない）
+  g.animate([{ transform: at(0), opacity: 0 }, { transform: at(0), opacity: .55, offset: a, easing: 'cubic-bezier(.3,.1,.5,1)' }, { transform: at(n), opacity: .55, offset: b }, { transform: hit, opacity: .55, offset: b + .03 }, { transform: at(n), opacity: .55, offset: b + .07 }, { transform: at(n), opacity: .55, offset: .86 }, { transform: at(n), opacity: 0, offset: .95 }, { transform: at(n), opacity: 0 }], { duration: T, iterations: Infinity });
+}
+// 1面だけ: 目指す場所に「ゴール」の札を立てる（おうちに入るまで）
+let goalEl = null;
+function goalTag() {
+  const c = grid.querySelector('.cell[data-c]'); if (!c) return;
+  goalEl = document.createElement('div'); goalEl.className = 'goaltag'; goalEl.innerHTML = '<b>ゴール</b>';
+  const k = [...grid.children].indexOf(c); goalEl.dataset.r = Math.floor(k / s.C); goalEl.dataset.j = k % s.C;
+  c.classList.add('goal'); put(goalEl, pos(+goalEl.dataset.r, +goalEl.dataset.j)); boardEl.appendChild(goalEl);
+}
+function hideGoal() { goalEl?.remove(); goalEl = null; grid.querySelector('.cell.goal')?.classList.remove('goal'); }
 // 海の面のお手本: 本物のペンギンの1羽が、うすい姿ではしから海へ落ちてみせる（はじめの3回だけ）。盤にさわったらすぐ消える。
 const SEA_DEMO = 3;
 let ghostEl = null;
@@ -1322,7 +1368,7 @@ async function seaDemo(st) {
   if (ghostEl === g) hideGhost();
 }
 $('area').addEventListener('pointerdown', hideGhost, true);
-function hideFinger() { fingerEl?.remove(); fingerEl = null; }
+function hideFinger() { fingerEl?.remove(); fingerEl = null; slideEl?.remove(); slideEl = null; }
 // さわったら消す。まだ1手も動いていなければ、少しおいてまた見せる（タップしただけ・カベの向きにすべらせただけで、お手本がなくならないように）
 let fingerT = 0;
 $('area').addEventListener('pointerdown', () => {
@@ -1362,7 +1408,7 @@ function start(i, stage, keep) {
   $('hint').classList.toggle('sea', s.sea);
   $('hint').style.visibility = !s.sea && L >= 2 ? 'hidden' : ''; // 3面からは、同じ操作の説明をくりかえさない（場所は残す）
   $('tm').parentElement.style.visibility = L >= 0 && L < 7 ? 'hidden' : ''; // 1〜7面はタイマーを見せない（せかされて見えるので。記録はとる）
-  hideFinger(); hideGhost();
+  hideFinger(); hideGhost(); hideGoal();
   boardEl.classList.toggle('sea', s.sea);
   boardEl.classList.toggle('wall', !s.sea);
   grid.innerHTML = s.t.map(r => r.map(t => {
@@ -1396,7 +1442,8 @@ function layout() {
   document.documentElement.style.setProperty('--cs', cs + 'px');
   grid.style.gridTemplateColumns = `repeat(${s.C}, ${cs}px)`;
   place(); showArrows(); liftBoard(); drawSea();
-  if (fingerEl) put(fingerEl, pos(+fingerEl.dataset.r, +fingerEl.dataset.j)); // 大きさが変わったら、指も合わせ直す
+  for (const e of [fingerEl, goalEl]) if (e) put(e, pos(+e.dataset.r, +e.dataset.j)); // 大きさが変わったら、指とゴールの札も合わせ直す
+  if (slideEl) { const p = s.pens[0]; put(slideEl, pos(p.r, p.j)); }
 }
 // 海の面の絵（加藤さん 2026-12-27 B案「はしが割れた流氷」）: 盤=割れた氷の板（.slab）、まわり=画面いっぱいの海と氷のかけら（#seaBg）。
 // 線で囲むと「止まるカベ」に見えるので、枠は描かない。大きさが変わったときだけ描き直す。
@@ -1542,6 +1589,11 @@ function drawGoal() {
   const p = $('mPips');
   if (p.children.length !== o) p.innerHTML = '<i></i>'.repeat(o);
   [...p.children].forEach((e, i) => e.classList.toggle('on', i < s.moves));
+  // いま帰ったら★いくつか。最短をこえた瞬間に3つ目が落ち、「さいしょから」が光る（「もどす」で手数がもどれば★ももどる）
+  const n = o ? E.stars(s.moves, o) : 0, m = $('mSt'), was = +m.dataset.n;
+  m.hidden = !o || !!CUR?.endless || !!CUR?.practice;
+  if (was !== n) { m.dataset.n = n; m.setAttribute('aria-label', `いま帰ると ★${n}`); [...m.children].forEach((e, i) => { e.classList.toggle('on', i < n); e.classList.toggle('drop', s.moves > 0 && i >= n && i < was); }); }
+  $('rs').classList.toggle('glow', over && !m.hidden && !E.won(s));
 }
 function hud() {
   drawGoal();
@@ -1974,6 +2026,7 @@ async function go(id, dir, auto) {
     { duration: sp(70 * r.cells.length + 90) * (found ? 1.5 : 1), easing: 'cubic-bezier(.3,.1,.5,1)' }).finished;
   put(e, pts[pts.length - 1]);
   if (r.home) {
+    hideGoal();
     const at = pts[pts.length - 1];
     hud(); // 「いま・あと」は、おうちに入った瞬間に進める
     e.classList.add('home'); face(e, 'home'); cellEl(...r.cells[r.cells.length - 1]).classList.add('done');
@@ -1994,6 +2047,7 @@ async function go(id, dir, auto) {
       { const w = s.pens.find(q => q.id === r.by); pop('コン！', pos(w.r ? w.r - .5 : 1.35, w.j)); } // 「なかまを カベにする」ひらめきを、目でもわかるように
       els.get(r.by).animate([{ transform: 'none' }, { transform: `translate(${dc * 12}px,${dr * 12}px)` }, { transform: 'none' }], { duration: 220, delay: 40 });
     }
+    if (goalEl) { pop('ピタッ！', { x: Math.max(cs * .9, Math.min(boardEl.clientWidth - cs * .9, pts[pts.length - 1].x)), y: Math.max(cs, pts[pts.length - 1].y) }); setJa($('bRule'), 'ぶつかるまで 止まらないよ。|おうちは どっち？'); } // 1面: 自分で動かして止まったところで、もう一度ことばでも
     Snd.play('bump'); vib(r.by != null ? [15, 40, 25] : 10); face(e, 'bump');
     const fc = cellEl(...r.cells[r.cells.length - 1]);
     if (fc.classList.contains('flake')) { fc.classList.remove('stop'); void fc.offsetWidth; fc.classList.add('stop'); }
@@ -2121,7 +2175,8 @@ async function end() {
   $('oBadge').hidden = true;
   $('oTicket').hidden = !earned; $('oTicket').textContent = `🎟 ヒント券 +${earned}${gift7 ? '\u200b（💡が0になったら使えるよ）' : ''}`;
   const next = L >= 0 && L < STAGES.length - 1 && unlocked(L + 1);
-  const gate = !custom && !daily && L >= 0 && L < STAGES.length - 1 && !next && chGate(L + 1) ? chNeed(chapOf(L) + 1) - chapStars(chapOf(L)) : 0; // P76 次の章まで あと★n
+  if (custom || daily || L < 0) c3 = false;
+  const gate = !c3 && !custom && !daily && L >= 0 && L < STAGES.length - 1 && !next && chGate(L + 1) ? chNeed(chapOf(L) + 1) - chapStars(chapOf(L)) : 0; // P76 次の章まで あと★n
   if (L >= 0 && L < STAGES.length - 1 && (L + 1) % 10 === 0 && unlocked(L + 1)) (save.chOpen ||= {})[chapOf(L) + 1] = 1, persist(); // 開いた章は開いたまま
   $('oNext').hidden = !next;
   // 全面クリアした瞬間（最終面のクリアで全部そろったとき）: お祝いカード
@@ -2130,6 +2185,7 @@ async function end() {
   $('over').querySelectorAll('.conf').forEach(c => c.remove());
   $('over').querySelector('h2').textContent = all ? 'ALL CLEAR!' : found ? '最短ルート 発見！' : n === 3 ? '最短でクリア！' : 'みんな 帰れた！';
   $('over').classList.toggle('found', found && !all);
+  $('over').classList.toggle('s3', n === 3 && !all && !endless); // ★3は、★1・2とはっきりちがう金色のカード（PERFECT!）
   if (all) {
     $('aHero').innerHTML = ['r', 'b', 'y', 'g'].map(c => `<div>${A.penguin(c)}</div>`).join('');
     $('aTot').textContent = total; $('aMax').textContent = `/ ${STAGES.length * 3}`;
@@ -2142,26 +2198,32 @@ async function end() {
   // 次の章が★で閉じているとき: 「つぎへ」は★をふやしやすい面へ。いま足りたら「ひらいたよ！」と知らせて、「つぎへ」で新しい章へ
   openTo = -1;
   const c0 = L >= 0 ? chapOf(L) : 0, i1 = c0 * 10, opened = !custom && !daily && L >= 0 && !all && !!STAGES[i1] && !starsOf(STAGES[i1]) && starsOf(STAGES[i1 - 1]) > 0 && starsBefore > 0 && unlocked(i1) && chapStars(c0) - (starsOf(st) - starsBefore) < chNeed(c0 + 1) && chapStars(c0) >= chNeed(c0 + 1);
-  const short = !custom && !daily && L >= 0 && gateAt() === i1 && !(nextStage() >= 0 && nextStage() < i1) ? chNeed(c0 + 1) - chapStars(c0) : 0; // リンクで先の面を遊んだ人（まだの面が残っている）は、続きの面へ
+  if (opened) c3 = false; // 章がひらいたら、その章へ（チャレンジはホームからまたできる）
+  const short = !c3 && !custom && !daily && L >= 0 && gateAt() === i1 && !(nextStage() >= 0 && nextStage() < i1) ? chNeed(c0 + 1) - chapStars(c0) : 0; // リンクで先の面を遊んだ人（まだの面が残っている）は、続きの面へ
   if (opened) { openTo = i1; (save.chOpen ||= {})[c0 + 1] = 1; persist(); $('oNext').hidden = false; $('oNext').textContent = `第${c0 + 1}章へ`; }
   else if (short) { openTo = gateGo(L); if (openTo >= 0) { $('oNext').hidden = false; $('oNext').textContent = `STAGE ${openTo + 1} で ★をふやす`; } else if (gate) $('oNext').textContent = '★をあつめる'; }
   else if (gate && ns >= 0 && ns < i1) { openTo = ns; $('oNext').textContent = `つづきの STAGE ${ns + 1} へ`; }
+  const c3to = c3 ? c3Next(L) : -1, c3left = c3 ? c3List().length : 0;
+  if (c3) { openTo = c3to; $('oNext').hidden = false; $('oNext').textContent = c3to >= 0 ? `つぎの ★3へ（あと${c3List().filter(k => k !== L).length}面）` : 'ホームへ'; }
   if (st.moved) { $('oNext').hidden = false; $('oNext').textContent = todayDone() ? (ns >= 0 ? `つづきの STAGE ${ns + 1} へ` : 'ステージをえらぶ') : 'きょうの1問へ'; }
   if (xmas) $('oNext').textContent = st.evn < 5 ? `つぎの面へ（${st.evn + 1}/5）` : 'ホームへ';
   $('oSel').textContent = daily || endless || xmas || st.moved ? 'もどる' : 'えらぶ';
-  drawNextCh(opened ? c0 + 1 : !custom && !daily && !all && !short && openTo < 0 && L >= 0 && (L % 10 === 9 || L === STAGES.length - 1) ? chapOf(L) + 1 : 0);
+  drawNextCh(opened ? c0 + 1 : !c3 && !custom && !daily && !all && !short && openTo < 0 && L >= 0 && (L % 10 === 9 || L === STAGES.length - 1) ? chapOf(L) + 1 : 0);
   if (opened) $('over').querySelector('.nextch small')?.replaceChildren(`第${c0 + 1}章が ひらいたよ！`);
-  $('oNext').classList.toggle('long', daily || all || !!st.moved || openTo >= 0);
+  $('oNext').classList.toggle('long', daily || all || !!st.moved || openTo >= 0 || c3);
   // P29 シェアのリンクから来て、まだ1面をクリアしていない人には本編の1面をすすめる（もう一度・返信は小さく残る）
   const go1 = VIA_LINK && !endless && !xmas && L !== 0 && !!STAGES[0] && !starsOf(STAGES[0]);
   $('oNext').dataset.go1 = go1 ? '1' : '';
   if (go1) { $('oNext').hidden = false; $('oNext').textContent = '1面からあそぶ'; $('oNext').classList.add('long'); }
-  $('oNx').hidden = !short;
+  $('oNx').hidden = !short && !(c3 && !c3left);
+  if (c3 && !c3left) $('oNx').innerHTML = '<b>★3チャレンジ</b> <span class="nw">ぜんぶ たっせい！</span>';
   if (short) $('oNx').innerHTML = `<b>あと★${short}</b> で <span class="nw">第${c0 + 1}章「${CHAPTERS[c0]}」が</span> <span class="nw">ひらくよ</span>`;
   $('oRetry').hidden = endless; // エンドレスはやり直さず先へ
   // P26 ★3まであと何手か。「もう一度」を目立たせる（「次へ」は大きいまま）
   const d3 = !endless && s.opt > 0 && n < 3 ? s.moves - s.opt : 0;
-  $('o3').hidden = !d3; if (d3) $('o3').innerHTML = `あと<b>${d3}</b>手 みじかくできるよ`;
+  $('o3').hidden = !d3; if (d3) $('o3').innerHTML = `<span class="nw">あと<b>${d3}</b>手 みじかくできるよ</span>` + (starsOf(st) < 3 && !custom && !daily && L >= 0 ? `<span class="o3g"> → <i>★★★</i>${early ? '' : ` ${A.coin()}+${L >= 100 ? 2 : 5}`}</span>` : '');
+  const tip3 = d3 && !custom && !daily && L >= 0 && !c3 && !short && !save.note?.c3; // はじめて★3を逃したとき1回だけ: 今やり直さなくても、あとでまとめてできる
+  $('o3tip').hidden = !tip3; if (tip3) { (save.note ||= {}).c3 = 1; persist(); }
   $('oRetry').textContent = d3 && s.pens.filter(p => !p.kid).length > 1 ? '順番を変えて もう一度' : 'もう一度';
   const missed = d3 && L >= 0 && !custom && !st.was ? noteMiss(st, d3) : 0; // この面で最短を逃した回数
   if (n === 3 && save.near?.id === st.id) { delete save.near; persist(); }
@@ -2482,7 +2544,7 @@ async function sealCard() {
 }
 // P81 本編のクリア画面で「つぎへ」を押したとき（5〜9面クリアの間に1回だけ）。クリアのよろこびを先に見せるので、自動では出さない（10面のちょい見せと同じ型）
 let clearMain = null, askedOn = null; // clearMain = いまのクリア画面の面（本編のときだけ）／askedOn = そのクリア画面でホーム画面の案内（P80）を出した面
-const dailyReady = () => { const n = mainClear(); return noteOk() && !!CUR && clearMain === CUR && !$('over').hidden && n >= 5 && n < 10 && !save.note?.day && !dailyEver() && askedOn !== CUR; };
+const dailyReady = () => { const n = mainClear(); return !c3 && noteOk() && !!CUR && clearMain === CUR && !$('over').hidden && n >= 5 && n < 10 && !save.note?.day && !dailyEver() && askedOn !== CUR; };
 async function dailyOffer() {
   const st = CUR;
   (save.note ||= {}).day = 1; save.dailyOpen = 1; (save.tut2 ||= {}).t5 = 1; persist(); // タイトルの同じお知らせは出さない
@@ -2550,7 +2612,7 @@ async function backCard(title = 'おかえり！') {
 const TAG = $('title').querySelector('.tag').textContent;
 function drawTag() { $('title').querySelector('.tag').classList.toggle('mail', !!save.mail?.at && !save.mail.got); $('title').querySelector('.tag').textContent = save.mail?.at && !save.mail.got ? (save.mail.at < visit.day ? 'てがみが とどいているよ' : 'あした てがみが ひらけるよ') : TAG; }
 // P84 ちょい見せ
-const sneakReady = () => noteOk() && L === 9 && unlocked(10) && !!CUR && CUR === STAGES[9] && !save.note?.sneak && STAGES.length > 30 && !starsOf(STAGES[30]);
+const sneakReady = () => noteOk() && L === 9 && unlocked(10) && !!CUR && CUR === STAGES[9] && !c3 && !save.note?.sneak && STAGES.length > 30 && !starsOf(STAGES[30]);
 const sneakNext = () => { L = 9; if (unlocked(10)) start(10); else show('select'); };
 let nextBusy = false; // ちょい見せの面を読みこむ間は「つぎへ」を受けつけない（二度押しで先へ進まないように）
 async function sneakOffer() {
@@ -2588,12 +2650,14 @@ function nextPlan() { // 切りかえたあとの行き先。goNext と同じ順
   if (CUR?.moved && !todayDone()) return { today: 1 };
   if (CUR?.daily || CUR?.moved) return main(nextStage());
   if (CUR?.ev) return CUR.evn < 5 ? { ev: CUR.ev, k: CUR.evn } : { show: 'title' };
+  if (c3) return openTo >= 0 ? { ...main(openTo), c3: 1 } : { show: 'title' };
   return L < 0 ? null : openTo >= 0 ? main(openTo) : unlocked(L + 1) ? main(L + 1) : { show: 'select' };
 }
 function goNext() {
   if (nextBusy || !$('noteCard').hidden) return; // 読みこみ中・おしらせカードが出ている間は受けつけない
   if (sneakReady()) return sneakOffer(); // P84 第1章のおわり: 先の仕掛けをちょい見せ
   if (dailyReady()) return dailyOffer(); // P81 5〜9面: きょうの1問の案内（クリア画面を見せたあと、「つぎへ」で）
+  if (c3 && openTo < 0) return show('title'); // ★3チャレンジがぜんぶ終わった・のこりがこの面だけ
   if ($('oNext').dataset.go1) return start(0); // P29 リンクから来た人は1面へ
   if ($('over').classList.contains('endless')) return startEndless(0, run?.course ? D.jstDate() : null); // コースの「もう一度」はきょうのコース
   if ($('over').classList.contains('all')) return endlessOpen() ? (show('title'), openEMode()) : show('select');
@@ -2873,7 +2937,7 @@ const updHost = {
 async function afterUpdate({ plan: p, same }) {
   if (Array.isArray(p.cfx)) cfxQ = p.cfx;
   try {
-    if (p.st) { const i = STAGES.findIndex(x => x.id === p.st); if (i >= 0 && unlocked(i)) start(i); }
+    if (p.st) { const i = STAGES.findIndex(x => x.id === p.st); if (i >= 0 && unlocked(i)) { c3 = !!p.c3; start(i); } }
     else if (p.today) await startDaily();
     else if (EV[p.ev]) await startEvent(EV[p.ev], p.k);
     else if (p.course || p.endless) await startEndless(0, p.course ? D.jstDate() : null);
