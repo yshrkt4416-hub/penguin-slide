@@ -60,7 +60,10 @@
       <p class="wel" id="wel">ようこそ！<wbr>「あそぶ」を<wbr>おしてみよう</p>
       <button type="button" class="big go wait" id="play"><span id="playMain">あそぶ</span><i class="pfing"></i></button>
       <button type="button" class="daily" id="daily" hidden><b>きょうの1問</b></button>
-      <button type="button" class="ghost pick" id="pick" hidden>ステージをえらぶ</button>
+      <div class="menu3">
+        <button type="button" class="ghost pick" id="pick" hidden>ステージをえらぶ</button>
+        <button type="button" class="c3btn" id="c3btn" hidden><b>★3チャレンジ</b><small id="c3n"></small></button>
+      </div>
       <div class="menu2">
         <button type="button" class="sub endless" id="endless" hidden><b>どこまでもペンギン</b></button>
         <button type="button" class="sub" id="make" hidden>マップをつくる<small>ともだちに出題</small></button>
@@ -120,6 +123,7 @@
         <div class="mvc now"><small>いま</small><span><b id="mv">0</b>手</span></div>
         <div class="mvc left"><small id="lfL">あと</small><span><b id="lf">-</b>手</span></div>
         <div class="mpips" id="mPips" aria-hidden="true"></div>
+        <div class="mst" id="mSt" role="img" data-n="3" hidden><i class="on">★</i><i class="on">★</i><i class="on">★</i></div>
       </div>
       <p class="brule" id="bRule"></p>
     </div>
@@ -270,6 +274,15 @@
     </div>
   </div>
 
+  <!-- ★3チャレンジ: 最短でクリアできなかった面だけの一覧（加藤さん 2026-12-30） -->
+  <div class="over homeask c3s" id="c3Sheet" role="dialog" aria-labelledby="c3T" hidden>
+    <div class="card"><h2 id="c3T">★3チャレンジ</h2>
+      <p class="c3lead" id="c3Lead"></p>
+      <div class="c3grid" id="c3Grid"></div>
+      <div class="row"><button type="button" id="c3Go"></button><div class="sub"><button type="button" class="ghost" id="c3Close">とじる</button></div></div>
+    </div>
+  </div>
+
   <!-- P39 きょうの1問のカレンダー（過去7日） -->
   <div class="over homeask cal" id="calSheet" hidden>
     <div class="card"><h2>きょうの1問</h2><p class="cstreak" id="calStreak" hidden></p>
@@ -337,6 +350,7 @@
       <div class="st" id="ost"></div>
       <p id="opp"></p>
       <p class="more3" id="o3" hidden></p>
+      <p class="o3tip" id="o3tip" hidden><span class="nw">あとで ホームの「★3チャレンジ」で</span> <span class="nw">まとめて できるよ</span></p>
       <div class="allc">
         <div class="ahero" id="aHero"></div>
         <p class="atot"><small>あつめた★</small><b id="aTot">0</b><small id="aMax">/ 90</small></p>

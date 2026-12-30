@@ -2237,3 +2237,62 @@ p.hint.sea{background:#ffe3e3;color:#a81818}
 #over .card .row .onx:not([hidden]){white-space:normal;overflow:visible;display:block;margin:4px auto 6px;padding:8px 12px;border-radius:14px;background:#e6f6ff;color:#0b2d5c;font-size:14px;font-weight:800;line-height:1.4}
 #over .card .row .onx b{font-size:18px;color:#a86f00}
 #over .card .row .onx .nw{white-space:nowrap}
+
+/* ==== v1.8.0 1面の目印・★3のよろこび・★3チャレンジ（加藤さん 2026-12-30） ==== */
+/* 1面だけ: 目指す場所の札（上下にゆれる）と、おうちのマスの光、はしまで すべるお手本 */
+.goaltag{position:absolute;width:0;height:0;z-index:8;pointer-events:none;animation:gtag 1s ease-in-out infinite}
+.goaltag b{position:absolute;left:0;bottom:calc(var(--cs)*.5 + 6px);transform:translateX(-50%);padding:3px 11px 4px;border-radius:12px;background:#0b3f7a;color:#fff;font-size:15px;font-weight:900;line-height:1.35;white-space:nowrap;box-shadow:0 3px 0 #072a52}
+.goaltag b::after{content:"";position:absolute;left:50%;top:100%;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top:8px solid #072a52}
+@keyframes gtag{50%{transform:translateY(-7px)}}
+.cell.goal::after{content:"";position:absolute;inset:-3px;border-radius:14px;pointer-events:none;box-shadow:0 0 0 4px #ffc61a;animation:gring 1s ease-in-out infinite}
+@keyframes gring{50%{box-shadow:0 0 0 7px rgba(255,198,26,.45)}}
+.pg.otehon.slide{opacity:0}
+/* 手数の表の右下: いま帰ると★いくつか。最短をこえると3つ目が落ちる */
+.mvs:has(.mst:not([hidden])) .mpips{grid-column:1/3;align-self:center}
+.mst{grid-column:3;display:flex;justify-content:center;gap:3px;height:16px;align-items:center}
+.mst[hidden]{display:none}
+.mst i{font:normal 18px/1 "Lilita One","M PLUS Rounded 1c",sans-serif;color:#c3d3e4}
+.mst i.on{color:#f0a400}
+.mst i.drop{animation:mdrop .7s cubic-bezier(.4,0,.8,.5)}
+@keyframes mdrop{0%{transform:scale(1);color:#f0a400}25%{transform:scale(1.9) rotate(-14deg);color:#f0a400}100%{transform:translateY(26px) rotate(50deg);color:#f0a400;opacity:0}}
+#rs.glow{animation:udglow 1.2s ease-in-out infinite}
+@media (max-height:640px){.mst{height:13px}.mst i{font-size:15px}}
+@media (max-height:520px){.mst{display:none}}
+/* クリア画面: ★3だけ金色 */
+#over.s3 .card{background:linear-gradient(#ffe58a,#fff3c4 90px,#fff 190px)}
+#over.s3 .card h2::before{content:"PERFECT!";display:block;font:400 34px/1 "Lilita One";letter-spacing:1px;color:#ff9d00;-webkit-text-stroke:5px #fff;paint-order:stroke fill;animation:foundin .5s cubic-bezier(.3,1.8,.5,1)}
+#over.s3 .card h2{font-size:19px;color:#8a5200}
+#over.s3 .card .st i.on{filter:drop-shadow(0 0 7px #ffb800)}
+#over:not(.s3):not(.all):not(.endless) .card .st i:not(.on){color:transparent;-webkit-text-stroke:2px #9db6d0}
+.more3 .o3g{white-space:nowrap}.more3 .o3g .coin{width:18px;height:18px;vertical-align:-4px}
+.o3tip{margin:4px 0 2px;font-size:12px;font-weight:800;line-height:1.4;color:#3a6aa3}
+.o3tip[hidden]{display:none}
+#over .card.fc2 .o3tip{display:none}
+#over .card:is(.fc1,.fc2,.fc3,.fc4) h2::before{font-size:26px}
+#over .card.fc4 h2::before{display:none}
+@media (max-height:620px){#over.s3 .card h2::before{font-size:26px}#over.s3 .card h2{font-size:17px}}
+/* ホーム: 「ステージをえらぶ」と「★3チャレンジ」を横にならべる（縦の長さをふやさない） */
+#title .menu3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:min(100%,300px)}
+#title .menu3:not(:has(>button:not([hidden]))){display:none}
+#title .menu3:has(>button[hidden]),#title .menu3:has(.pick.big){grid-template-columns:1fr}
+#title .menu3 button{min-width:0;width:100%;padding-left:4px;padding-right:4px;white-space:nowrap}
+#title .menu3:not(:has(>button[hidden])) .pick:not(.big){font-size:min(14px,3.9vw);letter-spacing:-.02em}
+#title .c3btn{background:#fff6d6;color:#0b2d5c;box-shadow:0 5px 0 #d39a00;font-size:min(14px,3.9vw);line-height:1.15;padding-top:4px;padding-bottom:4px}
+#title .c3btn[hidden]{display:none}
+#title .c3btn b,#title .c3btn small{display:block;font-weight:800}
+#title .c3btn small{font-size:12px;color:#8a5200}
+#title .c3btn:active{transform:translateY(3px);box-shadow:0 2px 0 #d39a00}
+#title .menu:has(.pick.big) .menu3{order:-1}
+/* ★3チャレンジの一覧 */
+.c3s .c3lead{margin:4px 0 10px;font-size:14px;font-weight:800;line-height:1.5;color:#0b2d5c}
+.c3lead b{font:400 22px "Lilita One";color:#a86f00;margin:0 2px}
+.c3grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 8px;max-height:min(38vh,260px);overflow-y:auto;margin:0 0 12px;padding:2px 2px 6px}
+.c3grid button{min-width:0;min-height:54px;padding:4px 2px;border-radius:14px;background:#e6f0fb;color:#0b2d5c;box-shadow:0 4px 0 #b5cfe8;font:400 21px/1.05 "Lilita One"}
+.c3grid button span{display:block;margin-top:2px;font-size:14px;color:#f0a400}
+.c3grid button i{font-style:normal;color:#b9cbdd}
+.c3lead .nw{display:inline-block;white-space:nowrap}
+#title.fit7 .c3btn small{display:none}
+#title.fit7 .menu3 button{min-height:40px;padding-top:2px;padding-bottom:2px}
+#title.fit8 .menu3 button{min-height:36px}#title.fit9 .menu3 button{min-height:32px}
+.more3 .nw,.o3tip .nw{display:inline-block;white-space:nowrap}
+@media (max-width:374px){.more3{padding:3px 10px;font-size:13px}.more3 b{font-size:18px}#over .card .row #oNext.long{font-size:min(19px,5.6vw);padding-left:6px;padding-right:6px}}
