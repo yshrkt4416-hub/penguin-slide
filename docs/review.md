@@ -48,7 +48,7 @@ LINEミニアプリ3本の共通の決まり（2027-01-02）。ふだんの出�
 ## 最初に1回だけ（審査用の置き場所・予定）
 
 1. GitHub に `review` ブランチを `main` と同じコミットで作る。
-2. Cloudflare に Worker `penguin-slide-review` を作る。Production branch は `review`、Deploy command は `npx wrangler deploy --env review`、Build command は空。非本番ブランチのビルドは切る。
+2. Cloudflare に Worker `penguin-slide-review` を作る。Production branch は `review`、Deploy command は `npx wrangler deploy --env review`、Build command は空。作ったときの最初のビルドは `main` から走るので、**Deploy command は作る画面で先に入れる**（入れ忘れたときは公開の前に止まる。ビルドが失敗したら Deploy command を直してやり直す）。非本番ブランチのビルドは切る。
 3. https://penguin-review.katodev.net/ が開けたら、LINE の**審査用**のエンドポイントURLをこれにする。
 
 ## 審査の記録

@@ -3,6 +3,7 @@
 // ベータ beta ブランチ → npx wrangler deploy --env beta  → penguin-slide-beta → https://penguin-beta.katodev.net/
 // 審査用 review ブランチ → npx wrangler deploy --env review → penguin-slide-review → https://penguin-review.katodev.net/ （審査に出すときだけ動かす。docs/review.md）
 // custom_domain: true なので、デプロイすると DNS の行と証明書も Cloudflare が作る。
+// build.command は、ちがう Worker にこの設定が入りそうなとき公開の前に止める（tools/check-worker.mjs）。
 // workers.dev の URL にはアカウント名が入るので出さない。
 {
   "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
@@ -10,15 +11,18 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": false,
   "preview_urls": false,
+  "build": { "command": "node tools/check-worker.mjs penguin-slide" },
   "assets": { "directory": "./" },
   "routes": [{ "pattern": "penguin.katodev.net", "custom_domain": true }],
   "env": {
     "beta": {
+      "build": { "command": "node tools/check-worker.mjs penguin-slide-beta" },
       "workers_dev": false,
       "preview_urls": false,
       "routes": [{ "pattern": "penguin-beta.katodev.net", "custom_domain": true }]
     },
     "review": {
+      "build": { "command": "node tools/check-worker.mjs penguin-slide-review" },
       "workers_dev": false,
       "preview_urls": false,
       "routes": [{ "pattern": "penguin-review.katodev.net", "custom_domain": true }]
