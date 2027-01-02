@@ -77,6 +77,9 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: 旧セーブ互換
         run: node tests/oldsave.mjs
+      - name: 公開の設定がちがう Worker に入らないか
+        if: always()
+        run: node tests/worker.mjs
       - name: 新しいドメインでの動き（LIFF ID・ベータの分け方）
         if: always()
         run: node tests/domain.mjs
