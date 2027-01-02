@@ -1,4 +1,4 @@
-// CI 16: P81〜P86 また遊びたくなる流れ（加藤さん 2026-12-24）。はじめての人の初日〜翌日を、日付を進めて通す。
+// CI 16: P81〜P86 また遊びたくなる流れ（オーナー 2026-12-24）。はじめての人の初日〜翌日を、日付を進めて通す。
 //   ・5面クリアの「つぎへ」で「きょうの1問」の案内が1回（クリア画面には自動で出さない 2026-12-26）。やってみる→デイリー→クリアで「あしたは🔥2日目」
 //   （v1.7.0: 案内カードの目立つボタンは「つづきへ」。おかえりは手紙と1枚にまとめ、閉じるとホーム）
 //   ・ホームで封の手紙が1回（はじめて遊んだ日だけ）。同じ日は開かない。べつの日に「おかえり！」→かばん→2択。2回目は出ない
@@ -215,7 +215,7 @@ job('board', async () => { // 差し替えた面（stages.json の v）
   await e.go(); const s = await e.save(); ok(s.stars[st.id] === 3 && !s.best[st.id] && !s.mv[st.id] && s.best[other.id] === 2345, '★は残り、差し替えた面の最速だけ取り直し'); ok(!s.near && !s.miss[st.id] && s.miss[other.id] === 1, '差し替えた面は「おしい面。あとn手」に出さない（盤がちがうので）'); ok(await e.vis('title'), '前の盤面の途中の手順では再開しない'); await e.ctx.close();
   for (const [v, w] of [['', false], ['&v=' + st.v, true]]) { const n = await env({ save: at(i + 1) }); await n.go(`&st=${st.id}&m=9&t=3000${v}`); ok(/ともだちの記録/.test(await n.page.textContent('#bRule')) === w, `リンクの記録（${v || '前の盤面'}）は${w ? '比べる' : '比べない'}`); await n.ctx.close(); }
 });
-job('visit', async () => { // 「おかえり！」は開いた直後だけ（加藤さん 12/25）
+job('visit', async () => { // 「おかえり！」は開いた直後だけ（オーナー 12/25）
   const home = async p => { await p.$eval('#gHome', b => b.click()); await p.waitForTimeout(500); await p.$eval('#ghYes', b => b.click()); await p.waitForTimeout(2500); };
   let e = await env({ save: { ...at(6), note: { day: 1 }, mail: { at: DAY1 } } }), p = e.page; await e.go(); // 遊んでいる途中に0時をまたぐ
   await p.evaluate(() => PS.start(6)); await p.waitForTimeout(1500); await p.clock.setSystemTime(new Date('2027-01-13T00:02:00+09:00')); await home(p);

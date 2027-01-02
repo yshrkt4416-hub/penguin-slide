@@ -231,7 +231,7 @@ function setupKpi() {
   if (!xs) {
     xs = ss.insertSheet(XSHEET);
     xs.getRange(1, 1, 1, 3).setValues([['開始', '終了', 'メモ']]).setFontWeight('bold').setBackground('#dbe5f1');
-    xs.getRange(2, 1, 1, 3).setValues([[new Date('2026-01-01T00:00:00+09:00'), new Date(), '公開前のテスト（加藤さん・Claude・ご家族）']]);
+    xs.getRange(2, 1, 1, 3).setValues([[new Date('2026-01-01T00:00:00+09:00'), new Date(), '公開前のテスト']]);
     xs.getRange('A:B').setNumberFormat('yyyy/MM/dd HH:mm');
     xs.setColumnWidth(1, 150); xs.setColumnWidth(2, 150); xs.setColumnWidth(3, 360); xs.setFrozenRows(1);
     xs.getRange('E1').setValue('この期間の記録はKPIに入りません。行を足すと除外する期間を増やせます（開始・終了は日時）。').setFontColor('#666666');

@@ -21,7 +21,7 @@ const VIA_LINK = ['q', 'st', 'daily', 'course'].some(k => params.has(k)); // シ
 
 // ---------- data ----------
 let STAGES = [];
-// P66 ?fresh=1: はじめての人と同じ状態で遊ぶ（加藤さんの確認用）。ふだんのセーブには触らず、別のキーを使う。
+// P66 ?fresh=1: はじめての人と同じ状態で遊ぶ（オーナーの確認用）。ふだんのセーブには触らず、別のキーを使う。
 // そのタブで最初に開いたときだけ別キーを空にする（リロードや LINE の裏の再読み込みでは消さないので、途中から続く）
 const FRESH = params.get('fresh') === '1';
 const SAVE_KEY = key(FRESH ? 'penguin-slide-fresh' : 'penguin-slide-save-v1');
@@ -170,7 +170,7 @@ $('ctabs').onclick = e => { const b = e.target.closest('button'); if (!b) return
 // タイトル: 未クリアの面があれば「つづきから STAGE n」で1タップでゲームへ。はじめての人は「あそぶ」で1面へ。
 const nextStage = () => STAGES.findIndex((st, i) => !starsOf(st) && unlocked(i));
 // タイトルが縦に収まらないとき（320×568 でボタンが多い日など）、下のふちをうすくして「下にまだある」とわかるようにする
-// P65 タイトルはスマホ1画面に収める（スクロールさせない。加藤さんの禁止事項。デザイン係 v40）。
+// P65 タイトルはスマホ1画面に収める（スクロールさせない。オーナーの禁止事項。デザイン係 v40）。
 // ふだんは CSS の dvh で縮む。それでもあふれたら fit1〜fit7 を1つずつ足して詰める（ボタンは消さない）
 function titleFade() {
   const t = $('title'); if (!t || t.hidden) return;
@@ -718,7 +718,7 @@ function applyWear() {
 }
 const wearOk = () => WEARS[0].need();
 const penguinWith = (c, id) => { const keep = A.WEAR.now; A.WEAR.now = id; const h = A.penguin(c); A.WEAR.now = keep; return h; };
-// ---------- ★で完成していくドット絵（js/pics.js。加藤さん 2026-12-27）----------
+// ---------- ★で完成していくドット絵（js/pics.js。オーナー 2026-12-27）----------
 const starSum = () => STAGES.reduce((a, x) => a + starsOf(x), 0);
 // ホームのカード。前にホームで見たあとに増えた★のかけらは、ぽんぽんと埋まる動きで見せる（save.picSeen = 前に見た★の合計）
 let picDrawn = -1;
@@ -921,7 +921,7 @@ function nextToast() {
   $('app').appendChild(t); Snd.play('best');
   setTimeout(() => { t.remove(); toasting = false; nextToast(); }, 3000);
 }
-// コレクション（もと「じっせき」。加藤さん 12/20「もっとコレクションらしく」、デザイン v47）
+// コレクション（もと「じっせき」。オーナー 12/20「もっとコレクションらしく」、デザイン v47）
 // 2つのタブ: 「★で できる絵」（いつも最初）と「メダル」
 let colTab = 'pic';
 function drawCollection() {
@@ -1160,7 +1160,7 @@ $('s3go').onclick = () => {
   const i = list.find(k => k > go3Last) ?? list[0];
   go3Last = i; Snd.play('tap'); c3 = gateAt() < 0; start(i); // 章が★で閉じている間は、章をひらく流れ（gateGo）のまま
 };
-// ---------- ★3チャレンジ（加藤さん 2026-12-30）: 最短でクリアできなかった面だけを、ホームからまとめて遊ぶ ----------
+// ---------- ★3チャレンジ（オーナー 2026-12-30）: 最短でクリアできなかった面だけを、ホームからまとめて遊ぶ ----------
 // c3 = チャレンジ中。クリアの「つぎへ」が、つぎの「★3まだの面」へ進む。ホームやステージ選択に出たら終わり
 let c3 = false;
 const c3List = () => STAGES.map((st, i) => i).filter(i => starsOf(STAGES[i]) > 0 && starsOf(STAGES[i]) < 3);
@@ -1445,7 +1445,7 @@ function layout() {
   for (const e of [fingerEl, goalEl]) if (e) put(e, pos(+e.dataset.r, +e.dataset.j)); // 大きさが変わったら、指とゴールの札も合わせ直す
   if (slideEl) { const p = s.pens[0]; put(slideEl, pos(p.r, p.j)); }
 }
-// 海の面の絵（加藤さん 2026-12-27 B案「はしが割れた流氷」）: 盤=割れた氷の板（.slab）、まわり=画面いっぱいの海と氷のかけら（#seaBg）。
+// 海の面の絵（オーナー 2026-12-27 B案「はしが割れた流氷」）: 盤=割れた氷の板（.slab）、まわり=画面いっぱいの海と氷のかけら（#seaBg）。
 // 線で囲むと「止まるカベ」に見えるので、枠は描かない。大きさが変わったときだけ描き直す。
 let seaKey = '';
 function drawSea() {
@@ -1577,7 +1577,7 @@ function markHomes() {
   grid.querySelectorAll('.cell.done').forEach(c => c.classList.remove('done'));
   for (const p of s.pens) if (p.home) cellEl(p.r, p.j).classList.add('done');
 }
-// 手数の表（加藤さん 2026-12-29）: 目標（最短）・いま・あと を大きくならべ、下に目標の数だけのメモリ。目標をこえたら「あと」が赤い「オーバー」に変わる
+// 手数の表（オーナー 2026-12-29）: 目標（最短）・いま・あと を大きくならべ、下に目標の数だけのメモリ。目標をこえたら「あと」が赤い「オーバー」に変わる
 function drawGoal() {
   const g = $('mvs'), o = s.opt > 0 ? s.opt : 0, left = o - s.moves, over = !!o && left < 0;
   if (+$('mv').textContent !== s.moves) { g.classList.remove('tick'); void g.offsetWidth; g.classList.add('tick'); }
@@ -2292,7 +2292,7 @@ async function end() {
     rk.classList.add('in');
   }
 }
-// ---------- 最短を見つけたよろこび・順番を変えてもう一度・村のあかり（加藤さん 2026-12-25）----------
+// ---------- 最短を見つけたよろこび・順番を変えてもう一度・村のあかり（オーナー 2026-12-25）----------
 // その面ではじめての★3か（ヒントなし・自分で見つけたとき）。本編・きょうの1問・イベント・岩が動いた面
 const starsWas = st => st.moved ? 0 : st.daily ? save.daily[st.daily]?.stars || 0 : st.ev ? evSave(EV[st.ev])[st.id] || 0 : starsOf(st);
 const isFound = () => !demo && !!CUR && s.opt > 0 && s.moves === s.opt && !hintCount && !CUR.practice && !CUR.endless && !CUR.from && CUR.id !== 'custom' && starsWas(CUR) < 3;
@@ -2507,7 +2507,7 @@ const hgEnd = () => { $('homeGift').hidden = true; if (!$('title').hidden) tutTi
 $('hgWear').onclick = () => { if (A.WEAR.now !== 'yane') toggleWear('yane'); hgEnd(); };
 $('hgClose').onclick = hgEnd;
 
-// ---------- P81〜P84 また遊びたくなる流れ（加藤さん 2026-12-24。企画 https://claude.ai/artifact/W2JaFEZa8s8uEFVmep5scY ）----------
+// ---------- P81〜P84 また遊びたくなる流れ（オーナー 2026-12-24。企画 https://claude.ai/artifact/W2JaFEZa8s8uEFVmep5scY ）----------
 // 初日のうちに「あしたの楽しみ」を1つ手わたし、べつの日に来た人を出迎える。どれも1人1回だけ。期限や連続の条件はつけない。
 //   P81 5面クリアの画面の「つぎへ」で「きょうの1問」を案内       save.note.day
 //   P82 封をした手紙（初日だけ、ホームにもどったとき）→ べつの日にひらくと「ゆうびんかばん」   save.mail = { at: 封の手紙を見せた日, got: ひらいた日 }
@@ -2571,7 +2571,7 @@ async function welcomeBack() {
   if (w === 'yes' && A.WEAR.now !== 'kaban') toggleWear('kaban');
   if (w !== null && movedDue()) return backCard('きょうは|なにする？'); // きのう予告した「岩が1つ うごくよ」の面だけは、つづけて見せる。おしい面は次に開いたときに
 }
-// ---------- きのうの面が、また遊びたくなる（加藤さん 2026-12-25）。1日に1枚だけ ----------
+// ---------- きのうの面が、また遊びたくなる（オーナー 2026-12-25）。1日に1枚だけ ----------
 //   きょうの1問をクリアすると、その面の岩を1つ動かした面を先に作っておく（save.moved）。できたときだけ「あした、岩が1つ うごくよ」と予告する
 //   最短を逃した面・途中でやめた面は「おしい面」として1つだけ覚える（save.near = { id, day, k: あと何手（0 = 途中でやめた） }）
 const todayDone = () => !!save.daily[D.jstDate()]?.stars;
@@ -2798,7 +2798,7 @@ async function tut(k, opts) {
   if (r.skip) { save.tut2 = { ...(save.tut2 || {}), all: 1 }; persist(); return false; }
   return true;
 }
-// はじめてのホーム: 「あそぶ」を押す場所を教える（加藤さん 2026-12-27）。吹き出しは画面に組みこみ（index.html の #wel と指の絵。#title.first のときだけ）。
+// はじめてのホーム: 「あそぶ」を押す場所を教える（オーナー 2026-12-27）。吹き出しは画面に組みこみ（index.html の #wel と指の絵。#title.first のときだけ）。
 // 画面を暗くしたり操作を止めたりしない＝開いた瞬間の明るい絵をそのまま見せる
 let guided = false;
 function firstGuide() { if (!guided && noteOk()) { guided = true; Mx.track('tut', { step: 't1', skip: false }); } }
@@ -2954,7 +2954,7 @@ $('app').addEventListener('scroll', () => { $('app').scrollLeft = 0; $('app').sc
 let loadFail = false;
 let lineInfo;
 const lineReady = Line.initLine().then(line => { lineInfo = line; $('ver').textContent = verText(line); }).finally(() => { lineDone = true; });
-{ // バージョン表示を3秒以内に7回たたくと「テスト端末」の印を付け外し（この端末の記録を集計から外す。加藤さん・家族の試し遊び用）。表示に「/ テスト端末」が出る
+{ // バージョン表示を3秒以内に7回たたくと「テスト端末」の印を付け外し（この端末の記録を集計から外す。運営者の試し遊び用）。表示に「/ テスト端末」が出る
   let n = 0, tm = 0;
   $('ver').addEventListener('click', () => {
     clearTimeout(tm); tm = setTimeout(() => { n = 0; }, 3000);
