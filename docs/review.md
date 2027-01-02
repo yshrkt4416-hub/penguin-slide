@@ -7,7 +7,7 @@ LINEミニアプリ3本の共通の決まり（2027-01-02）。ふだんの出�
 | | ブランチ | URL | いつ動かすか |
 |---|---|---|---|
 | ベータ | `beta` | https://penguin-beta.katodev.net/ | いつでも。直しはまずここ |
-| 本番 | `main` | https://penguin.katodev.net/ （移行中） | 実機で確かめ、オーナーが「本番に出して」と言ったとき |
+| 本番 | `main` | https://penguin.katodev.net/ | 実機で確かめ、オーナーが「本番に出して」と言ったとき |
 | 審査用（予定） | `review` | https://penguin-review.katodev.net/ | **審査に出すとき・出し直すときだけ** |
 
 - 審査用は本番と**同じコミット**にする。ちがいは LIFF ID（審査用）と、計測を送らないことだけ。どちらも `js/config.js` がドメインを見て切りかえるので、`review` だけの直しは入れない。
@@ -46,8 +46,6 @@ LINEミニアプリ3本の共通の決まり（2027-01-02）。ふだんの出�
 | 本番用のエンドポイントURL | 原則いる | **「更新」を押すと審査を待たずにすぐ一般の人へ反映される。**審査用を新しいページにして申請し、本番用は承認のあとで変える。障害のときの一時的な変更と、元に戻すのは再審査なしでよい |
 
 ## 最初に1回だけ（審査用の置き場所・予定）
-
-本番を penguin.katodev.net に移し終えてからする。
 
 1. GitHub に `review` ブランチを `main` と同じコミットで作る。
 2. Cloudflare に Worker `penguin-slide-review` を作る。Production branch は `review`、Deploy command は `npx wrangler deploy --env review`、Build command は空。非本番ブランチのビルドは切る。

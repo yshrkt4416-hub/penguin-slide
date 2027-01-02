@@ -5,12 +5,12 @@
 | | URL | もとのブランチ | 置き場所 | セーブ | 計測 |
 |---|---|---|---|---|---|
 | ベータ | https://penguin-beta.katodev.net/ | `beta` | Cloudflare（`penguin-slide-beta`） | `penguin-slide-beta-…` | 送らない |
-| 本番（予定） | https://penguin.katodev.net/ | `main` | Cloudflare（`penguin-slide`） | `penguin-slide-save-v1` など | 送る |
+| 本番 | https://penguin.katodev.net/ | `main` | Cloudflare（`penguin-slide`） | `penguin-slide-save-v1` など | 送る |
 | 審査用（予定） | https://penguin-review.katodev.net/ | `review` | Cloudflare（`penguin-slide-review`） | 本番と同じ名前（ドメインが別なので記録も別） | 送らない |
-| いまの本番 | https://yshrkt4416-hub.github.io/penguin-slide/ | `main` | GitHub Pages | 同上 | 送る |
+| 前の本番 | https://yshrkt4416-hub.github.io/penguin-slide/ | `main` | GitHub Pages | 同上 | 送る |
 | 前のベータ | https://yshrkt4416-hub.github.io/penguin-slide/beta/ | `beta` | GitHub Pages | `penguin-slide-beta-…` | 送らない |
 
-本番を `penguin.katodev.net` へ移している途中（進み具合と手順は [domain-move.md](domain-move.md)）。セーブはドメインごとに別で、引き継がない。
+2027-01-02 に github.io から移した（[domain-move.md](domain-move.md)）。セーブはドメインごとに別で、引き継がない。前の本番と前のベータも、同じブランチから出続ける（LINE からは開かない）。
 
 - Cloudflare は、ブランチにマージするとすぐ出す（test を待たない）。**PR の test が全部緑になってからマージする。**
 - GitHub Pages の公開は `.github/workflows/pages.yml` がする。`main` か `beta` に変更が入り、そのブランチの `test` が全部通ったら、両方をまとめて出し直す。テストが落ちたら前の版のまま。
@@ -64,7 +64,7 @@ LINEミニアプリのチャネルには3つの入口があり、それぞれ LI
 |---|---|---|---|
 | 開発用（管理者・テスターだけ） | `2013266013-yl5EuiVg` | **いつもベータ** `https://penguin-beta.katodev.net/` | 設定ずみ |
 | 審査用 | `2013266015-OGiQYk2w` | `https://penguin-review.katodev.net/`（本番と同じコミット。計測は送らない） | LINE の仮のページ。申請の前に変える（予定） |
-| 本番用（一般の人） | `2013266016-vo3VSns1` | `https://penguin.katodev.net/` | 前のURL（github.io）。これから変える（予定） |
+| 本番用（一般の人） | `2013266016-vo3VSns1` | `https://penguin.katodev.net/` | 設定ずみ |
 
 - 一般の人に配るリンクは `https://miniapp.line.me/2013266016-vo3VSns1`。ドメインが変わっても同じ。
 - エンドポイントURLを変えたら、3つとも `https://miniapp.line.me/<LIFF ID>` のページの `liffEndpointUrl` で行き先を確かめる。公式ガイドには「未認証の間は開発用の内容が本番用に反映される」とあるが、2026-12-21 と 2027-01-02 に開発用の URL を変えたとき、本番用の URL は変わらなかった。
