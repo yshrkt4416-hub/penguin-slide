@@ -77,6 +77,9 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: 旧セーブ互換
         run: node tests/oldsave.mjs
+      - name: 公開ドメインの引っこし（記録が引き継がれる）
+        if: always()
+        run: node tests/move.mjs
       - name: 340px表示
         if: always()
         run: node tests/narrow.mjs
