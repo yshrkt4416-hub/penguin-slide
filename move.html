@@ -24,7 +24,7 @@
   ['daily-v1', 'sound-v1', 'tester', 'uid'].forEach(function (k) { var v = read(pfx + k); if (v) out[k] = v; });
   var bytes = new TextEncoder().encode(JSON.stringify(out)), s = '';
   for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
-  location.replace('https://penguin.katodev.net/' + (beta ? 'beta/' : '') + '#mv=' + btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''));
+  location.replace((beta ? 'https://penguin-beta.katodev.net/' : 'https://penguin.katodev.net/') + '#mv=' + btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''));
 })();
 </script>
 </body>

@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { launch, ROOT, SAVE_KEY } from './lib.mjs';
 
-const OLD = 'https://yshrkt4416-hub.github.io/penguin-slide/', NEW = 'https://penguin.katodev.net/';
+const OLD = 'https://yshrkt4416-hub.github.io/penguin-slide/', NEW = 'https://penguin.katodev.net/', NEWB = 'https://penguin-beta.katodev.net/';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.ttf': 'font/ttf', '.woff2': 'font/woff2' };
 const { browser, open } = await launch();
 let bad = 0;
@@ -24,7 +24,7 @@ async function setup({ old = {}, now = {}, down = false } = {}) {
     try { await r.fulfill({ body: await readFile(join(ROOT, p)), contentType: TYPES[extname(p)], headers: { 'access-control-allow-origin': '*' } }); }
     catch { await r.fulfill({ status: 404, body: 'none' }); }
   };
-  await o.ctx.route(OLD + '**', serve); await o.ctx.route(NEW + '**', serve);
+  await o.ctx.route(OLD + '**', serve); await o.ctx.route(NEW + '**', serve); await o.ctx.route(NEWB + '**', serve);
   const was = st.down; st.down = false;
   for (const [base, kv] of [[OLD, old], [NEW, now]]) {
     await o.page.goto(base + 'none'); await o.page.evaluate(kv => { for (const k in kv) localStorage.setItem(k, typeof kv[k] === 'string' ? kv[k] : JSON.stringify(kv[k])); }, kv);
@@ -74,7 +74,9 @@ const moved = h => h.some(u => u.includes('move.html'));
   const t = await setup({ old: { [SAVE_KEY]: SAVE, 'penguin-slide-beta-save-v1': { ...SAVE, stars: { s01: 2 } } } });
   await t.go(NEW + '?ch=review'); ok(!moved(t.hops), '審査用の入口では行かない');
   await t.go(NEW + '?fresh=1'); ok(!moved(t.hops), 'おためしでは行かない');
-  await t.go(NEW + 'beta/'); ok(JSON.parse(await t.ls('penguin-slide-beta-save-v1')).stars.s01 === 2 && !await t.ls('penguin-slide-moved-v1'), 'ベータはベータの記録だけ'); await t.ctx.close();
+  await t.go(NEWB); ok(JSON.parse(await t.ls('penguin-slide-beta-save-v1')).stars.s01 === 2 && !await t.ls(SAVE_KEY) && (await t.page.title()).includes('ベータ'), 'ベータはベータの記録だけ');
+  const id = p => t.page.evaluate(async () => (await import('/js/config.js')).LIFF_ID);
+  ok(await id() === '2013266013-yl5EuiVg', '新しいベータは開発用の LIFF ID'); await t.go(NEW); ok(await id() === '2013266016-vo3VSns1', '新しい本番は本番用の LIFF ID'); await t.ctx.close();
 }
 { // いまのドメイン
   const t = await setup({ old: { [SAVE_KEY]: SAVE } }); await t.go(OLD);
