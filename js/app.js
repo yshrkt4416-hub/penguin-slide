@@ -11,7 +11,7 @@ import * as Mx from './metrics.js';
 import * as Pic from './pics.js';
 import * as Up from './update.js';
 
-const VERSION = '1.9.1';
+const VERSION = '1.9.3';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む

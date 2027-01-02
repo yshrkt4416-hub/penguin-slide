@@ -6,10 +6,10 @@
 //   ほかにも開いている画面があれば ② は断る（そちらが遊んでいる途中かもしれないので）。
 // - 取り直したファイルが本当に新しい版か（app.js の VERSION が V か）を確かめ、違えば入れかえない。
 // - ?nosw をつけて開くと、この仕組みを外して普通に読み込む（困ったとき用）。
-const V = '1.9.1';
+const V = '1.9.3';
 const ROOT = new URL('./', self.location).href;
 // ベータ版（/beta/ に置いた beta ブランチ）は同じサイトの中なので、しまい物の名前を分けて、互いに消し合わないようにする
-const BETA = /\/beta\/$/.test(ROOT);
+const BETA = /\/beta\/$/.test(ROOT) || self.location.hostname === 'penguin-beta.katodev.net';
 const PFX = BETA ? 'penguin-slide-beta-' : 'penguin-slide-';
 const CACHE = PFX + V;
 const FILES = [

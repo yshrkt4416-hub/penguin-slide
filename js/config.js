@@ -1,6 +1,9 @@
 // ベータ版（https://yshrkt4416-hub.github.io/penguin-slide/beta/ 、beta ブランチから自動公開）で動いているか。
 // ベータではセーブ・設定を本番と別のキーにしまい、計測は送らない（docs/release.md）。
-export const BETA = typeof location !== 'undefined' && /\/beta\//.test(location.pathname); // node のテストでは location がない
+// 新しいドメインでは https://penguin-beta.katodev.net/ がベータ（docs/domain-move.md）。
+const HOST = typeof location !== 'undefined' ? location.hostname : '';
+const BETA_HOST = HOST === 'penguin-beta.katodev.net';
+export const BETA = BETA_HOST || typeof location !== 'undefined' && /\/beta\//.test(location.pathname); // node のテストでは location がない
 // 本番と同じ名前のキーを、ベータでは penguin-slide-beta-… に読みかえる（本番のキー名は変えない＝セーブはそのまま）
 export const key = k => BETA ? k.replace(/^penguin-slide-/, 'penguin-slide-beta-') : k;
 
@@ -10,9 +13,9 @@ export const key = k => BETA ? k.replace(/^penguin-slide-/, 'penguin-slide-beta-
 // 開発用のエンドポイントURLをベータのURLにして、その LIFF ID を LIFF_ID_BETA に入れる（空ならベータはLINEにつながないWebページとして動く）。
 // 2026-12-21 オーナー: 開発用 2013266013-yl5EuiVg（エンドポイント=ベータ）/ 審査用 2013266015-OGiQYk2w / 本番用 2013266016-vo3VSns1
 const LIFF_ID_PROD = '2013266016-vo3VSns1';
-// いまは開発用のエンドポイントも本番URLなので、ベータは LINE につながないWebページとして動かす（空）。
-// LINEの中でベータを試すときは、開発用のエンドポイントをベータURLにして 2013266013-yl5EuiVg を入れる（docs/release.md）。
-const LIFF_ID_BETA = '';
+// 新しいドメインのベータだけ LINE につなぐ（開発用のエンドポイント = https://penguin-beta.katodev.net/ ）。
+// GitHub Pages のベータ（…/beta/）は、これまでどおり LINE につながないWebページとして動かす（空）。
+const LIFF_ID_BETA = BETA_HOST ? '2013266013-yl5EuiVg' : '';
 // 認証の審査では、審査担当者が審査用の入口（審査用 LIFF ID）から開く。liff.init には開いた入口の LIFF ID を渡す決まりなので、
 // 審査用のエンドポイントURLだけ …/penguin-slide/?ch=review にしておき、その印があれば審査用の LIFF ID を使う（中身は本番と同じ）。
 const LIFF_ID_REVIEW = '2013266015-OGiQYk2w';
@@ -48,5 +51,4 @@ export const HOME_SHORTCUT = false;
 
 // シェアのカード（Flex Message）の画像を置いている公開URL。計測もこのURLの下からだけ送る。画像は https で外から見える場所に置く必要がある。
 // 新しいドメイン（docs/domain-move.md）で開いたときは、そちらを使う。
-export const PUBLIC_BASE = typeof location !== 'undefined' && location.hostname === 'penguin.katodev.net'
-  ? 'https://penguin.katodev.net/' : 'https://yshrkt4416-hub.github.io/penguin-slide/';
+export const PUBLIC_BASE = HOST === 'penguin.katodev.net' || BETA_HOST ? `https://${HOST}/` : 'https://yshrkt4416-hub.github.io/penguin-slide/';

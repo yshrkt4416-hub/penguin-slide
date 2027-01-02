@@ -5,58 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#5fd3ff">
 <title>PENGUIN SLIDE!</title>
-<script>
-// 公開ドメインの引っこし（docs/domain-move.md）: 新しいドメインではじめて開いたとき、前のドメインの move.html へ1回だけ行き、この端末の記録を受けとって戻る。
-// 新しいドメイン以外では何もしない。受けとりが済むまでゲームを始めない（__boot は、いちばん下の script が使う）。
-(function () {
-  var wait = null, go = function () { var f = wait; wait = 0; if (f) f(); };
-  window.__boot = function (f) { if (wait === 0) f(); else wait = f; };
-  var D = 'penguin-slide-', beta = /\/beta\//.test(location.pathname), P = D + (beta ? 'beta-' : ''), DONE = P + 'moved-v1', PEND = P + 'moving-v1';
-  var OLD = 'https://yshrkt4416-hub.github.io/penguin-slide/' + (beta ? 'beta/' : '') + 'move.html';
-  if (location.hostname !== 'penguin.katodev.net' || window.top !== window.self) return go();
-  var obj = function (v) { return v && typeof v === 'object' && !Array.isArray(v); };
-  var sum = function (v) { var n = 0, s = obj(v.stars) ? v.stars : {}; for (var k in s) n += +s[k] || 0; return n; };
-  // 先に新しいドメインで少し遊んでいた（受けとりに失敗していた）ときは、両方の良いほうを残す
-  var merge = function (a, b) {
-    var hi = sum(a) >= sum(b) ? a : b, lo = hi === a ? b : a, r = Object.assign({}, lo, hi), k, i;
-    for (k in r) if (obj(hi[k]) && obj(lo[k])) r[k] = Object.assign({}, lo[k], hi[k]);
-    ['stars', 'best', 'coins'].forEach(function (k) {
-      if (!obj(hi[k]) || !obj(lo[k])) return;
-      for (i in lo[k]) if (typeof lo[k][i] === 'number' && typeof hi[k][i] === 'number') r[k][i] = Math[k === 'best' ? 'min' : 'max'](lo[k][i], hi[k][i]);
-    });
-    if (+lo.tickets > +hi.tickets) r.tickets = lo.tickets;
-    return r;
-  };
-  try {
-    var back = sessionStorage.getItem(PEND), mv = /^#mv=(.*)$/.exec(location.hash);
-    if (back) sessionStorage.removeItem(PEND);
-    if (mv) history.replaceState(null, '', back || location.pathname + location.search); // もとの URL（面へのリンクや LINE の情報）にもどす
-    if (mv && back) { // 自分から取りに行ったときだけ受けとる（よそのリンクで記録を書きかえられないように）
-      var raw = atob(mv[1].replace(/-/g, '+').replace(/_/g, '/')), u = new Uint8Array(raw.length);
-      for (var i = 0; i < raw.length; i++) u[i] = raw.charCodeAt(i);
-      var got = JSON.parse(new TextDecoder().decode(u));
-      ['save-v1', 'daily-v1', 'sound-v1', 'tester', 'uid'].forEach(function (k) {
-        var v = got[k], now = localStorage.getItem(P + k);
-        if (typeof v !== 'string') return;
-        if (now && k !== 'save-v1') return;
-        if (now) { try { now = JSON.parse(now); } catch (e) { now = null; } if (obj(now)) v = JSON.stringify(merge(JSON.parse(v), now)); }
-        localStorage.setItem(P + k, v);
-        if (localStorage.getItem(P + k) !== v) throw new Error('move: ' + k);
-      });
-      localStorage.setItem(DONE, '1');
-      return go();
-    }
-    // 受けとり済み・もどってきたのに荷物がない（次に開いたときにまた試す）・おためし・審査用の入口
-    if (back || localStorage.getItem(DONE) || /[?&](fresh=1|show=|ch=review)/.test(location.search) || /fresh(=|%3D)1/.test(location.search)) return go();
-    sessionStorage.setItem(PEND, location.pathname + location.search + location.hash);
-    if (!sessionStorage.getItem(PEND)) return go();
-    // 前のドメインにつながるときだけ行く（電波がないときに、開けないページで止まらないように）
-    var end = false, no = function () { if (end) return; end = true; sessionStorage.removeItem(PEND); go(); };
-    setTimeout(no, 4000);
-    fetch(OLD, { cache: 'no-store', credentials: 'omit' }).then(function (r) { if (!r.ok) return no(); if (!end) { end = true; location.replace(OLD); } }, no);
-  } catch (e) { console.warn('[move]', e); go(); }
-})();
-</script>
 <meta name="claude:search" content="ペンギンを氷の上ですべらせて同じ色のおうちに帰す、スマホ向けの氷すべりパズル。LINEミニアプリ版で、タイトル、ステージ選択、★評価つきのクリア画面がある。ポップな南極テーマのパズルゲーム。">
 <link rel="icon" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
@@ -134,7 +82,7 @@
   (function () {
     var t = document.getElementById('title'), p = document.getElementById('play');
     try {
-      var f = /[?&]fresh=1/.test(location.search), k = 'penguin-slide-' + (/\/beta\//.test(location.pathname) ? 'beta-' : '') + (f ? 'fresh' : 'save-v1'), v = JSON.parse(localStorage.getItem(k) || '{}') || {};
+      var f = /[?&]fresh=1/.test(location.search), k = 'penguin-slide-' + (location.hostname === 'penguin-beta.katodev.net' || /\/beta\//.test(location.pathname) ? 'beta-' : '') + (f ? 'fresh' : 'save-v1'), v = JSON.parse(localStorage.getItem(k) || '{}') || {};
       if (Object.keys(v.stars || {}).length || Object.values(v.daily || {}).some(function (d) { return d && d.stars; })) { t.classList.remove('first'); var c = document.getElementById('picCard'); c.classList.remove('demo'); c.innerHTML = '<span class="pf"></span><span class="pt"></span>'; p.innerHTML = '<span id="playMain">つづきから</span>'; }
     } catch (e) {}
     p.addEventListener('click', function () { if (p.classList.contains('wait')) { window.__early = 1; p.classList.add('early'); } });
@@ -433,7 +381,7 @@
     </div>
   </div>
 </div>
-<script>__boot(function () { var s = document.createElement('script'); s.type = 'module'; s.src = 'js/app.js'; document.body.appendChild(s); });</script>
+<script type="module" src="js/app.js"></script>
 <div id="turn" role="alert" aria-live="polite">
   <div class="ph"><svg viewBox="0 0 40 52" aria-hidden="true"><ellipse cx="20" cy="30" rx="15" ry="19" fill="#2f8cff"/><ellipse cx="20" cy="34" rx="10" ry="13" fill="#fff"/><circle cx="14" cy="20" r="4" fill="#fff"/><circle cx="26" cy="20" r="4" fill="#fff"/><circle cx="15" cy="21" r="2.2" fill="#0b2d5c"/><circle cx="25" cy="21" r="2.2" fill="#0b2d5c"/><path d="M17 26h6l-3 4z" fill="#ffc61a"/></svg></div>
   <b>スマホをたてにしてね</b>
