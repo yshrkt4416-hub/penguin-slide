@@ -149,12 +149,12 @@ job('midnight', async () => { // 0時またぎ: その日のうちに始めた�
   await e.solve(); await e.pops(); o = await over(e); s = await e.save();
   ok(s.streak.last === '20261231' && s.streak.n === 6 && /\+10/.test(o.coin), `つづきからでも🔥がつながる ${JSON.stringify(s.streak)} ${o.coin}`);
   ok(!e.errors.length, 'エラーなし ' + (e.errors[0] || '')); await e.ctx.close();
-  // お年玉（1/1〜1/3）が出る起動では「🔥n日の記録がとぎれちゃった…」を重ねない。次の起動で出る
+  // お年玉（1/1〜1/3）が出る起動では「まえは 🔥n日 つづいたね！」を重ねない。次の起動で出る
   e = await env({ save: { ...base, lastOpen: '20261228', streak: { last: '20261228', n: 5, best: 5 } }, day: '2027-01-01' }); p = e.page;
   await e.ctx.addInitScript(() => { window.__soff = ''; new MutationObserver(() => { const o = document.querySelector('.soff'); if (o) window.__soff = o.textContent; }).observe(document, { childList: true, subtree: true }); }); // 知らせは4秒で消えるので、出た文を覚えておく
   const boot = async () => { await e.go(); await p.waitForFunction(k => JSON.parse(localStorage.getItem(k) || '{}').otoshi === '2027', SAVE_KEY, { timeout: 10000 }).catch(() => {}); await p.waitForTimeout(600); return [await e.save(), await p.evaluate(() => window.__soff)]; };
-  let [s1, soff] = await boot(); ok(s1.otoshi === '2027' && s1.coins.free >= 80 && !soff && !s1.streak.told, `お年玉（+30）の起動では「とぎれちゃった」を出さない ${JSON.stringify(s1.streak)} ${soff}`);
-  [s1, soff] = await boot(); ok(/🔥5日の記録がとぎれちゃった/.test(soff) && s1.streak.told === '20261228', `次の起動で「🔥5日の記録がとぎれちゃった…」 ${soff}`);
+  let [s1, soff] = await boot(); ok(s1.otoshi === '2027' && s1.coins.free >= 80 && !soff && !s1.streak.told, `お年玉（+30）の起動では🔥の声かけを出さない ${JSON.stringify(s1.streak)} ${soff}`);
+  [s1, soff] = await boot(); ok(/まえは 🔥5日 つづいたね/.test(soff) && !/とぎれ/.test(soff) && s1.streak.told === '20261228', `次の起動で「まえは 🔥5日 つづいたね！」（とぎれた、とは言わない） ${soff}`);
   ok(!e.errors.length, 'エラーなし ' + (e.errors[0] || '')); await e.ctx.close();
 });
 job('flow', async () => { // 封を見ないでやめた人・少しだけ遊んだ人・リンクから・まだ遊んでいない人
@@ -202,7 +202,7 @@ job('fork', async () => { // 最短を逃したとき（「最短の手順を見
     const m = await p.evaluate(async () => { const E = await import('./js/engine.js'); const s = PS.s, k = E.solveState(s).length, a = E.solveState(s)[0], t = E.clone(s); E.slide(t, a.id, a.dir); for (const q of t.pens) if (!q.home) for (const d in E.DIRS) { const u = E.clone(t), r = E.slide(u, q.id, d), z = r && !r.fall && !E.won(u) && E.solveState(u); if (z && z.length + 2 > k) return [[a.id, a.dir], [q.id, d]]; } });
     for (const x of m) { await step(p, ...x); await p.waitForTimeout(400); } await e.solve();
   };
-  await miss(); ok(/みじかくできるよ/.test(await p.textContent('#o3')) && /順番を変えて/.test(await p.textContent('#oRetry')) && !await e.vis('oWatch'), '1回目は「あとn手 みじかくできるよ」だけ'); await e.shot('13-miss1');
+  await miss(); ok(/みじかく(できるよ|すると)/.test(await p.textContent('#o3')) && /順番を変えて/.test(await p.textContent('#oRetry')) && !await e.vis('oWatch'), '1回目は「あとn手 みじかくできるよ」だけ'); await e.shot('13-miss1');
   await p.click('#oRetry'); await p.waitForTimeout(1200); await miss(); ok(/2手目が わかれ道/.test(await p.textContent('#o3')) && /わかれ道から/.test(await p.textContent('#oRetry')) && await e.vis('oWatch'), '2回目は「2手目が わかれ道だったよ」'); await e.shot('14-miss2');
   await p.click('#oRetry'); await p.waitForTimeout(1200); ok(await p.evaluate(() => PS.s.moves) === 1 && !await p.$eval('#ud', b => b.disabled), 'わかれ道の盤面（1手目のあと）から始まる'); await e.shot('15-fork');
   await e.solve(); ok(/発見/.test(await p.textContent('#over h2')) && (await e.save()).stars[stages[3].id] === 3, 'そこから最短で解くと「最短ルート 発見！」★3');

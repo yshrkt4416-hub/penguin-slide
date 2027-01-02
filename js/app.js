@@ -237,14 +237,15 @@ function bumpStreak(today) {
   k.best = Math.max(k.best || 0, k.n);
 }
 function streakNow() { const k = save.streak, t = D.jstDate(); return k.last === t || k.last === D.prevDay(t) ? k.n : 0; }
-// 連続日数がとぎれた翌日の最初の起動で、タイトルに1回だけ声をかける
+// 連続日数がとぎれたあとの最初の起動で、タイトルに1回だけ声をかける。
+// 「とぎれた」とは言わない（休んだことを責めない）。前につづいた日数をほめて、きょうの1問へさそう（v1.9.0）
 function streakBrokeNotice() {
   const k = save.streak;
   if (!k.last || k.n < 2 || streakNow() || k.told === k.last) return;
   if (otoshiDue()) return; // お年玉（+30）が出る起動では重ねない。told を付けないので、次の起動で出る
   k.told = k.last; persist();
   const o = document.createElement('p'); o.className = 'soff';
-  o.innerHTML = `<b>🔥${k.n}日の記録がとぎれちゃった…</b><span>きょうからまた！</span>`;
+  o.innerHTML = `<b>まえは 🔥${k.n}日 つづいたね！</b><span>きょうの1問で また🔥をはじめよう</span>`;
   $('title').querySelector('.menu').before(o);
   setTimeout(() => { o.classList.add('bye'); setTimeout(() => o.remove(), 450); }, 4000);
 }
@@ -2257,7 +2258,10 @@ async function end() {
   $('oRetry').hidden = endless; // エンドレスはやり直さず先へ
   // P26 ★3まであと何手か。「もう一度」を目立たせる（「次へ」は大きいまま）
   const d3 = !endless && s.opt > 0 && n < 3 ? s.moves - s.opt : 0;
-  $('o3').hidden = !d3; if (d3) $('o3').innerHTML = `<span class="nw">あと<b>${d3}</b>手 みじかくできるよ</span>` + (starsOf(st) < 3 && !custom && !daily && L >= 0 ? `<span class="o3g"> → <i>★★★</i>${early ? '' : ` ${A.coin()}+${L >= 100 ? 2 : 5}`}</span>` : '');
+  const d2 = d3 > 3 ? d3 - 3 : 0; // ★1のとき: ★2（最短+3手まで）まで あと何手か。遠い★3より先に、手のとどく目標を見せる（★2の条件は、ここと手数の表の★でしか分からない）
+  $('o3').hidden = !d3;
+  if (d2) $('o3').innerHTML = `<span class="nw">あと<b>${d2}</b>手 みじかくすると <i>★★</i></span>`;
+  else if (d3) $('o3').innerHTML = `<span class="nw">あと<b>${d3}</b>手 みじかくできるよ</span>` + (starsOf(st) < 3 && !custom && !daily && L >= 0 ? `<span class="o3g"> → <i>★★★</i>${early ? '' : ` ${A.coin()}+${L >= 100 ? 2 : 5}`}</span>` : '');
   const tip3 = d3 && !custom && !daily && L >= 0 && !c3 && !short && !save.note?.c3; // はじめて★3を逃したとき1回だけ: 今やり直さなくても、あとでまとめてできる
   $('o3tip').hidden = !tip3; if (tip3) { (save.note ||= {}).c3 = 1; persist(); }
   $('oRetry').textContent = d3 && s.pens.filter(p => !p.kid).length > 1 ? '順番を変えて もう一度' : 'もう一度';

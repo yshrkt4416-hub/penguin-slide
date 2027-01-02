@@ -398,10 +398,10 @@ button.hintb.ticket .hn{min-width:38px;font-size:13px;padding:0 4px}
 .tgoal b{color:#d39a00}
 
 /* ---- タイトル: 連続日数が途切れたときのやさしい一言 ----
-   HTML（.menu の直前、その日の初回起動だけ）: <p class="soff"><b>🔥3日の記録がとぎれちゃった…</b><span>きょうからまた！</span></p>
+   HTML（.menu の直前、その日の初回起動だけ）: <p class="soff"><b>まえは 🔥3日 つづいたね！</b><span>きょうの1問で また🔥をはじめよう</span></p>
    4秒で .bye を付けて消す（または次のタップで）。 */
 .soff{margin:0 auto 12px;max-width:300px;background:#fff;color:#3a6aa3;border-radius:16px;padding:6px 14px;font-weight:800;font-size:13px;box-shadow:0 4px 0 #8cc9ec;text-wrap:balance;animation:bdrop .45s cubic-bezier(.3,1.6,.5,1)}
-.soff b,.soff span{display:block}.soff span{color:#ff5d5d}
+.soff b,.soff span{display:block}.soff span{color:#ff4f8b}
 .soff.bye{transition:opacity .4s,transform .4s;opacity:0;transform:translateY(-8px)}
 
 /* ---- 着せかえボタンと NEW バッジ ----
