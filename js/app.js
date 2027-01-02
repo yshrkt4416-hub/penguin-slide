@@ -11,7 +11,7 @@ import * as Mx from './metrics.js';
 import * as Pic from './pics.js';
 import * as Up from './update.js';
 
-const VERSION = '1.8.0';
+const VERSION = '1.9.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -1301,7 +1301,7 @@ function showIntro(st) {
   setTimeout(pulseNests, 300);
   if (L === 0 && st.id !== 'custom' && !st.was && !starsOf(st)) goalTag();
   if (L === 0 && !save.tut && st.id !== 'custom') showFinger();
-  if (s.pens.length >= 3 && Hints.left(st)) setTimeout(() => { if (CUR === st) ensurePlan(); }, 800); // 重い面は先に答えを用意しておく
+  if (s.pens.length >= 3 && Hints.left(st)) setTimeout(() => { if (CUR === st && !E.won(s)) look(true); }, 800); // 重い面は先に答えを用意しておく
 }
 // 1面だけ: 正解の最初の1手を指アイコンで見せる。最初の操作で消える。
 let fingerEl = null;
@@ -1398,7 +1398,7 @@ function start(i, stage, keep) {
   s = E.load(st);
   if (st.opt == null) st.opt = E.solve(st); // 開発中にoptを書いていないマップでも遊べるように
   s.opt = st.opt;
-  hist = []; sel = null; busy = false; queue = []; undoQueued = resetQueued = false; hintQueued = false; Hints.reset(); paidKey = null; holeTold = false; moveLog = []; moveSeq = []; fork = null; stopFork?.(); ruleWas = null; dropBoard(); hintCount = 0; lastHint = null; hintPlan = null; planning = null; clearHint(); $('hb').classList.remove('glow'); $('ud').classList.remove('stuck');
+  hist = []; sel = null; busy = false; queue = []; undoQueued = resetQueued = false; hintQueued = false; Hints.reset(); paidKey = null; holeTold = false; moveLog = []; moveSeq = []; fork = null; stopFork?.(); ruleWas = null; dropBoard(); hintCount = 0; lastHint = null; newBoard(st); clearHint(); $('hb').classList.remove('glow'); $('ud').classList.remove('stuck');
   resetClock();
   $('over').hidden = true; $('over').classList.remove('endless');
   $('oRetry').textContent = 'もう一度'; $('oSel').hidden = false;
@@ -1681,6 +1681,7 @@ async function resumeGame() {
   hud(); hideFinger();
   clock.acc = r.ms || 0; tick();
   saveResume();
+  if (r.moves.length) afterMove(); // つづきの盤面が行き止まりなら、もどってすぐ知らせる
   if (r.moves.length) { // v19 緑の帯で「つづきから」を知らせる（2秒）
     hintMsg('🔄 さっきのつづきから', true); const m = boardEl.querySelector('.hintmsg'); m.classList.add('resume');
     setTimeout(() => m.remove(), 2000);
@@ -1710,7 +1711,6 @@ const Hints = {
 };
 const DIR_MARK = { up: '↑', right: '→', down: '↓', left: '←' };
 const DIR_V = { up: [0, -1], right: [1, 0], down: [0, 1], left: [-1, 0] };
-let hintPlan = null; // { at: 盤面のキー, moves: [...] } 前回の答えを使い回して2回目以降をすぐ出す
 // 盤面のキー。ひびの氷がある面は、同じ並びでも割れ方で答えが変わるので氷のようすも入れる
 const posKey = st => st.pens.map(p => p.r + ',' + p.j).join(';') + (st.dyn ? '|' + st.t.map(r => r.join('')).join('') : '');
 function clearHint() {
@@ -1764,26 +1764,55 @@ function stageAside(msg, calc) {
     w.postMessage({ n: 0, v: VERSION, ...msg });
   });
 }
-function solveAsync(state) {
-  if (!worker) return Promise.resolve(E.solveState(state));
-  return new Promise(ok => { const n = ++wn; waiting.set(n, ok); worker.postMessage({ n, v: VERSION, s: plain(state) }); })
-    .then(path => path === undefined ? E.solveState(state) : path);
+// ---- 「まだ解けるか」と「次の一手」の調べもの（行き止まりの知らせ・ヒント）----
+// 専用の Worker に頼む。[0] = まだ解けるか（手早い。E.probe）、[1] = ヒントの手順（最短。E.plan）。それぞれ1つずつ。
+// 新しい調べものを頼むときに同じ係の前のが終わっていなければ、Worker ごと止めて作り直す（もう変わった盤面の計算を待たない。
+// 広い面でつづけて動かしても、知らせとヒントが遅れない）。Worker が使えない端末では、その場で計算する
+const jobs = [{ w: null, ok: null }, { w: null, ok: null }]; // w: null = まだ作っていない / false = 使えない。ok: 返事を待っている調べものの受け口
+function dropJob(j) { if (!j.ok) return; j.w.terminate(); j.w = null; const f = j.ok; j.ok = null; f(null); } // null = とりやめ
+function ask(state, exact) {
+  const j = jobs[+exact], here = () => exact ? E.plan(state) : E.probe(state);
+  dropJob(j);
+  if (j.w === null) {
+    try {
+      const w = j.w = new Worker(new URL('./solver-worker.js', import.meta.url), { type: 'module' });
+      w.onmessage = e => { if (j.w !== w) return; const f = j.ok; j.ok = null; f?.(e.data); };
+      w.onerror = () => { if (j.w !== w) return; w.terminate(); j.w = false; const f = j.ok; j.ok = null; f?.({}); };
+    } catch (e) { j.w = false; }
+  }
+  if (!j.w) return Promise.resolve(here());
+  return new Promise(ok => { j.ok = ok; j.w.postMessage({ n: 0, v: VERSION, s: plain(state), ...(exact ? {} : { kind: 'probe' }) }); })
+    .then(r => r && r.path === undefined ? here() : r); // 返事に path がない（版のちがう計算係・Worker がこわれた）: その場で計算
 }
-const planned = () => { const i = hintPlan ? hintPlan.keys.indexOf(posKey(s)) : -1; return i >= 0 ? hintPlan.moves[i] : undefined; };
-let planning = null;
-function ensurePlan() {
-  if (planned() !== undefined) return Promise.resolve(planned());
-  if (planning && planning.k === posKey(s)) return planning.p;
-  const k = posKey(s), from = E.clone(s);
-  const p = solveAsync(from).then(path => {
-    if (planning?.k === k) planning = null;
-    if (!path) return null;
-    const keys = [], t = E.clone(from);
-    for (const m of path) { keys.push(posKey(t)); E.slide(t, m.id, m.dir); }
-    hintPlan = { keys, moves: path };
-    return path[0] || null;
+// known: いまの盤（面）で分かったこと。盤面のキー → null（もう解けない）／ { id, dir, best, tried }（解ける。その盤面からの一手）
+//   best = 最短の道の一手。tried = 最短さがしが広すぎて終わらなかった（これ以上は調べない）
+// 「さいしょから」でも同じ盤なら残す（行き止まりも次の一手も、盤面だけで決まるので）。盤が変わったら作り直す
+let known = new Map(), knownSig = '', looking = [null, null]; // looking[0/1] = { k, p } いま調べている盤面と、その返事
+function newBoard(st) {
+  jobs.forEach(dropJob); looking = [null, null];
+  const sig = JSON.stringify([st.map, st.edge || '']);
+  if (sig !== knownSig) { known = new Map(); knownSig = sig; }
+}
+// いまの盤面を調べる。exact = ヒント用（最短の一手まで）。
+// 返り値（Promise）: { id, dir, … } = 解ける（その一手）／ null = 行き止まり（または広すぎて分からない）／ undefined = 調べている間に盤面が変わって、とりやめた
+function look(exact) {
+  const mem = known, k = posKey(s), v = mem.get(k);
+  if (v === null || (v && (!exact || v.best || v.tried))) return Promise.resolve(v);
+  if (v === undefined && hist.length && mem.get(posKey(hist[hist.length - 1])) === null) { mem.set(k, null); return Promise.resolve(null); } // 行き止まりから先は、どう動いても行き止まり
+  const i = +exact;
+  if (looking[i]?.k === k) return looking[i].p;
+  const from = E.clone(s);
+  const p = ask(from, exact).then(r => {
+    if (looking[i]?.p === p) looking[i] = null;
+    if (!r) return undefined;
+    if (!r.path) { if (r.path === null) mem.set(k, null); return null; } // false（広すぎて分からない）は覚えない。知らせは同じ「行き止まりかも」
+    const t = E.clone(from);
+    for (const m of r.path) { const kk = posKey(t), had = mem.get(kk); if (had === undefined || (had && r.best && !had.best)) mem.set(kk, { id: m.id, dir: m.dir, best: !!r.best }); E.slide(t, m.id, m.dir); }
+    const me = mem.get(k);
+    if (exact && me && !me.best) me.tried = true;
+    return me;
   });
-  planning = { k, p };
+  looking[i] = { k, p };
   return p;
 }
 // 同じ盤面で何度押しても、払うのは1回だけ（盤面が変わるまでは同じ答えを出し直すだけ）
@@ -1803,10 +1832,11 @@ async function showHint() {
   }
   const k = posKey(s), stage = L;
   $('hb').classList.add('thinking');
-  const m = await ensurePlan();
-  $('hb').classList.remove('thinking');
-  if (stage !== L || posKey(s) !== k || busy || !$('over').hidden) return; // 考えている間に動かした
+  const m = await look(true);
+  if (!looking[1]) $('hb').classList.remove('thinking'); // べつの盤面のヒントをまだ考えているなら、そのまま
+  if (m === undefined || stage !== L || posKey(s) !== k || busy || !$('over').hidden) return; // 考えている間に動かした
   if (!m) { stuck(); return; }
+  unstick();
   if (!paid) { const fr = Hints.free(st) > 0; Hints.use(st); paidKey = k; hintCount++; hud(); saveResume(); Mx.track('hint', { free: fr, tickets: save.tickets || 0, st: mSt(st) }); }
   sel = m.id; showArrows(); lastHint = { k, id: m.id, dir: m.dir };
   const p = s.pens.find(q => q.id === m.id), a = arrows[m.dir];
@@ -1836,13 +1866,18 @@ function stuck() {
   u.addEventListener('animationend', () => u.classList.remove('nudge'), { once: true });
 }
 function unstick() { if (!ruleWas) return; $('bRule').innerHTML = ruleWas.html; $('bRule').className = ruleWas.cls; ruleWas = null; }
-// 手数が最短+3を超えたら💡を軽く光らせ、裏で「まだ解けるか」を調べる
+// 1手ごとに、裏で「まだ解けるか」を調べ、解けなくなっていたらその場で知らせる。
+// v1.9.0 から全部の面で（それまでは30面までで、31面からは最短+2手をこえるまで知らせず、行き止まりに気づかないまま進めてしまっていた）。
+// 「どこまでも」だけは今までどおり、最短+3手をこえてから（ライフと「もどす3回」で遊ぶ面なので）。お手本の再生中は調べない
+const watching = () => !demo && !E.won(s) && (CUR?.endless ? s.opt > 0 && s.moves > s.opt + 3 : s.moves > 0);
 function afterMove() {
-  const over = s.opt > 0 && s.moves > s.opt + (L >= 30 ? 1 : 3) && !E.won(s); // 第4章からは最短+1で💡を光らせる
-  const early = L >= 0 && L < 30 && s.moves > 0 && !E.won(s); // P85 30面まで（2026-12-30 に20から広げた）は、解けなくなった手のすぐあとに知らせる
+  const over = s.opt > 0 && s.moves > s.opt + (L >= 30 ? 1 : 3) && !E.won(s); // 手数が最短+3（第4章からは+1）をこえたら💡を軽く光らせる
   $('ud').classList.remove('stuck');
   $('hb').classList.toggle('glow', over && Hints.left(CUR) > 0);
-  if (over || early) { const k = posKey(s); ensurePlan().then(m => { if (posKey(s) !== k || busy) return; if (m === null) stuck(); else unstick(); }); } else unstick();
+  if (!watching()) { unstick(); return; }
+  const k = posKey(s);
+  look(false).then(m => { if (m === undefined || posKey(s) !== k || busy) return; if (m) unstick(); else stuck(); });
+  if (over && Hints.left(CUR) > 0) look(true); // 💡が光っている間は、押されたらすぐ出せるように最短の一手も用意しておく
 }
 
 function showArrows() {
@@ -1976,6 +2011,7 @@ async function go(id, dir, auto) {
   }
   if (!save.tut && L === 0) { save.tut = 1; persist(); }
   hist.push(before); $('ud').disabled = false; moveLog.push({ fall: !!r.fall, hint: hinted, by: r.by }); moveSeq.push([id, dir]); saveResume(); busy = true; showArrows(); paintIce();
+  if (watching()) look(false); // すべっている間に「まだ解けるか」を調べはじめる（止まったらすぐ知らせられるように。結果は afterMove で使う）
   const p0 = before.pens.find(q => q.id === id);
   const pts = [pos(p0.r, p0.j), ...r.cells.map(c => pos(...c))];
   Snd.play('slide', r.cells.length + (r.fall ? 1 : 0));

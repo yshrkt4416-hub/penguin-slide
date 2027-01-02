@@ -163,7 +163,54 @@ export function slide(s, id, dir) {
 export const won = s => s.pens.every(p => p.home || p.kid);
 const key = s => s.pens.map(p => p.r + ',' + p.j).join(';') + (s.dyn ? '|' + JSON.stringify(s.extra) + '|' + s.t.map(r => r.join('')).join('') : '');
 
+// solveState が null を返したとき、「ぜんぶ調べて解けない」と「広すぎて途中でやめた」を分ける印。
+// 途中でやめただけの盤面を「行き止まり」と言わないため（v1.9.0。それまでは 21・28面などで、まだ解けるのに「行き止まりかも」と出て、ヒントも出なかった）
+let capHit = false;
+// ヒント用の手順さがし。{ path, best } を返す。
+//   path: 手順の列 ／ null = ぜんぶ調べて、もう解けない ／ false = 広すぎて分からない
+//   best: path が最短なら true。最短さがしが広すぎて終わらなかったときは、最短でなくてもよいので解ける手順を1つ探す（best = false）
+export function plan(s0, cap) {
+  capHit = false;
+  const p = solveState(s0, cap);
+  return p || !capHit ? { path: p, best: true } : { path: anyPath(s0) || false, best: false };
+}
+// 「まだ解けるか」だけを手早く調べる（1手ごとの行き止まりの知らせ用）。返り値は plan と同じ形。
+//   ① 近くだけ最短さがし（ゴールが近い・行ける盤面が少ないときは、ここで決まる）
+//   ② おうちに近づく手から先に探す（ゴールが遠い盤面でも、解けるならたいていすぐ見つかる。①で決まらなかった解ける盤面の 99% はここまで）
+//   ③ どちらでも決まらなければ plan と同じだけ調べる
+// ランダムに歩いた9,000あまりの盤面（全300面）で、全状態を数えた答えと食いちがい0、分からない0（2027-01-02。tests/deadend.mjs に一部を残してある）
+export function probe(s0) {
+  capHit = false;
+  const near = solveState(s0, 3000);
+  if (near || !capHit) return { path: near, best: true };
+  const p = anyPath(s0, 12000, 8);
+  return p ? { path: p, best: false } : plan(s0);
+}
+// 最短でなくてよいので、解ける手順を1つ早く見つける（おうちに帰った数が多い盤面から先に調べる）。見つからなければ null（解けないとは言えない）
+// w: まだ帰っていない1匹を何手ぶんに数えるか。大きいほど早く見つかり、手順は少し長くなる（4 = 最短より5%ほど長い、8 = 10%ほど）
+export function anyPath(s0, cap = 60000, w = 4) {
+  const start = clone(s0), seen = new Set([key(start)]), q = [[{ s: start, up: null, d: 0 }]];
+  const left = s => s.pens.reduce((a, p) => a + (!p.home && !p.kid), 0);
+  for (let f = 0; f < q.length; f++) for (let h = 0; q[f] && h < q[f].length; h++) {
+    const e = q[f][h];
+    for (const p of e.s.pens) if (!p.home && !p.kid) for (const dir in DIRS) {
+      const t = clone(e.s), res = slide(t, p.id, dir);
+      if (!res || (res.fall && !res.cracked)) continue;
+      const k = key(t);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      const c = { s: t, up: e, m: { id: p.id, dir }, d: e.d + 1 };
+      if (won(t)) { const out = []; for (let x = c; x.up; x = x.up) out.unshift(x.m); return out; }
+      if (seen.size > cap) return null;
+      (q[Math.max(f, c.d + w * left(t))] ||= []).push(c); // 手数＋（まだ帰っていない数×w）の小さい順
+    }
+    e.s = null; // 調べ終わった盤面は手放す
+  }
+  return null;
+}
+
 // Shortest solution from state s0 (not mutated): [{id, dir}, ...] ([] if already won), or null if unsolvable / too big.
+// （null の2つを分けたいときは plan / probe を使う）
 export function solveState(s0, cap = 400000) {
   const fastOk = !s0.pens.some(p => p.kid) && !s0.t.flat().some(ch => TILES[ch].onEnter || TILES[ch].arrow || TILES[ch].warp) && !Object.keys(s0.extra || {}).length
     && s0.R * s0.C <= 256 && s0.pens.length <= 4 && s0.t.flat().filter(ch => ch in LEVEL).length <= 12;
@@ -186,7 +233,7 @@ export function solveState(s0, cap = 400000) {
         const k = key(t);
         if (seen.has(k)) continue;
         seen.set(k, [ks, { id: p.id, dir }]); nx.push(t);
-        if (seen.size > cap) return null;
+        if (seen.size > cap) { capHit = true; return null; }
       }
     }
     fr = nx;
@@ -257,7 +304,7 @@ export function fastSolveExt(s0, cap = 400000, loopCheck = false) { // loopCheck
           const kb = enc(b);
           if (seen.has(kb)) continue;
           seen.set(kb, ka); mv.set(kb, { id: ids[i], dir }); nx.push(b);
-          if (seen.size > cap) return null;
+          if (seen.size > cap) { capHit = true; return null; }
         }
       }
     }
@@ -320,7 +367,7 @@ function fastSolve(s0, cap) {
           const kb = enc(b);
           if (seen.has(kb)) continue;
           seen.set(kb, ka); mv.set(kb, { id: ids[i], dir }); nx.push(b);
-          if (seen.size > cap) return null;
+          if (seen.size > cap) { capHit = true; return null; }
         }
       }
     }
@@ -337,7 +384,9 @@ export function forkAt(s0, moves, opt) {
   let lo = 0, hi = moves.length;
   if (hi <= opt) return null;
   while (hi - lo > 1) {
+    capHit = false;
     const mid = (lo + hi) >> 1, rest = solveState(at[mid]);
+    if (!rest && capHit) return null; // 広すぎて調べきれない: まちがったわかれ道を教えない
     if (rest && mid + rest.length <= opt) lo = mid; else hi = mid;
   }
   return lo;
