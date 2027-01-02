@@ -24,7 +24,9 @@ ok(at(0).i === 0 && at(11).have === 11 && at(12).done === 1 && at(12).have === 0
 const srv = await serve(), { browser, open } = await launch();
 const starsN = n => Object.fromEntries(stages.slice(0, n).map(s => [s.id, 3]));
 const seed = async (page, sv) => { await page.goto(srv.url + 'tests/none'); await page.evaluate(([k, sv]) => { sessionStorage.clear(); localStorage.clear(); if (sv) localStorage.setItem(k, JSON.stringify(sv)); }, [SAVE_KEY, sv]); await page.goto(srv.url + '?nosw', { waitUntil: 'networkidle' }); await page.waitForFunction(() => window.PS?.STAGES?.length); await page.evaluate(() => document.fonts.ready); };
-const old = n => ({ tut: 1, tut2: { all: 1 }, first: '20261201', nohintMig: 1, chMig: 1, dailyOpen: 1, mail: { got: '20261202' }, badges: Object.fromEntries(['first', 'nohint10', 'star30', 'ch1', 'clear30', 'ch4', 'fish5', 'ch8', 'ch9', 'wear3'].map(k => [k, 1])), coins: { free: 70, paid: 5 }, own: { hat: 1 }, wear: 'hat', stars: starsN(n) });
+// otoshi: 1/1〜1/3 に開くと お年玉（+30）が入ってコインの数が変わるので、ことしの分は受け取り済みにしておく（日付でテストの結果が変わらないように）
+const YEAR = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 4); // 日本時間の年
+const old = n => ({ tut: 1, tut2: { all: 1 }, first: '20261201', nohintMig: 1, chMig: 1, dailyOpen: 1, otoshi: YEAR, mail: { got: '20261202' }, badges: Object.fromEntries(['first', 'nohint10', 'star30', 'ch1', 'clear30', 'ch4', 'fish5', 'ch8', 'ch9', 'wear3'].map(k => [k, 1])), coins: { free: 70, paid: 5 }, own: { hat: 1 }, wear: 'hat', stars: starsN(n) });
 const box = (page, sel) => page.$eval(sel, e => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, r: r.right, b: r.bottom, cx: r.left + r.width / 2, cy: r.top + r.height / 2 }; });
 
 try {
