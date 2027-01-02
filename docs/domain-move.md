@@ -14,12 +14,13 @@ v1.9.1〜1.9.2 には引き継ぎの仕組み（`move.html`）があったが、
 
 ## 置き場所（Cloudflare Workers）
 
-`wrangler.jsonc` の設定で、同じリポジトリから2つ出す。公開しないファイルは `.assetsignore`。GitHub Pages も今までどおり出し続ける。
+`wrangler.jsonc` の設定で、同じリポジトリから3つ出す。公開しないファイルは `.assetsignore`。GitHub Pages も今までどおり出し続ける。
 
 | | ブランチ | Worker の名前 | Deploy command | URL |
 |---|---|---|---|---|
 | ベータ | `beta` | `penguin-slide-beta` | `npx wrangler deploy --env beta` | https://penguin-beta.katodev.net/ |
 | 本番 | `main` | `penguin-slide` | `npx wrangler deploy --env=""` | https://penguin.katodev.net/ |
+| 審査用（予定） | `review` | `penguin-slide-review` | `npx wrangler deploy --env review` | https://penguin-review.katodev.net/ |
 
 - 画面では Settings → Build の「Production branch」と「Deploy command」に上の表の値を入れる（Build command は空）。Deploy command が初期値の `npx wrangler deploy` のままだと、ベータの Worker に本番のドメインが付くおそれがある。
 - 設定を変えただけでは出し直されないことがある。そのブランチに次のマージが入ると出る。
@@ -34,7 +35,7 @@ v1.9.1〜1.9.2 には引き継ぎの仕組み（`move.html`）があったが、
 | 開いた場所 | LIFF ID |
 |---|---|
 | `penguin-beta.katodev.net` | 開発用 |
-| `penguin.katodev.net/?ch=review` | 審査用 |
+| `penguin-review.katodev.net` | 審査用 |
 | `penguin.katodev.net` ・ いまの本番 | 本番用 |
 | 前のベータ（github.io の `/beta/`） | なし（LINE につながない） |
 
@@ -45,4 +46,4 @@ v1.9.1〜1.9.2 には引き継ぎの仕組み（`move.html`）があったが、
 3. 予定: `main` に `wrangler.jsonc` を出し、Cloudflare に本番の置き場所を作る。ブラウザで開けることを確かめる。
 4. 予定: **本番用**のエンドポイントURLを `https://penguin.katodev.net/` にする。`liffEndpointUrl` を見て、実機で開き、シェアも出ることを確かめる。困ったら前の URL に戻す（前のドメインの記録は残っている。新しいドメインで進めた分は戻らない）。
 5. 予定: コンソールのプライバシーポリシーと利用規約の URL、`og:image` を新しいドメインにそろえ、`docs/release.md` の「いまの本番」「予定」を直す。
-6. 予定（認証の申請の前）: 審査用の URL を変える。手順は [release.md](release.md) の「認証を申請するとき」。
+6. 予定（認証の申請の前）: 審査用の置き場所を作り、審査用の URL を変える。手順は [review.md](review.md)。

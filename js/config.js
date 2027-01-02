@@ -13,9 +13,9 @@ const LIFF_ID_PROD = '2013266016-vo3VSns1';
 // GitHub Pages の前のベータは LINE につながないWebページとして動かす（空）。
 const LIFF_ID_BETA = BETA_HOST ? '2013266013-yl5EuiVg' : '';
 // 認証の審査では、審査担当者が審査用の入口（審査用 LIFF ID）から開く。liff.init には開いた入口の LIFF ID を渡す決まりなので、
-// 審査用のエンドポイントURLだけ https://penguin.katodev.net/?ch=review にし（申請の前に変える予定）、その印があれば審査用の LIFF ID を使う（中身は本番と同じ）。
+// 審査用の公開場所（https://penguin-review.katodev.net/ 、review ブランチ）では審査用の LIFF ID を使う。中身は本番と同じコミットで、計測だけ送らない（docs/review.md）。
 const LIFF_ID_REVIEW = '2013266015-OGiQYk2w';
-export const REVIEW = !BETA && typeof location !== 'undefined' && new URLSearchParams(location.search).get('ch') === 'review';
+export const REVIEW = HOST === 'penguin-review.katodev.net';
 export const LIFF_ID = BETA ? LIFF_ID_BETA : REVIEW ? LIFF_ID_REVIEW : LIFF_ID_PROD;
 
 // 開発用: URL に ?dev=1 を付けると全ステージ解放、?map=.....|..R..|r.... で任意のマップを試せる。
@@ -47,4 +47,4 @@ export const HOME_SHORTCUT = false;
 
 // シェアのカード（Flex Message）の画像を置いている公開URL。計測もこのURLの下からだけ送る。画像は https で外から見える場所に置く必要がある。
 // 新しいドメイン（docs/domain-move.md）で開いたときは、そちらを使う。
-export const PUBLIC_BASE = HOST === 'penguin.katodev.net' || BETA_HOST ? `https://${HOST}/` : 'https://yshrkt4416-hub.github.io/penguin-slide/';
+export const PUBLIC_BASE = HOST === 'penguin.katodev.net' || BETA_HOST || REVIEW ? `https://${HOST}/` : 'https://yshrkt4416-hub.github.io/penguin-slide/';

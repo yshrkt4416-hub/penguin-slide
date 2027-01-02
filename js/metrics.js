@@ -14,7 +14,7 @@ const MOCK = Q.get('metrics') === 'mock';
 const TESTING = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || ['dev', 'show', 'map'].some(k => Q.has(k));
 // 送るのは公開ページ（GitHub Pages。LINEミニアプリもここを開く）から開いたときだけ。プレビューなど別の場所からは送らない。
 const LIVE = (location.origin + location.pathname).startsWith(PUBLIC_BASE);
-// ベータ版（/beta/）と審査用の入口（?ch=review）からは送らない（本番の集計に試し遊びや審査の操作を混ぜない）
+// ベータ版（/beta/）と審査用の公開場所（penguin-review.katodev.net）からは送らない（本番の集計に試し遊びや審査の操作を混ぜない）
 const URL_ = MOCK || TESTING || !LIVE || BETA || REVIEW ? '' : METRICS_URL;
 
 // テスト端末の印（運営者や Claude の試し遊びを集計から外す）。本人が自分の端末で付ける印で、人を見分けるIDではない。

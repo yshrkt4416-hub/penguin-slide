@@ -6,6 +6,7 @@
 |---|---|---|---|---|---|
 | ベータ | https://penguin-beta.katodev.net/ | `beta` | Cloudflare（`penguin-slide-beta`） | `penguin-slide-beta-…` | 送らない |
 | 本番（予定） | https://penguin.katodev.net/ | `main` | Cloudflare（`penguin-slide`） | `penguin-slide-save-v1` など | 送る |
+| 審査用（予定） | https://penguin-review.katodev.net/ | `review` | Cloudflare（`penguin-slide-review`） | 本番と同じ名前（ドメインが別なので記録も別） | 送らない |
 | いまの本番 | https://yshrkt4416-hub.github.io/penguin-slide/ | `main` | GitHub Pages | 同上 | 送る |
 | 前のベータ | https://yshrkt4416-hub.github.io/penguin-slide/beta/ | `beta` | GitHub Pages | `penguin-slide-beta-…` | 送らない |
 
@@ -27,6 +28,8 @@
 6. 本番に出たら、本番のページの版の番号を見て確かめる。
 
 いくつかの直しをベータにためてから、まとめて本番に出してよい。
+
+**審査用（`review`）は、ふだんは動かさない。**認証の審査に出すときだけ、本番と同じコミットを入れる。審査中に本番へ出してよいものも決まりがある → [review.md](review.md)
 
 ## 遊んでいる人への影響をなくす決まり（v1.6.0〜）
 
@@ -60,7 +63,7 @@ LINEミニアプリのチャネルには3つの入口があり、それぞれ LI
 | 入口 | LIFF ID | エンドポイントURL | いま（2027-01-02） |
 |---|---|---|---|
 | 開発用（管理者・テスターだけ） | `2013266013-yl5EuiVg` | **いつもベータ** `https://penguin-beta.katodev.net/` | 設定ずみ |
-| 審査用 | `2013266015-OGiQYk2w` | `https://penguin.katodev.net/?ch=review`（中身は本番と同じ。計測は送らない） | LINE の仮のページ。申請の前に変える（予定） |
+| 審査用 | `2013266015-OGiQYk2w` | `https://penguin-review.katodev.net/`（本番と同じコミット。計測は送らない） | LINE の仮のページ。申請の前に変える（予定） |
 | 本番用（一般の人） | `2013266016-vo3VSns1` | `https://penguin.katodev.net/` | 前のURL（github.io）。これから変える（予定） |
 
 - 一般の人に配るリンクは `https://miniapp.line.me/2013266016-vo3VSns1`。ドメインが変わっても同じ。
@@ -69,10 +72,7 @@ LINEミニアプリのチャネルには3つの入口があり、それぞれ LI
 
 ### 認証を申請するとき
 
-1. 本番用が `https://penguin.katodev.net/` になっていて、シェアも動くことを確かめる（認証のあとに本番用の URL やシェアターゲットピッカーを変えると、原則として再審査）。
-2. 審査用を `https://penguin.katodev.net/?ch=review` にして、開けることを確かめる。開発用はベータのまま変えない。
-3. 申請する。
-4. **申請のすぐあとと、承認・公開のすぐあとに、3つの入口の `liffEndpointUrl` を見直す。**公式ガイドには「審査開始時に審査用へ、公開時に本番用へ、開発用の設定がコピーされる」とあり、エンドポイントURLがふくまれるかは書かれていない。審査用か本番用がベータになっていたら、すぐに上の表の URL へ戻す。
+審査用への入れ方、審査中にしてよいこと、差し戻し・認証後の出し方は [review.md](review.md)。
 
 ## 最初に1回だけ（設定）
 
