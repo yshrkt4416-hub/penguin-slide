@@ -46,5 +46,7 @@ export const IAP = false;
 // 確認用: ベータか手元（localhost）で URL に ?homemock=1 を付けると、false のままでも案内と特典を試せる（アイコンは実際には置かれない）。
 export const HOME_SHORTCUT = false;
 
-// シェアのカード（Flex Message）の画像を置いている公開URL（GitHub Pages）。画像は https で外から見える場所に置く必要がある。
-export const PUBLIC_BASE = 'https://yshrkt4416-hub.github.io/penguin-slide/';
+// シェアのカード（Flex Message）の画像を置いている公開URL。計測もこのURLの下からだけ送る。画像は https で外から見える場所に置く必要がある。
+// 新しいドメイン（docs/domain-move.md）で開いたときは、そちらを使う。
+export const PUBLIC_BASE = typeof location !== 'undefined' && location.hostname === 'penguin.katodev.net'
+  ? 'https://penguin.katodev.net/' : 'https://yshrkt4416-hub.github.io/penguin-slide/';
