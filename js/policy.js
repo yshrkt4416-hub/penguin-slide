@@ -1,6 +1,6 @@
 // プライバシーポリシー・利用規約・運営者情報の文。アプリ内の画面（js/app.js の openLegal）と、単独ページ privacy.html・terms.html の両方のもと。
 // 文や config.js（ADS / IAP / METRICS_URL / RANK_URL / HOME_SHORTCUT / OPERATOR）を変えたら `node tools/legal-pages.mjs` で単独ページを作り直す（tests/policy.mjs がずれを見る）。
-// 広告・アプリ内課金は、オフの間は画面に何も書かない（加藤さん 2026-12-28）。オンにするとADS / IAP の段落が出る。その前に規約の料金の章と特商法の表記も足すこと。
+// 広告・アプリ内課金は、オフの間は画面に何も書かない（オーナー 2026-12-28）。オンにするとADS / IAP の段落が出る。その前に規約の料金の章と特商法の表記も足すこと。
 import { ADS, IAP, RANK_URL, METRICS_URL, HOME_SHORTCUT, OPERATOR } from './config.js';
 
 export const LEGAL_DATE = '2026年12月29日'; // ポリシー・規約の中身を変えたら直す

@@ -40,6 +40,9 @@ jobs:
       - name: 設定とプライバシーポリシーの文の食い違い
         if: always()
         run: node tests/policy.mjs
+      - name: 「まだ解けるか」の答え合わせ（行き止まりの知らせとヒントの探索が、全状態を数えた答えと合うか）
+        if: always()
+        run: node tests/deadend.mjs
 
   play:
     name: 通しプレイ ${{ matrix.shard }}/7
@@ -159,6 +162,9 @@ jobs:
       - name: 前からあった取りこぼし（どこまでもの待ち中の「おわる」・きせかえからクリア画面へもどる・低い画面の文字の切れ）
         if: always()
         run: node tests/leftover.mjs
+      - name: 行き止まりの知らせとヒント（31面から先でもすぐ知らせる・広い盤面でまちがえない・つづきから）
+        if: always()
+        run: node tests/stuck.mjs
 
   homefit:
     name: ホーム1画面 12サイズ・文字1.3倍 ${{ matrix.shard }}/2

@@ -1,4 +1,4 @@
-// CI 16: P81〜P86 また遊びたくなる流れ（加藤さん 2026-12-24）。はじめての人の初日〜翌日を、日付を進めて通す。
+// CI 16: P81〜P86 また遊びたくなる流れ（オーナー 2026-12-24）。はじめての人の初日〜翌日を、日付を進めて通す。
 //   ・5面クリアの「つぎへ」で「きょうの1問」の案内が1回（クリア画面には自動で出さない 2026-12-26）。やってみる→デイリー→クリアで「あしたは🔥2日目」
 //   （v1.7.0: 案内カードの目立つボタンは「つづきへ」。おかえりは手紙と1枚にまとめ、閉じるとホーム）
 //   ・ホームで封の手紙が1回（はじめて遊んだ日だけ）。同じ日は開かない。べつの日に「おかえり！」→かばん→2択。2回目は出ない
@@ -149,12 +149,12 @@ job('midnight', async () => { // 0時またぎ: その日のうちに始めた�
   await e.solve(); await e.pops(); o = await over(e); s = await e.save();
   ok(s.streak.last === '20261231' && s.streak.n === 6 && /\+10/.test(o.coin), `つづきからでも🔥がつながる ${JSON.stringify(s.streak)} ${o.coin}`);
   ok(!e.errors.length, 'エラーなし ' + (e.errors[0] || '')); await e.ctx.close();
-  // お年玉（1/1〜1/3）が出る起動では「🔥n日の記録がとぎれちゃった…」を重ねない。次の起動で出る
+  // お年玉（1/1〜1/3）が出る起動では「まえは 🔥n日 つづいたね！」を重ねない。次の起動で出る
   e = await env({ save: { ...base, lastOpen: '20261228', streak: { last: '20261228', n: 5, best: 5 } }, day: '2027-01-01' }); p = e.page;
   await e.ctx.addInitScript(() => { window.__soff = ''; new MutationObserver(() => { const o = document.querySelector('.soff'); if (o) window.__soff = o.textContent; }).observe(document, { childList: true, subtree: true }); }); // 知らせは4秒で消えるので、出た文を覚えておく
   const boot = async () => { await e.go(); await p.waitForFunction(k => JSON.parse(localStorage.getItem(k) || '{}').otoshi === '2027', SAVE_KEY, { timeout: 10000 }).catch(() => {}); await p.waitForTimeout(600); return [await e.save(), await p.evaluate(() => window.__soff)]; };
-  let [s1, soff] = await boot(); ok(s1.otoshi === '2027' && s1.coins.free >= 80 && !soff && !s1.streak.told, `お年玉（+30）の起動では「とぎれちゃった」を出さない ${JSON.stringify(s1.streak)} ${soff}`);
-  [s1, soff] = await boot(); ok(/🔥5日の記録がとぎれちゃった/.test(soff) && s1.streak.told === '20261228', `次の起動で「🔥5日の記録がとぎれちゃった…」 ${soff}`);
+  let [s1, soff] = await boot(); ok(s1.otoshi === '2027' && s1.coins.free >= 80 && !soff && !s1.streak.told, `お年玉（+30）の起動では🔥の声かけを出さない ${JSON.stringify(s1.streak)} ${soff}`);
+  [s1, soff] = await boot(); ok(/まえは 🔥5日 つづいたね/.test(soff) && !/とぎれ/.test(soff) && s1.streak.told === '20261228', `次の起動で「まえは 🔥5日 つづいたね！」（とぎれた、とは言わない） ${soff}`);
   ok(!e.errors.length, 'エラーなし ' + (e.errors[0] || '')); await e.ctx.close();
 });
 job('flow', async () => { // 封を見ないでやめた人・少しだけ遊んだ人・リンクから・まだ遊んでいない人
@@ -202,7 +202,7 @@ job('fork', async () => { // 最短を逃したとき（「最短の手順を見
     const m = await p.evaluate(async () => { const E = await import('./js/engine.js'); const s = PS.s, k = E.solveState(s).length, a = E.solveState(s)[0], t = E.clone(s); E.slide(t, a.id, a.dir); for (const q of t.pens) if (!q.home) for (const d in E.DIRS) { const u = E.clone(t), r = E.slide(u, q.id, d), z = r && !r.fall && !E.won(u) && E.solveState(u); if (z && z.length + 2 > k) return [[a.id, a.dir], [q.id, d]]; } });
     for (const x of m) { await step(p, ...x); await p.waitForTimeout(400); } await e.solve();
   };
-  await miss(); ok(/みじかくできるよ/.test(await p.textContent('#o3')) && /順番を変えて/.test(await p.textContent('#oRetry')) && !await e.vis('oWatch'), '1回目は「あとn手 みじかくできるよ」だけ'); await e.shot('13-miss1');
+  await miss(); ok(/みじかく(できるよ|すると)/.test(await p.textContent('#o3')) && /順番を変えて/.test(await p.textContent('#oRetry')) && !await e.vis('oWatch'), '1回目は「あとn手 みじかくできるよ」だけ'); await e.shot('13-miss1');
   await p.click('#oRetry'); await p.waitForTimeout(1200); await miss(); ok(/2手目が わかれ道/.test(await p.textContent('#o3')) && /わかれ道から/.test(await p.textContent('#oRetry')) && await e.vis('oWatch'), '2回目は「2手目が わかれ道だったよ」'); await e.shot('14-miss2');
   await p.click('#oRetry'); await p.waitForTimeout(1200); ok(await p.evaluate(() => PS.s.moves) === 1 && !await p.$eval('#ud', b => b.disabled), 'わかれ道の盤面（1手目のあと）から始まる'); await e.shot('15-fork');
   await e.solve(); ok(/発見/.test(await p.textContent('#over h2')) && (await e.save()).stars[stages[3].id] === 3, 'そこから最短で解くと「最短ルート 発見！」★3');
@@ -215,7 +215,7 @@ job('board', async () => { // 差し替えた面（stages.json の v）
   await e.go(); const s = await e.save(); ok(s.stars[st.id] === 3 && !s.best[st.id] && !s.mv[st.id] && s.best[other.id] === 2345, '★は残り、差し替えた面の最速だけ取り直し'); ok(!s.near && !s.miss[st.id] && s.miss[other.id] === 1, '差し替えた面は「おしい面。あとn手」に出さない（盤がちがうので）'); ok(await e.vis('title'), '前の盤面の途中の手順では再開しない'); await e.ctx.close();
   for (const [v, w] of [['', false], ['&v=' + st.v, true]]) { const n = await env({ save: at(i + 1) }); await n.go(`&st=${st.id}&m=9&t=3000${v}`); ok(/ともだちの記録/.test(await n.page.textContent('#bRule')) === w, `リンクの記録（${v || '前の盤面'}）は${w ? '比べる' : '比べない'}`); await n.ctx.close(); }
 });
-job('visit', async () => { // 「おかえり！」は開いた直後だけ（加藤さん 12/25）
+job('visit', async () => { // 「おかえり！」は開いた直後だけ（オーナー 12/25）
   const home = async p => { await p.$eval('#gHome', b => b.click()); await p.waitForTimeout(500); await p.$eval('#ghYes', b => b.click()); await p.waitForTimeout(2500); };
   let e = await env({ save: { ...at(6), note: { day: 1 }, mail: { at: DAY1 } } }), p = e.page; await e.go(); // 遊んでいる途中に0時をまたぐ
   await p.evaluate(() => PS.start(6)); await p.waitForTimeout(1500); await p.clock.setSystemTime(new Date('2027-01-13T00:02:00+09:00')); await home(p);

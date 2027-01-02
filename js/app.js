@@ -11,7 +11,7 @@ import * as Mx from './metrics.js';
 import * as Pic from './pics.js';
 import * as Up from './update.js';
 
-const VERSION = '1.8.0';
+const VERSION = '1.9.0';
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // LINEミニアプリのURL（miniapp.line.me/ID?st=..）から開くと、最初は ?liff.state=%3Fst%3D.. の形で届くので中身も読む
@@ -21,7 +21,7 @@ const VIA_LINK = ['q', 'st', 'daily', 'course'].some(k => params.has(k)); // シ
 
 // ---------- data ----------
 let STAGES = [];
-// P66 ?fresh=1: はじめての人と同じ状態で遊ぶ（加藤さんの確認用）。ふだんのセーブには触らず、別のキーを使う。
+// P66 ?fresh=1: はじめての人と同じ状態で遊ぶ（オーナーの確認用）。ふだんのセーブには触らず、別のキーを使う。
 // そのタブで最初に開いたときだけ別キーを空にする（リロードや LINE の裏の再読み込みでは消さないので、途中から続く）
 const FRESH = params.get('fresh') === '1';
 const SAVE_KEY = key(FRESH ? 'penguin-slide-fresh' : 'penguin-slide-save-v1');
@@ -170,7 +170,7 @@ $('ctabs').onclick = e => { const b = e.target.closest('button'); if (!b) return
 // タイトル: 未クリアの面があれば「つづきから STAGE n」で1タップでゲームへ。はじめての人は「あそぶ」で1面へ。
 const nextStage = () => STAGES.findIndex((st, i) => !starsOf(st) && unlocked(i));
 // タイトルが縦に収まらないとき（320×568 でボタンが多い日など）、下のふちをうすくして「下にまだある」とわかるようにする
-// P65 タイトルはスマホ1画面に収める（スクロールさせない。加藤さんの禁止事項。デザイン係 v40）。
+// P65 タイトルはスマホ1画面に収める（スクロールさせない。オーナーの禁止事項。デザイン係 v40）。
 // ふだんは CSS の dvh で縮む。それでもあふれたら fit1〜fit7 を1つずつ足して詰める（ボタンは消さない）
 function titleFade() {
   const t = $('title'); if (!t || t.hidden) return;
@@ -237,14 +237,15 @@ function bumpStreak(today) {
   k.best = Math.max(k.best || 0, k.n);
 }
 function streakNow() { const k = save.streak, t = D.jstDate(); return k.last === t || k.last === D.prevDay(t) ? k.n : 0; }
-// 連続日数がとぎれた翌日の最初の起動で、タイトルに1回だけ声をかける
+// 連続日数がとぎれたあとの最初の起動で、タイトルに1回だけ声をかける。
+// 「とぎれた」とは言わない（休んだことを責めない）。前につづいた日数をほめて、きょうの1問へさそう（v1.9.0）
 function streakBrokeNotice() {
   const k = save.streak;
   if (!k.last || k.n < 2 || streakNow() || k.told === k.last) return;
   if (otoshiDue()) return; // お年玉（+30）が出る起動では重ねない。told を付けないので、次の起動で出る
   k.told = k.last; persist();
   const o = document.createElement('p'); o.className = 'soff';
-  o.innerHTML = `<b>🔥${k.n}日の記録がとぎれちゃった…</b><span>きょうからまた！</span>`;
+  o.innerHTML = `<b>まえは 🔥${k.n}日 つづいたね！</b><span>きょうの1問で また🔥をはじめよう</span>`;
   $('title').querySelector('.menu').before(o);
   setTimeout(() => { o.classList.add('bye'); setTimeout(() => o.remove(), 450); }, 4000);
 }
@@ -718,7 +719,7 @@ function applyWear() {
 }
 const wearOk = () => WEARS[0].need();
 const penguinWith = (c, id) => { const keep = A.WEAR.now; A.WEAR.now = id; const h = A.penguin(c); A.WEAR.now = keep; return h; };
-// ---------- ★で完成していくドット絵（js/pics.js。加藤さん 2026-12-27）----------
+// ---------- ★で完成していくドット絵（js/pics.js。オーナー 2026-12-27）----------
 const starSum = () => STAGES.reduce((a, x) => a + starsOf(x), 0);
 // ホームのカード。前にホームで見たあとに増えた★のかけらは、ぽんぽんと埋まる動きで見せる（save.picSeen = 前に見た★の合計）
 let picDrawn = -1;
@@ -921,7 +922,7 @@ function nextToast() {
   $('app').appendChild(t); Snd.play('best');
   setTimeout(() => { t.remove(); toasting = false; nextToast(); }, 3000);
 }
-// コレクション（もと「じっせき」。加藤さん 12/20「もっとコレクションらしく」、デザイン v47）
+// コレクション（もと「じっせき」。オーナー 12/20「もっとコレクションらしく」、デザイン v47）
 // 2つのタブ: 「★で できる絵」（いつも最初）と「メダル」
 let colTab = 'pic';
 function drawCollection() {
@@ -1160,7 +1161,7 @@ $('s3go').onclick = () => {
   const i = list.find(k => k > go3Last) ?? list[0];
   go3Last = i; Snd.play('tap'); c3 = gateAt() < 0; start(i); // 章が★で閉じている間は、章をひらく流れ（gateGo）のまま
 };
-// ---------- ★3チャレンジ（加藤さん 2026-12-30）: 最短でクリアできなかった面だけを、ホームからまとめて遊ぶ ----------
+// ---------- ★3チャレンジ（オーナー 2026-12-30）: 最短でクリアできなかった面だけを、ホームからまとめて遊ぶ ----------
 // c3 = チャレンジ中。クリアの「つぎへ」が、つぎの「★3まだの面」へ進む。ホームやステージ選択に出たら終わり
 let c3 = false;
 const c3List = () => STAGES.map((st, i) => i).filter(i => starsOf(STAGES[i]) > 0 && starsOf(STAGES[i]) < 3);
@@ -1301,7 +1302,7 @@ function showIntro(st) {
   setTimeout(pulseNests, 300);
   if (L === 0 && st.id !== 'custom' && !st.was && !starsOf(st)) goalTag();
   if (L === 0 && !save.tut && st.id !== 'custom') showFinger();
-  if (s.pens.length >= 3 && Hints.left(st)) setTimeout(() => { if (CUR === st) ensurePlan(); }, 800); // 重い面は先に答えを用意しておく
+  if (s.pens.length >= 3 && Hints.left(st)) setTimeout(() => { if (CUR === st && !E.won(s)) look(true); }, 800); // 重い面は先に答えを用意しておく
 }
 // 1面だけ: 正解の最初の1手を指アイコンで見せる。最初の操作で消える。
 let fingerEl = null;
@@ -1398,7 +1399,7 @@ function start(i, stage, keep) {
   s = E.load(st);
   if (st.opt == null) st.opt = E.solve(st); // 開発中にoptを書いていないマップでも遊べるように
   s.opt = st.opt;
-  hist = []; sel = null; busy = false; queue = []; undoQueued = resetQueued = false; hintQueued = false; Hints.reset(); paidKey = null; holeTold = false; moveLog = []; moveSeq = []; fork = null; stopFork?.(); ruleWas = null; dropBoard(); hintCount = 0; lastHint = null; hintPlan = null; planning = null; clearHint(); $('hb').classList.remove('glow'); $('ud').classList.remove('stuck');
+  hist = []; sel = null; busy = false; queue = []; undoQueued = resetQueued = false; hintQueued = false; Hints.reset(); paidKey = null; holeTold = false; moveLog = []; moveSeq = []; fork = null; stopFork?.(); ruleWas = null; dropBoard(); hintCount = 0; lastHint = null; newBoard(st); clearHint(); $('hb').classList.remove('glow'); $('ud').classList.remove('stuck');
   resetClock();
   $('over').hidden = true; $('over').classList.remove('endless');
   $('oRetry').textContent = 'もう一度'; $('oSel').hidden = false;
@@ -1445,7 +1446,7 @@ function layout() {
   for (const e of [fingerEl, goalEl]) if (e) put(e, pos(+e.dataset.r, +e.dataset.j)); // 大きさが変わったら、指とゴールの札も合わせ直す
   if (slideEl) { const p = s.pens[0]; put(slideEl, pos(p.r, p.j)); }
 }
-// 海の面の絵（加藤さん 2026-12-27 B案「はしが割れた流氷」）: 盤=割れた氷の板（.slab）、まわり=画面いっぱいの海と氷のかけら（#seaBg）。
+// 海の面の絵（オーナー 2026-12-27 B案「はしが割れた流氷」）: 盤=割れた氷の板（.slab）、まわり=画面いっぱいの海と氷のかけら（#seaBg）。
 // 線で囲むと「止まるカベ」に見えるので、枠は描かない。大きさが変わったときだけ描き直す。
 let seaKey = '';
 function drawSea() {
@@ -1577,7 +1578,7 @@ function markHomes() {
   grid.querySelectorAll('.cell.done').forEach(c => c.classList.remove('done'));
   for (const p of s.pens) if (p.home) cellEl(p.r, p.j).classList.add('done');
 }
-// 手数の表（加藤さん 2026-12-29）: 目標（最短）・いま・あと を大きくならべ、下に目標の数だけのメモリ。目標をこえたら「あと」が赤い「オーバー」に変わる
+// 手数の表（オーナー 2026-12-29）: 目標（最短）・いま・あと を大きくならべ、下に目標の数だけのメモリ。目標をこえたら「あと」が赤い「オーバー」に変わる
 function drawGoal() {
   const g = $('mvs'), o = s.opt > 0 ? s.opt : 0, left = o - s.moves, over = !!o && left < 0;
   if (+$('mv').textContent !== s.moves) { g.classList.remove('tick'); void g.offsetWidth; g.classList.add('tick'); }
@@ -1681,6 +1682,7 @@ async function resumeGame() {
   hud(); hideFinger();
   clock.acc = r.ms || 0; tick();
   saveResume();
+  if (r.moves.length) afterMove(); // つづきの盤面が行き止まりなら、もどってすぐ知らせる
   if (r.moves.length) { // v19 緑の帯で「つづきから」を知らせる（2秒）
     hintMsg('🔄 さっきのつづきから', true); const m = boardEl.querySelector('.hintmsg'); m.classList.add('resume');
     setTimeout(() => m.remove(), 2000);
@@ -1710,7 +1712,6 @@ const Hints = {
 };
 const DIR_MARK = { up: '↑', right: '→', down: '↓', left: '←' };
 const DIR_V = { up: [0, -1], right: [1, 0], down: [0, 1], left: [-1, 0] };
-let hintPlan = null; // { at: 盤面のキー, moves: [...] } 前回の答えを使い回して2回目以降をすぐ出す
 // 盤面のキー。ひびの氷がある面は、同じ並びでも割れ方で答えが変わるので氷のようすも入れる
 const posKey = st => st.pens.map(p => p.r + ',' + p.j).join(';') + (st.dyn ? '|' + st.t.map(r => r.join('')).join('') : '');
 function clearHint() {
@@ -1764,26 +1765,55 @@ function stageAside(msg, calc) {
     w.postMessage({ n: 0, v: VERSION, ...msg });
   });
 }
-function solveAsync(state) {
-  if (!worker) return Promise.resolve(E.solveState(state));
-  return new Promise(ok => { const n = ++wn; waiting.set(n, ok); worker.postMessage({ n, v: VERSION, s: plain(state) }); })
-    .then(path => path === undefined ? E.solveState(state) : path);
+// ---- 「まだ解けるか」と「次の一手」の調べもの（行き止まりの知らせ・ヒント）----
+// 専用の Worker に頼む。[0] = まだ解けるか（手早い。E.probe）、[1] = ヒントの手順（最短。E.plan）。それぞれ1つずつ。
+// 新しい調べものを頼むときに同じ係の前のが終わっていなければ、Worker ごと止めて作り直す（もう変わった盤面の計算を待たない。
+// 広い面でつづけて動かしても、知らせとヒントが遅れない）。Worker が使えない端末では、その場で計算する
+const jobs = [{ w: null, ok: null }, { w: null, ok: null }]; // w: null = まだ作っていない / false = 使えない。ok: 返事を待っている調べものの受け口
+function dropJob(j) { if (!j.ok) return; j.w.terminate(); j.w = null; const f = j.ok; j.ok = null; f(null); } // null = とりやめ
+function ask(state, exact) {
+  const j = jobs[+exact], here = () => exact ? E.plan(state) : E.probe(state);
+  dropJob(j);
+  if (j.w === null) {
+    try {
+      const w = j.w = new Worker(new URL('./solver-worker.js', import.meta.url), { type: 'module' });
+      w.onmessage = e => { if (j.w !== w) return; const f = j.ok; j.ok = null; f?.(e.data); };
+      w.onerror = () => { if (j.w !== w) return; w.terminate(); j.w = false; const f = j.ok; j.ok = null; f?.({}); };
+    } catch (e) { j.w = false; }
+  }
+  if (!j.w) return Promise.resolve(here());
+  return new Promise(ok => { j.ok = ok; j.w.postMessage({ n: 0, v: VERSION, s: plain(state), ...(exact ? {} : { kind: 'probe' }) }); })
+    .then(r => r && r.path === undefined ? here() : r); // 返事に path がない（版のちがう計算係・Worker がこわれた）: その場で計算
 }
-const planned = () => { const i = hintPlan ? hintPlan.keys.indexOf(posKey(s)) : -1; return i >= 0 ? hintPlan.moves[i] : undefined; };
-let planning = null;
-function ensurePlan() {
-  if (planned() !== undefined) return Promise.resolve(planned());
-  if (planning && planning.k === posKey(s)) return planning.p;
-  const k = posKey(s), from = E.clone(s);
-  const p = solveAsync(from).then(path => {
-    if (planning?.k === k) planning = null;
-    if (!path) return null;
-    const keys = [], t = E.clone(from);
-    for (const m of path) { keys.push(posKey(t)); E.slide(t, m.id, m.dir); }
-    hintPlan = { keys, moves: path };
-    return path[0] || null;
+// known: いまの盤（面）で分かったこと。盤面のキー → null（もう解けない）／ { id, dir, best, tried }（解ける。その盤面からの一手）
+//   best = 最短の道の一手。tried = 最短さがしが広すぎて終わらなかった（これ以上は調べない）
+// 「さいしょから」でも同じ盤なら残す（行き止まりも次の一手も、盤面だけで決まるので）。盤が変わったら作り直す
+let known = new Map(), knownSig = '', looking = [null, null]; // looking[0/1] = { k, p } いま調べている盤面と、その返事
+function newBoard(st) {
+  jobs.forEach(dropJob); looking = [null, null];
+  const sig = JSON.stringify([st.map, st.edge || '']);
+  if (sig !== knownSig) { known = new Map(); knownSig = sig; }
+}
+// いまの盤面を調べる。exact = ヒント用（最短の一手まで）。
+// 返り値（Promise）: { id, dir, … } = 解ける（その一手）／ null = 行き止まり（または広すぎて分からない）／ undefined = 調べている間に盤面が変わって、とりやめた
+function look(exact) {
+  const mem = known, k = posKey(s), v = mem.get(k);
+  if (v === null || (v && (!exact || v.best || v.tried))) return Promise.resolve(v);
+  if (v === undefined && hist.length && mem.get(posKey(hist[hist.length - 1])) === null) { mem.set(k, null); return Promise.resolve(null); } // 行き止まりから先は、どう動いても行き止まり
+  const i = +exact;
+  if (looking[i]?.k === k) return looking[i].p;
+  const from = E.clone(s);
+  const p = ask(from, exact).then(r => {
+    if (looking[i]?.p === p) looking[i] = null;
+    if (!r) return undefined;
+    if (!r.path) { if (r.path === null) mem.set(k, null); return null; } // false（広すぎて分からない）は覚えない。知らせは同じ「行き止まりかも」
+    const t = E.clone(from);
+    for (const m of r.path) { const kk = posKey(t), had = mem.get(kk); if (had === undefined || (had && r.best && !had.best)) mem.set(kk, { id: m.id, dir: m.dir, best: !!r.best }); E.slide(t, m.id, m.dir); }
+    const me = mem.get(k);
+    if (exact && me && !me.best) me.tried = true;
+    return me;
   });
-  planning = { k, p };
+  looking[i] = { k, p };
   return p;
 }
 // 同じ盤面で何度押しても、払うのは1回だけ（盤面が変わるまでは同じ答えを出し直すだけ）
@@ -1803,10 +1833,11 @@ async function showHint() {
   }
   const k = posKey(s), stage = L;
   $('hb').classList.add('thinking');
-  const m = await ensurePlan();
-  $('hb').classList.remove('thinking');
-  if (stage !== L || posKey(s) !== k || busy || !$('over').hidden) return; // 考えている間に動かした
+  const m = await look(true);
+  if (!looking[1]) $('hb').classList.remove('thinking'); // べつの盤面のヒントをまだ考えているなら、そのまま
+  if (m === undefined || stage !== L || posKey(s) !== k || busy || !$('over').hidden) return; // 考えている間に動かした
   if (!m) { stuck(); return; }
+  unstick();
   if (!paid) { const fr = Hints.free(st) > 0; Hints.use(st); paidKey = k; hintCount++; hud(); saveResume(); Mx.track('hint', { free: fr, tickets: save.tickets || 0, st: mSt(st) }); }
   sel = m.id; showArrows(); lastHint = { k, id: m.id, dir: m.dir };
   const p = s.pens.find(q => q.id === m.id), a = arrows[m.dir];
@@ -1836,13 +1867,18 @@ function stuck() {
   u.addEventListener('animationend', () => u.classList.remove('nudge'), { once: true });
 }
 function unstick() { if (!ruleWas) return; $('bRule').innerHTML = ruleWas.html; $('bRule').className = ruleWas.cls; ruleWas = null; }
-// 手数が最短+3を超えたら💡を軽く光らせ、裏で「まだ解けるか」を調べる
+// 1手ごとに、裏で「まだ解けるか」を調べ、解けなくなっていたらその場で知らせる。
+// v1.9.0 から全部の面で（それまでは30面までで、31面からは最短+2手をこえるまで知らせず、行き止まりに気づかないまま進めてしまっていた）。
+// 「どこまでも」だけは今までどおり、最短+3手をこえてから（ライフと「もどす3回」で遊ぶ面なので）。お手本の再生中は調べない
+const watching = () => !demo && !E.won(s) && (CUR?.endless ? s.opt > 0 && s.moves > s.opt + 3 : s.moves > 0);
 function afterMove() {
-  const over = s.opt > 0 && s.moves > s.opt + (L >= 30 ? 1 : 3) && !E.won(s); // 第4章からは最短+1で💡を光らせる
-  const early = L >= 0 && L < 30 && s.moves > 0 && !E.won(s); // P85 30面まで（2026-12-30 に20から広げた）は、解けなくなった手のすぐあとに知らせる
+  const over = s.opt > 0 && s.moves > s.opt + (L >= 30 ? 1 : 3) && !E.won(s); // 手数が最短+3（第4章からは+1）をこえたら💡を軽く光らせる
   $('ud').classList.remove('stuck');
   $('hb').classList.toggle('glow', over && Hints.left(CUR) > 0);
-  if (over || early) { const k = posKey(s); ensurePlan().then(m => { if (posKey(s) !== k || busy) return; if (m === null) stuck(); else unstick(); }); } else unstick();
+  if (!watching()) { unstick(); return; }
+  const k = posKey(s);
+  look(false).then(m => { if (m === undefined || posKey(s) !== k || busy) return; if (m) unstick(); else stuck(); });
+  if (over && Hints.left(CUR) > 0) look(true); // 💡が光っている間は、押されたらすぐ出せるように最短の一手も用意しておく
 }
 
 function showArrows() {
@@ -1976,6 +2012,7 @@ async function go(id, dir, auto) {
   }
   if (!save.tut && L === 0) { save.tut = 1; persist(); }
   hist.push(before); $('ud').disabled = false; moveLog.push({ fall: !!r.fall, hint: hinted, by: r.by }); moveSeq.push([id, dir]); saveResume(); busy = true; showArrows(); paintIce();
+  if (watching()) look(false); // すべっている間に「まだ解けるか」を調べはじめる（止まったらすぐ知らせられるように。結果は afterMove で使う）
   const p0 = before.pens.find(q => q.id === id);
   const pts = [pos(p0.r, p0.j), ...r.cells.map(c => pos(...c))];
   Snd.play('slide', r.cells.length + (r.fall ? 1 : 0));
@@ -2221,7 +2258,10 @@ async function end() {
   $('oRetry').hidden = endless; // エンドレスはやり直さず先へ
   // P26 ★3まであと何手か。「もう一度」を目立たせる（「次へ」は大きいまま）
   const d3 = !endless && s.opt > 0 && n < 3 ? s.moves - s.opt : 0;
-  $('o3').hidden = !d3; if (d3) $('o3').innerHTML = `<span class="nw">あと<b>${d3}</b>手 みじかくできるよ</span>` + (starsOf(st) < 3 && !custom && !daily && L >= 0 ? `<span class="o3g"> → <i>★★★</i>${early ? '' : ` ${A.coin()}+${L >= 100 ? 2 : 5}`}</span>` : '');
+  const d2 = d3 > 3 ? d3 - 3 : 0; // ★1のとき: ★2（最短+3手まで）まで あと何手か。遠い★3より先に、手のとどく目標を見せる（★2の条件は、ここと手数の表の★でしか分からない）
+  $('o3').hidden = !d3;
+  if (d2) $('o3').innerHTML = `<span class="nw">あと<b>${d2}</b>手 みじかくすると <i>★★</i></span>`;
+  else if (d3) $('o3').innerHTML = `<span class="nw">あと<b>${d3}</b>手 みじかくできるよ</span>` + (starsOf(st) < 3 && !custom && !daily && L >= 0 ? `<span class="o3g"> → <i>★★★</i>${early ? '' : ` ${A.coin()}+${L >= 100 ? 2 : 5}`}</span>` : '');
   const tip3 = d3 && !custom && !daily && L >= 0 && !c3 && !short && !save.note?.c3; // はじめて★3を逃したとき1回だけ: 今やり直さなくても、あとでまとめてできる
   $('o3tip').hidden = !tip3; if (tip3) { (save.note ||= {}).c3 = 1; persist(); }
   $('oRetry').textContent = d3 && s.pens.filter(p => !p.kid).length > 1 ? '順番を変えて もう一度' : 'もう一度';
@@ -2292,7 +2332,7 @@ async function end() {
     rk.classList.add('in');
   }
 }
-// ---------- 最短を見つけたよろこび・順番を変えてもう一度・村のあかり（加藤さん 2026-12-25）----------
+// ---------- 最短を見つけたよろこび・順番を変えてもう一度・村のあかり（オーナー 2026-12-25）----------
 // その面ではじめての★3か（ヒントなし・自分で見つけたとき）。本編・きょうの1問・イベント・岩が動いた面
 const starsWas = st => st.moved ? 0 : st.daily ? save.daily[st.daily]?.stars || 0 : st.ev ? evSave(EV[st.ev])[st.id] || 0 : starsOf(st);
 const isFound = () => !demo && !!CUR && s.opt > 0 && s.moves === s.opt && !hintCount && !CUR.practice && !CUR.endless && !CUR.from && CUR.id !== 'custom' && starsWas(CUR) < 3;
@@ -2507,7 +2547,7 @@ const hgEnd = () => { $('homeGift').hidden = true; if (!$('title').hidden) tutTi
 $('hgWear').onclick = () => { if (A.WEAR.now !== 'yane') toggleWear('yane'); hgEnd(); };
 $('hgClose').onclick = hgEnd;
 
-// ---------- P81〜P84 また遊びたくなる流れ（加藤さん 2026-12-24。企画 https://claude.ai/artifact/W2JaFEZa8s8uEFVmep5scY ）----------
+// ---------- P81〜P84 また遊びたくなる流れ（オーナー 2026-12-24。企画 https://claude.ai/artifact/W2JaFEZa8s8uEFVmep5scY ）----------
 // 初日のうちに「あしたの楽しみ」を1つ手わたし、べつの日に来た人を出迎える。どれも1人1回だけ。期限や連続の条件はつけない。
 //   P81 5面クリアの画面の「つぎへ」で「きょうの1問」を案内       save.note.day
 //   P82 封をした手紙（初日だけ、ホームにもどったとき）→ べつの日にひらくと「ゆうびんかばん」   save.mail = { at: 封の手紙を見せた日, got: ひらいた日 }
@@ -2571,7 +2611,7 @@ async function welcomeBack() {
   if (w === 'yes' && A.WEAR.now !== 'kaban') toggleWear('kaban');
   if (w !== null && movedDue()) return backCard('きょうは|なにする？'); // きのう予告した「岩が1つ うごくよ」の面だけは、つづけて見せる。おしい面は次に開いたときに
 }
-// ---------- きのうの面が、また遊びたくなる（加藤さん 2026-12-25）。1日に1枚だけ ----------
+// ---------- きのうの面が、また遊びたくなる（オーナー 2026-12-25）。1日に1枚だけ ----------
 //   きょうの1問をクリアすると、その面の岩を1つ動かした面を先に作っておく（save.moved）。できたときだけ「あした、岩が1つ うごくよ」と予告する
 //   最短を逃した面・途中でやめた面は「おしい面」として1つだけ覚える（save.near = { id, day, k: あと何手（0 = 途中でやめた） }）
 const todayDone = () => !!save.daily[D.jstDate()]?.stars;
@@ -2798,7 +2838,7 @@ async function tut(k, opts) {
   if (r.skip) { save.tut2 = { ...(save.tut2 || {}), all: 1 }; persist(); return false; }
   return true;
 }
-// はじめてのホーム: 「あそぶ」を押す場所を教える（加藤さん 2026-12-27）。吹き出しは画面に組みこみ（index.html の #wel と指の絵。#title.first のときだけ）。
+// はじめてのホーム: 「あそぶ」を押す場所を教える（オーナー 2026-12-27）。吹き出しは画面に組みこみ（index.html の #wel と指の絵。#title.first のときだけ）。
 // 画面を暗くしたり操作を止めたりしない＝開いた瞬間の明るい絵をそのまま見せる
 let guided = false;
 function firstGuide() { if (!guided && noteOk()) { guided = true; Mx.track('tut', { step: 't1', skip: false }); } }
@@ -2954,7 +2994,7 @@ $('app').addEventListener('scroll', () => { $('app').scrollLeft = 0; $('app').sc
 let loadFail = false;
 let lineInfo;
 const lineReady = Line.initLine().then(line => { lineInfo = line; $('ver').textContent = verText(line); }).finally(() => { lineDone = true; });
-{ // バージョン表示を3秒以内に7回たたくと「テスト端末」の印を付け外し（この端末の記録を集計から外す。加藤さん・家族の試し遊び用）。表示に「/ テスト端末」が出る
+{ // バージョン表示を3秒以内に7回たたくと「テスト端末」の印を付け外し（この端末の記録を集計から外す。運営者の試し遊び用）。表示に「/ テスト端末」が出る
   let n = 0, tm = 0;
   $('ver').addEventListener('click', () => {
     clearTimeout(tm); tm = setTimeout(() => { n = 0; }, 3000);

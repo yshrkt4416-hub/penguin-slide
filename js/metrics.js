@@ -17,7 +17,7 @@ const LIVE = (location.origin + location.pathname).startsWith(PUBLIC_BASE);
 // ベータ版（/beta/）と審査用の入口（?ch=review）からは送らない（本番の集計に試し遊びや審査の操作を混ぜない）
 const URL_ = MOCK || TESTING || !LIVE || BETA || REVIEW ? '' : METRICS_URL;
 
-// テスト端末の印（加藤さん・家族・Claude の試し遊びを集計から外す）。本人が自分の端末で付ける印で、人を見分けるIDではない。
+// テスト端末の印（運営者や Claude の試し遊びを集計から外す）。本人が自分の端末で付ける印で、人を見分けるIDではない。
 // ?tester=1 で付け、?tester=0 で外す（ホームのバージョン表示を3秒以内に7回たたいても切り替わる）。
 const TKEY = key('penguin-slide-tester');
 const LS = new URLSearchParams((Q.get('liff.state') || '').replace(/^[^?]*\?/, '')); // LINEのURL（miniapp.line.me/ID?tester=1）から開くと liff.state の中に入って届く
