@@ -11,9 +11,9 @@
 (function () {
   var wait = null, go = function () { var f = wait; wait = 0; if (f) f(); };
   window.__boot = function (f) { if (wait === 0) f(); else wait = f; };
-  var D = 'penguin-slide-', beta = /\/beta\//.test(location.pathname), P = D + (beta ? 'beta-' : ''), DONE = P + 'moved-v1', PEND = P + 'moving-v1';
+  var D = 'penguin-slide-', nb = location.hostname === 'penguin-beta.katodev.net', beta = nb || /\/beta\//.test(location.pathname), P = D + (beta ? 'beta-' : ''), DONE = P + 'moved-v1', PEND = P + 'moving-v1';
   var OLD = 'https://yshrkt4416-hub.github.io/penguin-slide/' + (beta ? 'beta/' : '') + 'move.html';
-  if (location.hostname !== 'penguin.katodev.net' || window.top !== window.self) return go();
+  if (!nb && location.hostname !== 'penguin.katodev.net' || window.top !== window.self) return go();
   var obj = function (v) { return v && typeof v === 'object' && !Array.isArray(v); };
   var sum = function (v) { var n = 0, s = obj(v.stars) ? v.stars : {}; for (var k in s) n += +s[k] || 0; return n; };
   // 先に新しいドメインで少し遊んでいた（受けとりに失敗していた）ときは、両方の良いほうを残す
@@ -134,7 +134,7 @@
   (function () {
     var t = document.getElementById('title'), p = document.getElementById('play');
     try {
-      var f = /[?&]fresh=1/.test(location.search), k = 'penguin-slide-' + (/\/beta\//.test(location.pathname) ? 'beta-' : '') + (f ? 'fresh' : 'save-v1'), v = JSON.parse(localStorage.getItem(k) || '{}') || {};
+      var f = /[?&]fresh=1/.test(location.search), k = 'penguin-slide-' + (location.hostname === 'penguin-beta.katodev.net' || /\/beta\//.test(location.pathname) ? 'beta-' : '') + (f ? 'fresh' : 'save-v1'), v = JSON.parse(localStorage.getItem(k) || '{}') || {};
       if (Object.keys(v.stars || {}).length || Object.values(v.daily || {}).some(function (d) { return d && d.stars; })) { t.classList.remove('first'); var c = document.getElementById('picCard'); c.classList.remove('demo'); c.innerHTML = '<span class="pf"></span><span class="pt"></span>'; p.innerHTML = '<span id="playMain">つづきから</span>'; }
     } catch (e) {}
     p.addEventListener('click', function () { if (p.classList.contains('wait')) { window.__early = 1; p.classList.add('early'); } });
