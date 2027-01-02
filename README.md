@@ -23,7 +23,7 @@
 
 ## 公開のしかた（ベータ → 本番）
 
-変更はまず `beta` ブランチ（https://yshrkt4416-hub.github.io/penguin-slide/beta/ ）に出して確かめ、よければ `main`（本番）に出す。手順は [docs/release.md](docs/release.md)。
+変更はまず `beta` ブランチ（https://penguin-beta.katodev.net/ ）に出し、スマホの LINE で前の記録が残ることも確かめ、よければ `main`（本番）に出す。手順は [docs/release.md](docs/release.md)。
 
 ## 手元で動かす
 
@@ -57,17 +57,14 @@ npm run dev        # http://localhost:5173 で起動（npx serve を使う）
 盤面が変わるギミック（割れる氷など）は `state.t` や `state.extra` を書き換えればよく、最短手数の探索もそのまま対応する。
 見た目は `app.js` の `start()` 内、マス描画のところに分岐を足す。
 
-## LINEミニアプリとして公開する
+## LINEミニアプリとしての公開
 
-1. **置き場所を用意**: このフォルダ一式を HTTPS で配信できる所に置く（GitHub Pages / Netlify / Vercel / Firebase Hosting など。静的ファイルだけでOK）
-2. **チャネル作成**: [LINE Developers コンソール](https://developers.line.biz/console/) → プロバイダーを選ぶ（なければ作る）→「LINEミニアプリ」チャネルを新規作成
-3. **エンドポイントURL**: チャネルの「LIFF」タブ（または「ウェブアプリ設定」）で、手順1のURLをエンドポイントURLに設定
-4. **LIFF ID を入れる**: 発行された LIFF ID を `js/config.js` の `LIFF_ID` に書いて、配信先を更新
-5. **確認**: LINEミニアプリのチャネルは「開発用 / 審査用 / 本番用」の3つのLIFF IDを持つ。開発中は開発用のURL（`https://miniapp.line.me/<LIFF ID>`）を自分のLINEに送ってタップすれば実機で動く
-6. **シェアボタン**（任意）: LIFFの設定で `shareTargetPicker` をオンにすると、クリア画面に「LINEで自慢する」ボタンが出る。オフなら自動で隠れる
-7. **公開**: 本番公開するときはコンソールから審査を申請する（未認証ミニアプリとしての公開も可）
+チャネルは作成ずみで、未認証ミニアプリとして公開中。入口（開発用・審査用・本番用）ごとの URL と LIFF ID、認証を申請するときの手順は [docs/release.md](docs/release.md)、ドメインの移行は [docs/domain-move.md](docs/domain-move.md)。
 
-※ LINE側のコンソールの画面名や手順は変わることがあるので、作業時は公式ドキュメント（LINEミニアプリ → 開発を始める）も確認すること。
+- LIFF ID は `js/config.js` が開いた場所を見て選ぶ。本番に開発用の LIFF ID を入れない。
+- シェアのボタンは、LINE Developers の「シェアターゲットピッカー」がオンのときだけ出る。
+
+※ LINE側のコンソールの画面名や手順は変わることがあるので、作業時は公式ドキュメントも確認すること。
 
 ## セーブとタイム
 

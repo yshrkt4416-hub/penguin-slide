@@ -1,6 +1,7 @@
 // Cloudflare Workers（静的ファイルだけ）に置くための設定。くわしくは docs/domain-move.md
 // 本番   main ブランチ → npx wrangler deploy             → penguin-slide      → https://penguin.katodev.net/
 // ベータ beta ブランチ → npx wrangler deploy --env beta  → penguin-slide-beta → https://penguin-beta.katodev.net/
+// 審査用 review ブランチ → npx wrangler deploy --env review → penguin-slide-review → https://penguin-review.katodev.net/ （審査に出すときだけ動かす。docs/review.md）
 // custom_domain: true なので、デプロイすると DNS の行と証明書も Cloudflare が作る。
 // workers.dev の URL にはアカウント名が入るので出さない。
 {
@@ -16,6 +17,11 @@
       "workers_dev": false,
       "preview_urls": false,
       "routes": [{ "pattern": "penguin-beta.katodev.net", "custom_domain": true }]
+    },
+    "review": {
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [{ "pattern": "penguin-review.katodev.net", "custom_domain": true }]
     }
   }
 }
