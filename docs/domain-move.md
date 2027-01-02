@@ -21,6 +21,8 @@ v1.9.1〜1.9.2 には引き継ぎの仕組み（`move.html`）があったが、
 | ベータ | `beta` | `penguin-slide-beta` | `npx wrangler deploy --env beta` | https://penguin-beta.katodev.net/ |
 | 本番 | `main` | `penguin-slide` | `npx wrangler deploy --env=""` | https://penguin.katodev.net/ |
 
+- 画面では Settings → Build の「Production branch」と「Deploy command」に上の表の値を入れる（Build command は空）。Deploy command が初期値の `npx wrangler deploy` のままだと、ベータの Worker に本番のドメインが付くおそれがある。
+- 設定を変えただけでは出し直されないことがある。そのブランチに次のマージが入ると出る。
 - デプロイすると、DNS の行と証明書も Cloudflare が作る（`custom_domain`）。手で DNS を足さない。
 - 本番以外のブランチのビルド（非本番ブランチのビルド）は切っておく。
 - Cloudflare は push のたびにすぐ出す（GitHub Pages と違い、ブランチの test を待たない）。**PR の test が全部緑になってからマージする。**
