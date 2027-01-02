@@ -1,13 +1,19 @@
 # ベータ → 本番の出し方
 
-## 2つの公開先
+## 公開先
 
-| | URL | もとのブランチ | セーブ | 計測 |
-|---|---|---|---|---|
-| 本番 | https://yshrkt4416-hub.github.io/penguin-slide/ | `main` | `penguin-slide-save-v1` など | 送る |
-| ベータ | https://yshrkt4416-hub.github.io/penguin-slide/beta/ | `beta` | `penguin-slide-beta-…`（本番と別） | 送らない |
+| | URL | もとのブランチ | 置き場所 | セーブ | 計測 |
+|---|---|---|---|---|---|
+| ベータ | https://penguin-beta.katodev.net/ | `beta` | Cloudflare（`penguin-slide-beta`） | `penguin-slide-beta-…` | 送らない |
+| 本番 | https://penguin.katodev.net/ | `main` | Cloudflare（`penguin-slide`） | `penguin-slide-save-v1` など | 送る |
+| 審査用（予定） | https://penguin-review.katodev.net/ | `review` | Cloudflare（`penguin-slide-review`） | 本番と同じ名前（ドメインが別なので記録も別） | 送らない |
+| 前の本番 | https://yshrkt4416-hub.github.io/penguin-slide/ | `main` | GitHub Pages | 同上 | 送る |
+| 前のベータ | https://yshrkt4416-hub.github.io/penguin-slide/beta/ | `beta` | GitHub Pages | `penguin-slide-beta-…` | 送らない |
 
-- 公開は `.github/workflows/pages.yml` がする。`main` か `beta` に変更が入り、そのブランチの `test` が全部通ったら、両方をまとめて出し直す。テストが落ちたら前の版のまま。
+2027-01-02 に github.io から移した（[domain-move.md](domain-move.md)）。セーブはドメインごとに別で、引き継がない。前の本番と前のベータも、同じブランチから出続ける（LINE からは開かない）。
+
+- Cloudflare は、ブランチにマージするとすぐ出す（test を待たない）。**PR の test が全部緑になってからマージする。**
+- GitHub Pages の公開は `.github/workflows/pages.yml` がする。`main` か `beta` に変更が入り、そのブランチの `test` が全部通ったら、両方をまとめて出し直す。テストが落ちたら前の版のまま。
 - ベータは画面の版表示に「/ ベータ」、タブ名に「[ベータ]」が付く。
 - ベータでは本番のセーブを読まず、ゼロから始まる。本番の進み具合で試したいときは、ベータのURLに `?copysave=1` を付けて1回開く（本番のセーブを写すだけで、本番側は書きかえない）。
 - ベータで遊んでも本番の集計（METRICS_URL）には送らない。
@@ -16,11 +22,14 @@
 
 1. 作業ブランチ（`claude/…` など）を作り、**`beta` に向けて** PR を出す。
 2. PR の自動テスト（test）が全部緑になったら `beta` にマージする。
-3. 数分後、ベータのURL（とLINEの開発用ミニアプリ）に出る。スマホ・LINEの中で確認する。
-4. 問題なければ、**`beta` → `main`** の PR を出してマージする（マージコミットで。squash にしない）。
-5. `main` の test が通ると本番に出る。
+3. 数分後、ベータのURLと LINE の開発用の入口（https://miniapp.line.me/2013266013-yl5EuiVg ）に出る。
+4. **本番に出す前に、スマホの LINE で開発用の入口を開き、前の版で遊んだ記録（★・コイン・つづきの面）が更新のあとも残っていることを確かめる。**先に前の版で1面以上遊んでおく。自動テスト（`tests/oldsave.mjs`・`tests/update.mjs`）だけで済ませない。オーナーが「そのまま本番へ」と言った件だけは省いてよい。
+5. オーナーの「本番に出して」をもらい、**`beta` → `main`** の PR を出してマージする（マージコミットで。squash にしない）。
+6. 本番に出たら、本番のページの版の番号を見て確かめる。
 
 いくつかの直しをベータにためてから、まとめて本番に出してよい。
+
+**審査用（`review`）は、ふだんは動かさない。**認証の審査に出すときだけ、本番と同じコミットを入れる。審査中に本番へ出してよいものも決まりがある → [review.md](review.md)
 
 ## 遊んでいる人への影響をなくす決まり（v1.6.0〜）
 
@@ -49,26 +58,26 @@
 
 ## LINEミニアプリとの対応
 
-LINEミニアプリのチャネルには「開発用・審査用・本番用」の3つの入口があり、それぞれ LIFF ID が別（開発用 `2013266013-yl5EuiVg` / 審査用 `2013266015-OGiQYk2w` / 本番用 `2013266016-vo3VSns1`）。
+LINEミニアプリのチャネルには3つの入口があり、それぞれ LIFF ID とエンドポイントURL（コンソールの「ウェブアプリ設定」）が別。`js/config.js` は、開いた場所を見て LIFF ID を選ぶ。**本番のコードに開発用の LIFF ID を入れない**（一般の人が開けなくなるおそれがある）。
 
-コンソールの「ウェブアプリ設定」で、開発用・審査用・本番用のエンドポイントURLをそれぞれ入れられる。2026-12-21 時点:
+| 入口 | LIFF ID | エンドポイントURL | いま（2027-01-02） |
+|---|---|---|---|
+| 開発用（管理者・テスターだけ） | `2013266013-yl5EuiVg` | **いつもベータ** `https://penguin-beta.katodev.net/` | 設定ずみ |
+| 審査用 | `2013266015-OGiQYk2w` | `https://penguin-review.katodev.net/`（本番と同じコミット。計測は送らない） | LINE の仮のページ。申請の前に変える（予定） |
+| 本番用（一般の人） | `2013266016-vo3VSns1` | `https://penguin.katodev.net/` | 設定ずみ |
 
-| 入口 | エンドポイントURL |
-|---|---|
-| 開発用（テスターだけ） | 本番のURL |
-| 審査用 | LINEの仮のページ → 審査に出す前に `https://yshrkt4416-hub.github.io/penguin-slide/?ch=review` にする（v1.1.2〜。この印があると審査用の LIFF ID で動き、計測は送らない） |
-| 本番用（一般の人） | 本番のURL |
+- 一般の人に配るリンクは `https://miniapp.line.me/2013266016-vo3VSns1`。ドメインが変わっても同じ。
+- エンドポイントURLを変えたら、3つとも `https://miniapp.line.me/<LIFF ID>` のページの `liffEndpointUrl` で行き先を確かめる。公式ガイドには「未認証の間は開発用の内容が本番用に反映される」とあるが、2026-12-21 と 2027-01-02 に開発用の URL を変えたとき、本番用の URL は変わらなかった。
+- シェアには、コンソールの「シェアターゲットピッカー」がオンであることが要る（2027-01-02 にオン）。
 
-- 本番のコードは `LIFF_ID_PROD` = 本番用の LIFF ID。一般の人に配るリンクは `https://miniapp.line.me/2013266016-vo3VSns1`。
-- ベータは LINE の外（ブラウザ。LINEのトークにベータのURLを貼って開いてもよい）で確かめる。`LIFF_ID_BETA` は空。
-- LINEの中でもベータを試したくなったら、開発用のエンドポイントをベータのURLにし、`LIFF_ID_BETA` に開発用の LIFF ID（`2013266013-yl5EuiVg`）を入れる。そのときは開発用のリンクを一般の人に配っていないことを確かめる。
-- 公式ガイドには「未認証ミニアプリは開発用の内容が本番用に反映される」とあるが、2026-12-21 に開発用をベータのURLにしたとき、本番用のエンドポイントは変わらなかった。設定を変えたら、`https://miniapp.line.me/<LIFF ID>` のページの `EndpointUrl` で各入口の行き先を確かめる。
+### 認証を申請するとき
+
+審査用への入れ方、審査中にしてよいこと、差し戻し・認証後の出し方は [review.md](review.md)。
 
 ## 最初に1回だけ（設定）
 
+- Cloudflare: [domain-move.md](domain-move.md) の「置き場所」。
 - GitHub のリポジトリ → Settings → Pages → Build and deployment の Source を **GitHub Actions** にする。（2026-12-21 済み）
-  これまでの「main ブランチから」のままだと、ベータのURLは出ない（本番はいままでどおり出る）。
-- LINE Developers → このミニアプリのチャネル → ウェブアプリ設定 → 開発用・本番用のエンドポイントURLを本番のURLに。（2026-12-21 済み）
 
 ## 認証が下りたら: ホーム画面に置く案内を出す（P80）
 
@@ -77,4 +86,4 @@ LINEミニアプリのチャネルには「開発用・審査用・本番用」�
 1. 認証が下りたら `HOME_SHORTCUT = true` にして（VERSION も上げる）、いつもどおり beta → main で出す。
 2. iPhone と Android の LINE で、せってい →「ホーム画面に置く」から実際に置き、アイコンからひらいてプレゼントが届くかを確かめる。
 
-認証の前は、ベータのURLに `?homemock=1` を付けると案内と特典の流れを試せる（アイコンは実際には置かれない）。
+認証の前は、ベータのURL（https://penguin-beta.katodev.net/ ）に `?homemock=1` を付けると案内と特典の流れを試せる（アイコンは実際には置かれない）。

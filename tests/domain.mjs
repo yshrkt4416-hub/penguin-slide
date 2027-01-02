@@ -11,7 +11,7 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; 
 const GH = 'https://yshrkt4416-hub.github.io/penguin-slide/';
 for (const [url, id, beta, base] of [
   ['https://penguin.katodev.net/', '2013266016-vo3VSns1', false, 'https://penguin.katodev.net/'],
-  ['https://penguin.katodev.net/?ch=review', '2013266015-OGiQYk2w', false, 'https://penguin.katodev.net/'],
+  ['https://penguin-review.katodev.net/', '2013266015-OGiQYk2w', false, 'https://penguin-review.katodev.net/'],
   ['https://penguin-beta.katodev.net/', '2013266013-yl5EuiVg', true, 'https://penguin-beta.katodev.net/'],
   [GH, '2013266016-vo3VSns1', false, GH],
   [GH + 'beta/', '', true, GH],
@@ -26,8 +26,9 @@ for (const [url, id, beta, base] of [
   });
   page.on('framenavigated', f => { if (f === page.mainFrame() && new URL(f.url()).origin !== new URL(url).origin) away.push(f.url()); });
   await page.goto(url); await page.waitForFunction(() => window.PS?.STAGES?.length, null, { timeout: 15000 });
-  const c = await page.evaluate(async () => { const m = await import(new URL('js/config.js', document.baseURI).href); return { id: m.LIFF_ID, beta: m.BETA, base: m.PUBLIC_BASE, save: m.key('penguin-slide-save-v1') }; });
+  const c = await page.evaluate(async () => { const m = await import(new URL('js/config.js', document.baseURI).href); const mx = await import(new URL('js/metrics.js', document.baseURI).href); return { id: m.LIFF_ID, send: mx.on(), ver: document.body.innerText.includes('審査用'), beta: m.BETA, base: m.PUBLIC_BASE, save: m.key('penguin-slide-save-v1') }; });
   ok(c.id === id && c.beta === beta && c.base === base && (c.save === SAVE_KEY) === !beta, `${url} ${JSON.stringify(c)}`);
+  ok(c.send === (id === '2013266016-vo3VSns1') && !c.ver, '  計測を送るのは本番だけ・「審査用」と出さない');
   ok((await page.title()).includes('ベータ') === beta && !errors.length && !away.length, `  表示・エラーなし・よそへ移らない ${errors} ${away}`);
   await ctx.close();
 }

@@ -1,6 +1,6 @@
 # 公開ドメインの引っこし（github.io → penguin.katodev.net）
 
-状態: **準備中。ドメインはまだ切りかえていない。**
+状態: **ベータと本番は移し終えた（2027-01-02）。残りは審査用**（下の「切りかえの順番と進み具合」）。
 
 ## なぜ移すか
 
@@ -14,12 +14,13 @@ v1.9.1〜1.9.2 には引き継ぎの仕組み（`move.html`）があったが、
 
 ## 置き場所（Cloudflare Workers）
 
-`wrangler.jsonc` の設定で、同じリポジトリから2つ出す。公開しないファイルは `.assetsignore`。GitHub Pages も今までどおり出し続ける。
+`wrangler.jsonc` の設定で、同じリポジトリから3つ出す。公開しないファイルは `.assetsignore`。GitHub Pages も今までどおり出し続ける。
 
 | | ブランチ | Worker の名前 | Deploy command | URL |
 |---|---|---|---|---|
 | ベータ | `beta` | `penguin-slide-beta` | `npx wrangler deploy --env beta` | https://penguin-beta.katodev.net/ |
 | 本番 | `main` | `penguin-slide` | `npx wrangler deploy --env=""` | https://penguin.katodev.net/ |
+| 審査用（予定） | `review` | `penguin-slide-review` | `npx wrangler deploy --env review` | https://penguin-review.katodev.net/ |
 
 - 画面では Settings → Build の「Production branch」と「Deploy command」に上の表の値を入れる（Build command は空）。Deploy command が初期値の `npx wrangler deploy` のままだと、ベータの Worker に本番のドメインが付くおそれがある。
 - 設定を変えただけでは出し直されないことがある。そのブランチに次のマージが入ると出る。
@@ -34,15 +35,15 @@ v1.9.1〜1.9.2 には引き継ぎの仕組み（`move.html`）があったが、
 | 開いた場所 | LIFF ID |
 |---|---|
 | `penguin-beta.katodev.net` | 開発用 |
-| `penguin.katodev.net/?ch=review` | 審査用 |
-| `penguin.katodev.net` ・ いまの本番 | 本番用 |
-| いまのベータ（github.io の `/beta/`） | なし（LINE につながない） |
+| `penguin-review.katodev.net` | 審査用 |
+| `penguin.katodev.net` ・ 前の本番（github.io） | 本番用 |
+| 前のベータ（github.io の `/beta/`） | なし（LINE につながない） |
 
-## 切りかえの順番（それぞれオーナーの確認を取ってから）
+## 切りかえの順番と進み具合
 
-1. Cloudflare にベータの置き場所を作る。
-2. LINE Developers の**開発用**のエンドポイントURLだけを `https://penguin-beta.katodev.net/` にする。すぐに `https://miniapp.line.me/<本番用の LIFF ID>` の `liffEndpointUrl` を見て、本番用が変わっていないことを確かめる（変わっていたら元の URL に戻す）。
-3. iPhone と Android の LINE で、開発用のリンクから確かめる（ヘッダーのドメイン、遊んだ記録が残るか、シェア、面へのリンク）。
-4. `wrangler.jsonc` を `main` にも出し、Cloudflare に本番の置き場所を作る。ブラウザで開けることを確かめる。
-5. **本番用**のエンドポイントURLを `https://penguin.katodev.net/` にする。困ったら前の URL に戻す（前のドメインの記録は残っている。新しいドメインで進めた分は戻らない）。
-6. 認証の申請前に、開発用を `https://penguin.katodev.net/`、審査用を `https://penguin.katodev.net/?ch=review` にし、ポリシーと規約の URL、`og:image`、`docs/release.md` をそろえる。申請のときに開発用の設定が審査用・本番用へ写る可能性があるため、開発用をベータのままにしない。
+1. 済み（2027-01-02）: Cloudflare にベータの置き場所を作る。
+2. 済み（2027-01-02）: LINE の開発用のエンドポイントURLを `https://penguin-beta.katodev.net/` にし、実機でヘッダーのドメイン・記録が残ること・シェアのボタンが出ることを確かめる。開発用はこのまま変えない。
+3. 済み（2027-01-02）: Cloudflare に本番の置き場所を作る。ブラウザで v1.9.3 が開いた。
+4. 済み（2027-01-02）: **本番用**のエンドポイントURLを `https://penguin.katodev.net/` にする。困ったら前の URL に戻す（前のドメインの記録は残っている。新しいドメインで進めた分は戻らない）。
+5. 済み（2027-01-02）: 本番の入口から LINE で開き、ヘッダーのドメインと、画像付きのシェアが送れることを確かめる。`og:image` は v1.9.4 で新しいドメインにした。残り: コンソールのプライバシーポリシーの URL を `https://penguin.katodev.net/privacy` にする（`privacy.html` で開いてもここへ移る）。
+6. 予定（認証の申請の前）: 審査用の置き場所を作り、審査用の URL を変える。手順は [review.md](review.md)。

@@ -1,4 +1,4 @@
-# 公開（GitHub Pages）。main を本番、beta をベータとして1つのサイトにまとめて出す。くわしくは docs/release.md
+# GitHub Pages への公開。新しい置き場所（Cloudflare）は wrangler.jsonc で別に出る。main を本番、beta をベータとして1つのサイトにまとめて出す。くわしくは docs/release.md
 #   本番   https://yshrkt4416-hub.github.io/penguin-slide/        ← main
 #   ベータ https://yshrkt4416-hub.github.io/penguin-slide/beta/   ← beta
 # main か beta に入った変更は、そのブランチの test が全部通ってから公開する（落ちたら前の版のまま）。
