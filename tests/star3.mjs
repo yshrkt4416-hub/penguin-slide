@@ -1,6 +1,6 @@
-// CI: 1面の目印・いま★いくつ・★3チャレンジ（v1.8.0、加藤さん 2026-12-30）
+// CI: 1面の目印・いま★いくつ・★3チャレンジ（v1.8.0、オーナー 2026-12-30）
 //   goal   1面: 「ゴール」の札とおうちの光、はしまで すべるお手本。1手動かすと「ぶつかるまで 止まらないよ」。おうちに入ると札が消える。2面からは出ない
-//   star   手数の表の★: 最短まで3つ、こえると2つになって「さいしょから」が光る、「もどす」でもどる。★3のクリアは PERFECT!、★2は出ない
+//   star   手数の表の★: 最短まで3つ、こえると2つになって「さいしょから」が光る、「もどす」でもどる。★3のクリアは PERFECT!、★2は出ない。★1は「あとn手 みじかくすると ★★」
 //   c3     ホームの「★3チャレンジ」: まだの面だけ・面の数・じゅんばんに進む・ぜんぶ終わるとホームへ・ホームに出たらふつうの「つぎへ」にもどる
 //   node tests/star3.mjs [goal|star|c3]
 import { readFileSync } from 'node:fs';
@@ -47,11 +47,22 @@ await Promise.all([
     await over(page); ok(await st() === '2,true', '最短をこえると★2つになり「さいしょから」が光る ' + await st());
     await page.click('#ud'); await page.waitForTimeout(300); ok(await st() === '3,false', '「もどす」で★がもどる');
     await over(page); await page.click('#rs'); await page.waitForTimeout(400); ok(await st() === '3,false', '「さいしょから」で★3つにもどる');
-    await over(page); await clear(page); const s2 = await page.evaluate(() => [document.getElementById('over').classList.contains('s3'), document.getElementById('o3tip').hidden, document.getElementById('o3').textContent].join());
-    ok(/^false,false,.*みじかくできるよ → ★★★/.test(s2), '★3でない: 金色にしない・★3までの手数・はじめての1回だけ「あとで ホームで」 ' + s2);
+    await over(page); await clear(page); const s2 = await page.evaluate(() => [document.getElementById('over').classList.contains('s3'), document.getElementById('o3tip').hidden, document.querySelectorAll('#ost i.on').length, document.getElementById('o3').textContent].join());
+    ok(/^false,false,(2,.*みじかくできるよ → ★★★|1,.*みじかくすると ★★)$/.test(s2), '★3でない: 金色にしない・つぎの★までの手数・はじめての1回だけ「あとで ホームで」 ' + s2);
     await page.$eval('#oRetry', e => e.click()); await page.waitForTimeout(600); await over(page); await clear(page); ok(await hid(page, '#o3tip'), '「あとで ホームで」は2回目は出ない');
     await page.$eval('#oRetry', e => e.click()); await page.waitForTimeout(600); await clear(page);
     ok(await page.evaluate(() => document.getElementById('over').classList.contains('s3') && getComputedStyle(document.querySelector('#over h2'), '::before').content.includes('PERFECT')), '★3は PERFECT!');
+    // ★2（最短+1〜3手）: 「あとn手 みじかくできるよ → ★★★」（この検査でまだ遊んでいない5面で。2回目からは「わかれ道」の文に変わるため）
+    await page.evaluate(() => PS.start(4)); await page.waitForTimeout(600);
+    const w2 = await page.evaluate(() => { const E = PS.E, s = PS.s; for (const q of s.pens) for (const d of ['up', 'down', 'left', 'right']) { if (q.home) continue; const t = E.clone(s), r = E.slide(t, q.id, d); if (!r || r.home || r.fall) continue; const k = E.solveState(E.clone(t)); if (k && 1 + k.length > s.opt && 1 + k.length <= s.opt + 3) return [q.id, d]; } });
+    if (w2) { await go(page, ...w2); await clear(page); const t2 = await page.evaluate(() => [document.querySelectorAll('#ost i.on').length, PS.s.moves - PS.s.opt, document.getElementById('o3').textContent].join()); ok(/^2,(\d+),あと\1手 みじかくできるよ → ★★★/.test(t2), '★2: 「あとn手 みじかくできるよ → ★★★」 ' + t2); }
+    else ok(false, '★2になる寄り道が5面にない（検査の面を変える）');
+    // ★1（最短+4手から）: 遠い★3より先に、★2までの手数を見せる（★2 = 最短+3手まで。v1.9.0）
+    await page.evaluate(() => PS.start(3)); await page.waitForTimeout(600);
+    while (await page.evaluate(() => PS.s.moves <= PS.s.opt + 3)) await waste(page);
+    await clear(page);
+    const s1 = await page.evaluate(() => [document.querySelectorAll('#ost i.on').length, PS.s.moves - PS.s.opt - 3, document.getElementById('o3').textContent].join());
+    ok(/^1,(\d+),あと\1手 みじかくすると ★★$/.test(s1), '★1: 「あとn手 みじかくすると ★★」 ' + s1);
     ok(!errors.length, 'star エラーなし ' + (errors[0] || '')); await ctx.close();
   }),
   job('c3', async () => {

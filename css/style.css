@@ -398,10 +398,10 @@ button.hintb.ticket .hn{min-width:38px;font-size:13px;padding:0 4px}
 .tgoal b{color:#d39a00}
 
 /* ---- タイトル: 連続日数が途切れたときのやさしい一言 ----
-   HTML（.menu の直前、その日の初回起動だけ）: <p class="soff"><b>🔥3日の記録がとぎれちゃった…</b><span>きょうからまた！</span></p>
+   HTML（.menu の直前、その日の初回起動だけ）: <p class="soff"><b>まえは 🔥3日 つづいたね！</b><span>きょうの1問で また🔥をはじめよう</span></p>
    4秒で .bye を付けて消す（または次のタップで）。 */
 .soff{margin:0 auto 12px;max-width:300px;background:#fff;color:#3a6aa3;border-radius:16px;padding:6px 14px;font-weight:800;font-size:13px;box-shadow:0 4px 0 #8cc9ec;text-wrap:balance;animation:bdrop .45s cubic-bezier(.3,1.6,.5,1)}
-.soff b,.soff span{display:block}.soff span{color:#ff5d5d}
+.soff b,.soff span{display:block}.soff span{color:#ff4f8b}
 .soff.bye{transition:opacity .4s,transform .4s;opacity:0;transform:translateY(-8px)}
 
 /* ---- 着せかえボタンと NEW バッジ ----
@@ -2058,7 +2058,7 @@ body.bigmark .pg .mkg,body.bigmark .cell .home .mkg{transform:scale(1.5)}
 @media (prefers-reduced-motion:reduce){#over .card,.rays,.vil i.now{animation:none}#board{transition:none}}
 @media (max-width:340px){#over .getb small{font-size:11px;letter-spacing:-.03em;white-space:nowrap}}
 
-/* ==== ★で完成していくドット絵（js/pics.js、加藤さん 2026-12-27）====
+/* ==== ★で完成していくドット絵（js/pics.js、オーナー 2026-12-27）====
    ホームのカード（.pcard）・クリア画面の1行（.rpic）・コレクションの絵のタブ（.pgal）。絵の額はどこも白いふち＋角丸（.pf） */
 .px{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:inherit}
 :is(.pcard,.pnow,.rpic) .nw{white-space:nowrap}
@@ -2147,7 +2147,7 @@ body.bigmark .pg .mkg,body.bigmark .cell .home .mkg{transform:scale(1.5)}
 .ncart .pf.big{width:min(56vw,200px,36dvh);aspect-ratio:1;border:0;box-shadow:none}.ncart .pf.big svg{width:100%;height:100%}
 @media (max-width:339px){.pgal{grid-template-columns:repeat(2,minmax(0,1fr))}.pnow{gap:10px;padding:8px 10px 10px}.pnow b{font-size:15px}.pnow .pgo{font-size:13px}}
 @media (prefers-reduced-motion:reduce){.pxn,.pxnext,.pfing{animation:none}}
-/* ==== 海（ドボン）の面: 加藤さん 2026-12-27「始める前に分かりづらい」「枠があると止まりそうに見える」→ B案「はしが割れた流氷」 ==== */
+/* ==== 海（ドボン）の面: オーナー 2026-12-27「始める前に分かりづらい」「枠があると止まりそうに見える」→ B案「はしが割れた流氷」 ==== */
 /* 枠は付けない（線で囲むとカベに見える）。海を画面いっぱいに広げ、盤は海にうかぶ割れた氷にする。絵は js/app.js の drawSea() が盤の大きさに合わせて描く */
 #board.sea,#game.playing #board.sea{background:none;box-shadow:none;animation:none}
 #board.sea .grid{background:none;border-radius:0;box-shadow:none}
@@ -2168,7 +2168,7 @@ p.hint.sea{background:#ffe3e3;color:#a81818}
 .zsea::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(150deg,#e3f4ff,#bfe3fa);clip-path:polygon(0 0,50% 0,56% 18%,47% 36%,58% 55%,49% 74%,55% 100%,0 100%);filter:none}
 .zsea::after{left:50%}
 
-/* ==== 手数の表（加藤さん 2026-12-29「目標が何手で、今何手で、あと何手か」）====
+/* ==== 手数の表（オーナー 2026-12-29「目標が何手で、今何手で、あと何手か」）====
    帯の2段目に 目標（最短）・いま・あと を同じ大きさでならべる。「あと」だけ色つき（緑）、目標をこえたら赤の「オーバー」。
    下のメモリは目標の数だけ。1手ごとに左からうまる。低い画面は見出しを数字の左に置いて1行にし、盤を小さくしない。 */
 .mvs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:5px}
@@ -2238,7 +2238,7 @@ p.hint.sea{background:#ffe3e3;color:#a81818}
 #over .card .row .onx b{font-size:18px;color:#a86f00}
 #over .card .row .onx .nw{white-space:nowrap}
 
-/* ==== v1.8.0 1面の目印・★3のよろこび・★3チャレンジ（加藤さん 2026-12-30） ==== */
+/* ==== v1.8.0 1面の目印・★3のよろこび・★3チャレンジ（オーナー 2026-12-30） ==== */
 /* 1面だけ: 目指す場所の札（上下にゆれる）と、おうちのマスの光、はしまで すべるお手本 */
 .goaltag{position:absolute;width:0;height:0;z-index:8;pointer-events:none;animation:gtag 1s ease-in-out infinite}
 .goaltag b{position:absolute;left:0;bottom:calc(var(--cs)*.5 + 6px);transform:translateX(-50%);padding:3px 11px 4px;border-radius:12px;background:#0b3f7a;color:#fff;font-size:15px;font-weight:900;line-height:1.35;white-space:nowrap;box-shadow:0 3px 0 #072a52}

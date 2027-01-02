@@ -80,7 +80,10 @@ const updated = page => page.waitForFunction(v => window.PS && document.getEleme
 const kept = (a, b) => { // b は a から減っていない
   for (const [id, n] of Object.entries(a.stars)) cond((b.stars[id] || 0) >= n, `${id} の★が減った`);
   cond(b.coins.free >= a.coins.free, `コインが減った ${a.coins.free}→${b.coins.free}`);
-  cond(b.tickets >= a.tickets, 'ヒント券が減った'); eq(b.streak, a.streak, '連続記録'); eq(b.future, a.future, '知らない項目');
+  // 連続記録は last・n・best だけを比べる。told は「声かけを出した」印で、記録ではない
+  // （1/1〜1/3 はお年玉が出る起動では声かけを出さず、切りかえたあとの起動で出るので、印だけが増える）
+  const rec = k => ({ last: k.last, n: k.n, best: k.best });
+  cond(b.tickets >= a.tickets, 'ヒント券が減った'); eq(rec(b.streak), rec(a.streak), '連続記録'); eq(b.future, a.future, '知らない項目');
   for (const k in a.own) cond(b.own[k], 'きせかえが消えた');
 };
 
