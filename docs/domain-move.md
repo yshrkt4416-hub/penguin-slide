@@ -1,6 +1,6 @@
 # 公開ドメインの引っこし（github.io → penguin.katodev.net）
 
-状態: **準備中。ドメインはまだ切りかえていない。**
+状態: **移している途中。ベータと開発用の入口は済み、本番はこれから**（下の「切りかえの順番と進み具合」）。
 
 ## なぜ移すか
 
@@ -36,13 +36,13 @@ v1.9.1〜1.9.2 には引き継ぎの仕組み（`move.html`）があったが、
 | `penguin-beta.katodev.net` | 開発用 |
 | `penguin.katodev.net/?ch=review` | 審査用 |
 | `penguin.katodev.net` ・ いまの本番 | 本番用 |
-| いまのベータ（github.io の `/beta/`） | なし（LINE につながない） |
+| 前のベータ（github.io の `/beta/`） | なし（LINE につながない） |
 
-## 切りかえの順番（それぞれオーナーの確認を取ってから）
+## 切りかえの順番と進み具合
 
-1. Cloudflare にベータの置き場所を作る。
-2. LINE Developers の**開発用**のエンドポイントURLだけを `https://penguin-beta.katodev.net/` にする。すぐに `https://miniapp.line.me/<本番用の LIFF ID>` の `liffEndpointUrl` を見て、本番用が変わっていないことを確かめる（変わっていたら元の URL に戻す）。
-3. iPhone と Android の LINE で、開発用のリンクから確かめる（ヘッダーのドメイン、遊んだ記録が残るか、シェア、面へのリンク）。
-4. `wrangler.jsonc` を `main` にも出し、Cloudflare に本番の置き場所を作る。ブラウザで開けることを確かめる。
-5. **本番用**のエンドポイントURLを `https://penguin.katodev.net/` にする。困ったら前の URL に戻す（前のドメインの記録は残っている。新しいドメインで進めた分は戻らない）。
-6. 認証の申請前に、開発用を `https://penguin.katodev.net/`、審査用を `https://penguin.katodev.net/?ch=review` にし、ポリシーと規約の URL、`og:image`、`docs/release.md` をそろえる。申請のときに開発用の設定が審査用・本番用へ写る可能性があるため、開発用をベータのままにしない。
+1. 済み（2027-01-02）: Cloudflare にベータの置き場所を作る。
+2. 済み（2027-01-02）: LINE の開発用のエンドポイントURLを `https://penguin-beta.katodev.net/` にし、実機でヘッダーのドメイン・記録が残ること・シェアのボタンが出ることを確かめる。開発用はこのまま変えない。
+3. 予定: `main` に `wrangler.jsonc` を出し、Cloudflare に本番の置き場所を作る。ブラウザで開けることを確かめる。
+4. 予定: **本番用**のエンドポイントURLを `https://penguin.katodev.net/` にする。`liffEndpointUrl` を見て、実機で開き、シェアも出ることを確かめる。困ったら前の URL に戻す（前のドメインの記録は残っている。新しいドメインで進めた分は戻らない）。
+5. 予定: コンソールのプライバシーポリシーと利用規約の URL、`og:image` を新しいドメインにそろえ、`docs/release.md` の「いまの本番」「予定」を直す。
+6. 予定（認証の申請の前）: 審査用の URL を変える。手順は [release.md](release.md) の「認証を申請するとき」。

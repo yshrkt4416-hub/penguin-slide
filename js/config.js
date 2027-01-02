@@ -1,23 +1,19 @@
-// ベータ版（https://yshrkt4416-hub.github.io/penguin-slide/beta/ 、beta ブランチから自動公開）で動いているか。
+// ベータ版（beta ブランチ）で動いているか。https://penguin-beta.katodev.net/ と、GitHub Pages に残る前のベータ（…/penguin-slide/beta/）。
 // ベータではセーブ・設定を本番と別のキーにしまい、計測は送らない（docs/release.md）。
-// 新しいドメインでは https://penguin-beta.katodev.net/ がベータ（docs/domain-move.md）。
 const HOST = typeof location !== 'undefined' ? location.hostname : '';
 const BETA_HOST = HOST === 'penguin-beta.katodev.net';
 export const BETA = BETA_HOST || typeof location !== 'undefined' && /\/beta\//.test(location.pathname); // node のテストでは location がない
 // 本番と同じ名前のキーを、ベータでは penguin-slide-beta-… に読みかえる（本番のキー名は変えない＝セーブはそのまま）
 export const key = k => BETA ? k.replace(/^penguin-slide-/, 'penguin-slide-beta-') : k;
 
-// LINE Developers コンソールで LINEミニアプリチャネルを作ると発行される LIFF ID を入れる。
-// 空のままなら LIFF を読み込まず、ふつうのWebページとして動く（ブラウザでの開発用）。
-// LINEミニアプリは「開発用・審査用・本番用」で LIFF ID が別。本番（main）は LIFF_ID_PROD、ベータは開発用の LIFF ID を使う。
-// 開発用のエンドポイントURLをベータのURLにして、その LIFF ID を LIFF_ID_BETA に入れる（空ならベータはLINEにつながないWebページとして動く）。
-// 2026-12-21 オーナー: 開発用 2013266013-yl5EuiVg（エンドポイント=ベータ）/ 審査用 2013266015-OGiQYk2w / 本番用 2013266016-vo3VSns1
+// LINEミニアプリは入口（開発用・審査用・本番用）ごとに LIFF ID とエンドポイントURLが別。開いた場所を見て選ぶ（一覧は docs/release.md）。
+// 本番に開発用の LIFF ID を入れない（一般の人が開けなくなるおそれがある）。空のときは LIFF を読み込まず、ふつうのWebページとして動く。
 const LIFF_ID_PROD = '2013266016-vo3VSns1';
-// 新しいドメインのベータだけ LINE につなぐ（開発用のエンドポイント = https://penguin-beta.katodev.net/ ）。
-// GitHub Pages のベータ（…/beta/）は、これまでどおり LINE につながないWebページとして動かす（空）。
+// 開発用のエンドポイントは、いつもベータ（https://penguin-beta.katodev.net/ ）。
+// GitHub Pages の前のベータは LINE につながないWebページとして動かす（空）。
 const LIFF_ID_BETA = BETA_HOST ? '2013266013-yl5EuiVg' : '';
 // 認証の審査では、審査担当者が審査用の入口（審査用 LIFF ID）から開く。liff.init には開いた入口の LIFF ID を渡す決まりなので、
-// 審査用のエンドポイントURLだけ …/penguin-slide/?ch=review にしておき、その印があれば審査用の LIFF ID を使う（中身は本番と同じ）。
+// 審査用のエンドポイントURLだけ https://penguin.katodev.net/?ch=review にし（申請の前に変える予定）、その印があれば審査用の LIFF ID を使う（中身は本番と同じ）。
 const LIFF_ID_REVIEW = '2013266015-OGiQYk2w';
 export const REVIEW = !BETA && typeof location !== 'undefined' && new URLSearchParams(location.search).get('ch') === 'review';
 export const LIFF_ID = BETA ? LIFF_ID_BETA : REVIEW ? LIFF_ID_REVIEW : LIFF_ID_PROD;
